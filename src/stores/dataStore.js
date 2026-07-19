@@ -83,6 +83,12 @@ export const useDataStore = defineStore('data', () => {
         cost: parseFloat(dish.cost || 45),
         calories: parseInt(dish.calories || 250),
         description: dish.description,
+        componentType: dish.component_type || 'Protein/Viand',
+        protein: parseFloat(dish.protein || 0),
+        carbs: parseFloat(dish.carbs || 0),
+        fat: parseFloat(dish.fat || 0),
+        sodium: parseFloat(dish.sodium || 0),
+        allergens: dish.allergens || [],
         ingredients: (dish.ingredients || []).map(ing => ({
           ...ing,
           qty: ing.pivot ? parseFloat(ing.pivot.quantity_required) : 0
