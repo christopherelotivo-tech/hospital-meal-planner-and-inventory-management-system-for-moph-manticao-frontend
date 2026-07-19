@@ -31,7 +31,7 @@
         <!-- Email Input -->
         <div>
           <label for="email" class="block text-xs font-bold text-gray-700 mb-1.5 font-dm-sans">
-            Email Address
+            Email or Username
           </label>
           <div class="relative">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
@@ -40,10 +40,10 @@
             <input
               id="email"
               v-model="email"
-              type="email"
+              type="text"
               required
               class="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-[#2D5F3F] focus:ring-2 focus:ring-green-100 outline-none text-sm transition-all text-gray-800 placeholder-gray-400 bg-gray-50/50"
-              placeholder="Enter your email"
+              placeholder="Enter your email or username"
             />
           </div>
         </div>
@@ -97,7 +97,6 @@
 
         <!-- Submit Button -->
         <button
-          type="submit"
           :disabled="loading"
           class="w-full bg-[#1b4332] hover:bg-[#2d5f3f] disabled:bg-gray-400 text-white py-3 rounded-xl font-bold text-sm tracking-wider uppercase shadow-md hover:shadow-lg transition-all duration-300 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
         >
@@ -116,7 +115,7 @@
 
       <!-- Demo Account Hint -->
       <p class="text-[10px] text-gray-400 text-center mt-5 font-dm-mono">
-        DEMO: <span class="text-gray-500 font-semibold">{{ getDemoCredentials() }}</span> / <span class="text-gray-500 font-semibold">password</span>
+        DEMO: <span class="text-gray-500 font-semibold">{{ getDemoCredentials() }}</span> / <span class="text-gray-500 font-semibold">{{ getDemoPassword() }}</span>
       </p>
     </div>
   </div>
@@ -150,14 +149,18 @@ const errorMessage = ref('');
 
 function getDemoCredentials() {
   const credentials = {
-    'Admissions Admin': 'admin@hospital.com',
-    'Doctor': 'doctor@hospital.com',
-    'Dietitian': 'dietitian@hospital.com',
-    'Purchasing Officer': 'purchasing@hospital.com',
-    'Kitchen Staff': 'kitchen@hospital.com',
-    'Food Server': 'server@hospital.com'
+    'Admissions Admin': 'admin',
+    'Doctor': 'doctor',
+    'Dietitian': 'dietitian',
+    'Purchasing Officer': 'purchasing',
+    'Kitchen Staff': 'kitchen',
+    'Food Server': 'foodserver'
   };
-  return credentials[authStore.selectedRole || ''] || 'user@hospital.com';
+  return credentials[authStore.selectedRole || ''] || 'admin';
+}
+
+function getDemoPassword() {
+  return authStore.selectedRole === 'Admissions Admin' ? 'admin' : 'password';
 }
 
 async function handleLogin() {
@@ -169,12 +172,9 @@ async function handleLogin() {
   loading.value = true;
   errorMessage.value = '';
 
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 800));
+  const result = await authStore.login(email.value, password.value, authStore.selectedRole);
 
-  const success = authStore.login(email.value, password.value, authStore.selectedRole);
-
-  if (success) {
+  if (result.success) {
     const routes = {
       'Admissions Admin': '/admissions',
       'Doctor': '/doctor',
@@ -191,7 +191,7 @@ async function handleLogin() {
       loading.value = false;
     }
   } else {
-    errorMessage.value = 'Invalid credentials. Please check your email and password.';
+    errorMessage.value = result.message || 'Invalid credentials. Please check your email and password.';
     loading.value = false;
   }
 }

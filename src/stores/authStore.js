@@ -1,63 +1,84 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+import api from '@/utils/api';
 
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref(null);
   const selectedRole = ref(null);
   const isAuthenticated = ref(false);
 
+  // Initialize store state from localStorage (persists login across refreshes)
+  function init() {
+    const storedUser = localStorage.getItem('moph_auth_user');
+    const storedToken = localStorage.getItem('moph_auth_token');
+    
+    if (storedUser && storedToken) {
+      try {
+        currentUser.value = JSON.parse(storedUser);
+        selectedRole.value = currentUser.value.role;
+        isAuthenticated.value = true;
+      } catch (e) {
+        logout();
+      }
+    }
+  }
+
   function selectRole(role) {
     selectedRole.value = role;
   }
 
-  function login(email, password, role) {
-    // Mock login - In real app, this would call an API
-    const mockUsers = {
-      'admin@hospital.com': { name: 'Maria Santos', email: 'admin@hospital.com', role: 'Admissions Admin' },
-      'doctor@hospital.com': { name: 'Dr. Santos', email: 'doctor@hospital.com', role: 'Doctor' },
-      'dietitian@hospital.com': { name: 'Ana Reyes', email: 'dietitian@hospital.com', role: 'Dietitian' },
-      'purchasing@hospital.com': { name: 'Pedro Garcia', email: 'purchasing@hospital.com', role: 'Purchasing Officer' },
-      'kitchen@hospital.com': { name: 'Rosa Lopez', email: 'kitchen@hospital.com', role: 'Kitchen Staff' },
-      'server@hospital.com': { name: 'Carlos Diaz', email: 'server@hospital.com', role: 'Food Server' }
-    };
+  async function login(email, password, role) {
+    try {
+      const response = await api.post('/login', {
+        email,
+        password,
+      });
 
-    const user = mockUsers[email];
-    if (user && user.role === role && password === 'password') {
-      currentUser.value = {
-        id: Math.random().toString(36).substr(2, 9),
-        ...user
-      };
+      const { token, user } = response.data;
+
+      // Validate that the logged-in user matches the role they chose on the login page
+      if (user.role.toLowerCase() !== role.toLowerCase()) {
+        throw new Error(`Unauthorized. This account is registered as a ${user.role}.`);
+      }
+
+      // Save token & user details
+      localStorage.setItem('moph_auth_token', token);
+      localStorage.setItem('moph_auth_user', JSON.stringify(user));
+
+      currentUser.value = user;
+      selectedRole.value = user.role;
       isAuthenticated.value = true;
-      return true;
+
+      return { success: true };
+    } catch (error) {
+      console.error('Login failed:', error);
+      const msg = error.response?.data?.message 
+        || error.message 
+        || 'Invalid credentials. Please check your email and password.';
+      return { success: false, message: msg };
     }
-    return false;
   }
 
-  function logout() {
-    currentUser.value = null;
-    selectedRole.value = null;
-    isAuthenticated.value = false;
+  async function logout() {
+    try {
+      await api.post('/logout');
+    } catch (e) {
+      console.warn('Logout API call failed, clearing local state anyway');
+    } finally {
+      localStorage.removeItem('moph_auth_token');
+      localStorage.removeItem('moph_auth_user');
+
+      currentUser.value = null;
+      selectedRole.value = null;
+      isAuthenticated.value = false;
+    }
   }
 
   return {
     currentUser,
     selectedRole,
     isAuthenticated,
+    init,
     selectRole,
     login,
     logout

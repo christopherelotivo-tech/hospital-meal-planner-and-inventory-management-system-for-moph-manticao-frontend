@@ -337,12 +337,19 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { Utensils, Clock, CheckCircle, Zap, Printer, ChefHat, X, AlertTriangle } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
+const isProcessing = ref(false);
+
+onMounted(async () => {
+  await dataStore.fetchMealAssignments();
+  await dataStore.fetchIngredients();
+  await dataStore.fetchDishes();
+});
 
 // Active patients and assignments
 const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active'));
@@ -425,73 +432,58 @@ function getAggregatedIngredientsForMeal(mealSlotKey) {
   return Object.values(map);
 }
 
-// Complete Breakfast
-function markBreakfastComplete() {
-  if (breakfastCompleted.value) return;
+// Complete Breakfast — triggers real JIT backflush via backend
+async function markBreakfastComplete() {
+  if (breakfastCompleted.value || isProcessing.value) return;
+  isProcessing.value = true;
+
+  const breakfastAssignments = dataStore.mealAssignments.filter(
+    m => m.meal_time === 'breakfast' && m.status !== 'served'
+  );
+
+  for (const assignment of breakfastAssignments) {
+    await dataStore.updateMealAssignmentStatus(assignment.id, 'served');
+  }
+
   breakfastCompleted.value = true;
-  const now = new Date();
-  breakfastTime.value = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-
-  const ingredients = getAggregatedIngredientsForMeal('breakfast');
-
-  // Deduct ingredients from stock
-  ingredients.forEach(ing => {
-    dataStore.deductStock(ing.name, ing.quantity);
-  });
-
-  // Log in backflush history
-  dataStore.addBackflushHistory({
-    id: `BF${Date.now()}`,
-    mealName: 'Breakfast Service',
-    completedAt: now.toISOString(),
-    ingredients: ingredients
-  });
+  breakfastTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  isProcessing.value = false;
 }
 
-// Complete Lunch
-function markLunchComplete() {
-  if (lunchCompleted.value) return;
+// Complete Lunch — triggers real JIT backflush via backend
+async function markLunchComplete() {
+  if (lunchCompleted.value || isProcessing.value) return;
+  isProcessing.value = true;
+
+  const lunchAssignments = dataStore.mealAssignments.filter(
+    m => m.meal_time === 'lunch' && m.status !== 'served'
+  );
+
+  for (const assignment of lunchAssignments) {
+    await dataStore.updateMealAssignmentStatus(assignment.id, 'served');
+  }
+
   lunchCompleted.value = true;
-  const now = new Date();
-  lunchTime.value = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-
-  const ingredients = getAggregatedIngredientsForMeal('lunch');
-
-  // Deduct ingredients from stock
-  ingredients.forEach(ing => {
-    dataStore.deductStock(ing.name, ing.quantity);
-  });
-
-  // Log in backflush history
-  dataStore.addBackflushHistory({
-    id: `BF${Date.now()}`,
-    mealName: 'Lunch Service',
-    completedAt: now.toISOString(),
-    ingredients: ingredients
-  });
+  lunchTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  isProcessing.value = false;
 }
 
-// Complete Dinner
-function markDinnerComplete() {
-  if (dinnerCompleted.value) return;
+// Complete Dinner — triggers real JIT backflush via backend
+async function markDinnerComplete() {
+  if (dinnerCompleted.value || isProcessing.value) return;
+  isProcessing.value = true;
+
+  const dinnerAssignments = dataStore.mealAssignments.filter(
+    m => m.meal_time === 'dinner' && m.status !== 'served'
+  );
+
+  for (const assignment of dinnerAssignments) {
+    await dataStore.updateMealAssignmentStatus(assignment.id, 'served');
+  }
+
   dinnerCompleted.value = true;
-  const now = new Date();
-  dinnerTime.value = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-
-  const ingredients = getAggregatedIngredientsForMeal('dinner');
-
-  // Deduct ingredients from stock
-  ingredients.forEach(ing => {
-    dataStore.deductStock(ing.name, ing.quantity);
-  });
-
-  // Log in backflush history
-  dataStore.addBackflushHistory({
-    id: `BF${Date.now()}`,
-    mealName: 'Dinner Service',
-    completedAt: now.toISOString(),
-    ingredients: ingredients
-  });
+  dinnerTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  isProcessing.value = false;
 }
 
 // ── Kitchen Prep Sheet Logic ──────────────────────────────────────────────

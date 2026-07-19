@@ -56,12 +56,17 @@
       <div class="relative profile-dropdown-container hidden md:block">
         <button @click="profileMenuOpen = !profileMenuOpen" class="flex items-center space-x-4 focus:outline-none hover:bg-gray-50 p-1.5 rounded-lg transition-colors">
           <div class="text-right hidden sm:block">
-            <p class="font-dm-serif text-sm font-bold text-gray-800 leading-tight">Admin Santos</p>
-            <p class="font-dm-mono text-xs text-gray-500">Admissions Admin</p>
+            <p class="font-dm-serif text-sm font-bold text-gray-800 leading-tight">
+              {{ authStore.currentUser?.name || 'Admin' }}
+            </p>
+            <p class="font-dm-mono text-xs text-gray-500">
+              {{ authStore.currentUser?.role || 'Admissions Admin' }}
+            </p>
           </div>
           <div class="flex items-center space-x-2">
             <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden flex-shrink-0" :class="{ 'ring-2 ring-[#00a67e]': profileMenuOpen }">
-              <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AdminSantos&backgroundColor=c0aede" alt="Avatar" class="w-full h-full object-cover" />
+              <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
+              <span v-else class="text-[#00a67e] font-bold text-sm">{{ (authStore.currentUser?.name || 'A').charAt(0).toUpperCase() }}</span>
             </div>
             <ChevronDown :size="16" class="text-gray-400 transition-transform duration-200" :class="{'rotate-180': profileMenuOpen}" />
           </div>
@@ -78,12 +83,17 @@
         >
           <div v-if="profileMenuOpen" class="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-gray-100 z-50 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-50 flex items-center space-x-3">
-              <div class="w-12 h-12 rounded-full bg-[#e0f2f1] text-[#00a67e] flex items-center justify-center font-bold text-xl flex-shrink-0">
-                A
+              <div class="w-12 h-12 rounded-full bg-[#e0f2f1] text-[#00a67e] flex items-center justify-center font-bold text-xl flex-shrink-0 overflow-hidden">
+                <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
+                <span v-else>{{ (authStore.currentUser?.name || 'A').charAt(0).toUpperCase() }}</span>
               </div>
               <div class="overflow-hidden">
-                <p class="font-dm-serif text-base font-bold text-gray-800 truncate">Admin Santos</p>
-                <p class="font-dm-mono text-sm text-gray-500 truncate">admissions@moph.gov.ph</p>
+                <p class="font-dm-serif text-base font-bold text-gray-800 truncate">
+                  {{ authStore.currentUser?.name || 'Admin' }}
+                </p>
+                <p class="font-dm-mono text-sm text-gray-500 truncate">
+                  {{ authStore.currentUser?.email || '' }}
+                </p>
               </div>
             </div>
             <div class="p-2">
@@ -113,6 +123,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
+import { useDataStore } from '@/stores/dataStore';
 import { LayoutDashboard, Users, FileText, UserCog, BarChart2, LogOut, ChevronDown } from 'lucide-vue-next';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
@@ -124,6 +135,7 @@ import ReportsScreen from '@/components/admissions/ReportsScreen.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const dataStore = useDataStore();
 const layoutRef = ref(null);
 
 const currentModule = ref('dashboard');
@@ -136,7 +148,13 @@ function closeDropdown(e) {
   }
 }
 
-onMounted(() => { document.addEventListener('click', closeDropdown); });
+onMounted(async () => {
+  document.addEventListener('click', closeDropdown);
+  await Promise.all([
+    dataStore.fetchPatients(),
+    dataStore.fetchUsers()
+  ]);
+});
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 
 const menuItems = [
@@ -157,6 +175,10 @@ function selectModule(moduleId) {
 function handleNavigate(target) {
   if (target === 'register' || target === 'patients') {
     selectModule('patients');
+  } else if (target === 'discharge') {
+    selectModule('patients'); // Patients list — staff can filter & process discharges there
+  } else if (target === 'reports') {
+    selectModule('reports');
   }
 }
 

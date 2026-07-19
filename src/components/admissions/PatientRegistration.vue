@@ -281,6 +281,19 @@ watch(() => props.patientToEdit, (newVal) => {
   }
 }, { immediate: true });
 
+// Auto-calculate Age based on Date of Birth (DOB)
+watch(() => form.value.dob, (newDob) => {
+  if (!newDob) return;
+  const today = new Date();
+  const birthDate = new Date(newDob);
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  form.value.age = age >= 0 ? age : 0;
+});
+
 function handleSubmit() {
   if (!form.value.gender) return;
 

@@ -68,7 +68,8 @@
           </div>
           <div class="flex items-center space-x-2">
             <div class="w-10 h-10 rounded-full bg-green-100 text-green-700 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden flex-shrink-0 font-bold" :class="{ 'ring-2 ring-green-600': profileMenuOpen }">
-              {{ getInitials(authStore.currentUser?.name) }}
+              <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
+              <span v-else>{{ getInitials(authStore.currentUser?.name) }}</span>
             </div>
             <ChevronDown :size="16" class="text-gray-400 transition-transform duration-200" :class="{'rotate-180': profileMenuOpen}" />
           </div>
@@ -84,8 +85,9 @@
         >
           <div v-if="profileMenuOpen" class="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-gray-100 z-50 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-50 flex items-center space-x-3">
-              <div class="w-12 h-12 rounded-full bg-green-50 text-green-700 flex items-center justify-center font-bold text-xl flex-shrink-0">
-                {{ getInitials(authStore.currentUser?.name) }}
+              <div class="w-12 h-12 rounded-full bg-green-50 text-green-700 flex items-center justify-center font-bold text-xl flex-shrink-0 overflow-hidden">
+                <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
+                <span v-else>{{ getInitials(authStore.currentUser?.name) }}</span>
               </div>
               <div class="overflow-hidden">
                 <p class="text-base font-bold text-gray-800 truncate">{{ authStore.currentUser?.name || 'Dietitian Officer' }}</p>
@@ -117,6 +119,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
+import { useDataStore } from '@/stores/dataStore';
 import { LayoutDashboard, Users, ClipboardList, CalendarDays, CalendarCheck, ChefHat, History, LogOut, ChevronDown, UtensilsCrossed, FileSignature, Sparkles } from 'lucide-vue-next';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
@@ -133,6 +136,7 @@ import FoodExchangeHub from '@/components/dietitian/FoodExchangeHub.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const dataStore = useDataStore();
 const layoutRef = ref(null);
 
 const currentModule = ref('dashboard');
@@ -150,7 +154,14 @@ function closeDropdown(e) {
   }
 }
 
-onMounted(() => { document.addEventListener('click', closeDropdown); });
+onMounted(async () => {
+  document.addEventListener('click', closeDropdown);
+  await Promise.all([
+    dataStore.fetchPatients(),
+    dataStore.fetchDishes(),
+    dataStore.fetchMealAssignments()
+  ]);
+});
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 
 const menuItems = [

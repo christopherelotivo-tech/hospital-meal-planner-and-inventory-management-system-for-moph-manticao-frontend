@@ -220,7 +220,7 @@ import { ref, nextTick } from 'vue';
 import { Table2, Sparkles, BookOpen, Printer, RefreshCw, Send } from 'lucide-vue-next';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import axios from 'axios';
+import api from '@/utils/api';
 
 const activeTab = ref('table');
 const isTyping = ref(false);
@@ -330,8 +330,8 @@ const sendMessage = async () => {
   scrollToBottom();
 
   try {
-    // Try to call the real backend API
-    const response = await axios.post('http://localhost:8000/api/chat/food-exchange', {
+    // Call the real backend Gemini AI
+    const response = await api.post('/chat/food-exchange', {
       prompt: userPrompt
     });
     
@@ -342,16 +342,14 @@ const sendMessage = async () => {
     });
     scrollToBottom();
   } catch (error) {
-    console.warn("AI Backend API not ready or failed. Falling back to mock data.", error);
-    // Simulate AI delay for the mock fallback
-    setTimeout(() => {
-      isTyping.value = false;
-      messages.value.push({
-        role: 'ai',
-        content: getMockResponse(userPrompt)
-      });
-      scrollToBottom();
-    }, 1500);
+    isTyping.value = false;
+    const errorDetail = error?.response?.data?.message || error?.response?.status || error?.message || 'Unknown error';
+    messages.value.push({
+      role: 'ai',
+      content: `⚠️ **Connection Error:** Could not reach the AI service.\n\n**Reason:** \`${errorDetail}\`\n\nPlease check that your Laravel server is running and your \`GEMINI_API_KEY\` is set in \`.env\`.`
+    });
+    scrollToBottom();
+    console.error("AI API Error:", error?.response?.data || error);
   }
 };
 

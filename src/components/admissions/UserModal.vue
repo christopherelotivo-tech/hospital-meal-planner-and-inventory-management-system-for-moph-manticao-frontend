@@ -111,9 +111,18 @@
                   <input v-model="form.email" type="email" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="email@moph.gov.ph" />
                 </div>
                 
-                <div v-if="!userToEdit" class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Temporary Password <span class="text-red-500">*</span></label>
-                  <input v-model="form.password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" />
+                <div v-if="!userToEdit" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Temporary Password <span class="text-red-500">*</span></label>
+                    <input v-model="form.password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="••••••••" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Retype Password <span class="text-red-500">*</span></label>
+                    <input v-model="form.confirmPassword" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="••••••••" />
+                  </div>
+                  <div v-if="passwordMismatch" class="md:col-span-2 text-xs text-red-500 font-semibold mt-1">
+                    ⚠️ Passwords do not match. Please retype correctly.
+                  </div>
                 </div>
 
                 <div v-if="userToEdit" class="md:col-span-2">
@@ -146,7 +155,7 @@
 
 <script setup>
 
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { UserPlus, X, Save, KeyRound, Camera } from 'lucide-vue-next';
 
@@ -173,7 +182,14 @@ const form = ref({
   contactNumber: '',
   email: '',
   password: '',
+  confirmPassword: '',
   photo: ''
+});
+
+// Check if passwords match when creating a user
+const passwordMismatch = computed(() => {
+  if (props.userToEdit) return false;
+  return form.value.password && form.value.confirmPassword && form.value.password !== form.value.confirmPassword;
 });
 
 watch(() => props.userToEdit, (newVal) => {
@@ -186,6 +202,7 @@ watch(() => props.userToEdit, (newVal) => {
       contactNumber: newVal.contactNumber || '',
       email: newVal.email || '',
       password: '',
+      confirmPassword: '',
       photo: newVal.photo || ''
     };
   } else {
@@ -196,6 +213,7 @@ watch(() => props.userToEdit, (newVal) => {
       contactNumber: '',
       email: '',
       password: '',
+      confirmPassword: '',
       photo: ''
     };
   }
@@ -204,26 +222,26 @@ watch(() => props.userToEdit, (newVal) => {
 function handleSubmit() {
   if (!form.value.name || !form.value.role || !form.value.email) return;
 
+  // Block submission if passwords mismatch when creating a new user
+  if (!props.userToEdit && passwordMismatch.value) return;
+
   const userData = {
     name: form.value.name,
     role: form.value.role,
     department: form.value.department,
     contactNumber: form.value.contactNumber,
     email: form.value.email,
-    photo: form.value.photo
+    photo: form.value.photo,
+    password: form.value.password
   };
 
   if (props.userToEdit) {
     dataStore.updateUser(props.userToEdit.id, userData);
     emit('saved', { ...props.userToEdit, ...userData });
   } else {
-    const newUser = {
-      id: `U00${dataStore.users.length + 1}`,
-      ...userData,
-      status: 'Active'
-    };
-    dataStore.addUser(newUser);
-    emit('saved', newUser);
+    dataStore.addUser(userData).then((newUser) => {
+      emit('saved', newUser);
+    });
   }
 
   emit('close');
@@ -239,16 +257,40 @@ function resetPassword() {
 function handlePhotoUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
-  if (file.size > 2 * 1024 * 1024) {
-    alert('Photo must be smaller than 2 MB.');
-    return;
-  }
+  
   const reader = new FileReader();
   reader.onload = (e) => {
-    form.value.photo = e.target.result;
+    const img = new Image();
+    img.onload = () => {
+      // Resize to max 256x256
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 256;
+      const MAX_HEIGHT = 256;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+      } else {
+        if (height > MAX_HEIGHT) {
+          width *= MAX_HEIGHT / height;
+          height = MAX_HEIGHT;
+        }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      
+      // Compress to 80% quality WebP or JPEG
+      form.value.photo = canvas.toDataURL('image/jpeg', 0.8);
+    };
+    img.src = e.target.result;
   };
   reader.readAsDataURL(file);
-  // Reset input so the same file can be re-selected
   event.target.value = '';
 }
 

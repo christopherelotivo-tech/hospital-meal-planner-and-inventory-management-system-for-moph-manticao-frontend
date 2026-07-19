@@ -1083,7 +1083,7 @@ function removeRestriction(index) {
 }
 
 // Submission
-function handleSubmit() {
+async function handleSubmit() {
   if (!selectedPatient.value) return;
 
   const prescription = {
@@ -1102,14 +1102,7 @@ function handleSubmit() {
     status: 'Active'
   };
 
-  if (editingPrescription.value) {
-    const index = dataStore.prescriptions.findIndex((p) => p.id === prescription.id);
-    if (index !== -1) {
-      dataStore.prescriptions[index] = prescription;
-    }
-  } else {
-    dataStore.addPrescription(prescription);
-  }
+  await dataStore.addPrescription(prescription);
 
   closeModal();
 }

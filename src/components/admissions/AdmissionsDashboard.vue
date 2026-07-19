@@ -71,11 +71,11 @@
         <UserPlus :size="18" />
         <span>Admit New Patient</span>
       </button>
-      <button class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
+      <button @click="$emit('navigate', 'discharge')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
         <Clock :size="18" />
         <span>Process Discharge</span>
       </button>
-      <button class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
+      <button @click="$emit('navigate', 'reports')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
         <FileText :size="18" />
         <span>Generate Census Report</span>
       </button>

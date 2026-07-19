@@ -38,12 +38,15 @@
           </div>
           
           <!-- Actions -->
-          <div class="mt-4 md:mt-0 flex items-center space-x-6 md:space-x-8 justify-end border-t md:border-t-0 border-gray-100 pt-3 md:pt-0 shrink-0">
+          <div class="mt-4 md:mt-0 flex items-center space-x-3 md:space-x-4 justify-end border-t md:border-t-0 border-gray-100 pt-3 md:pt-0 shrink-0">
             <button @click.stop="editUser(user)" class="text-[#00a67e] hover:text-[#008a61] p-1.5 rounded-lg hover:bg-[#e6f4f1] transition-colors" title="Edit User">
               <Edit2 :size="18" />
             </button>
             <button @click.stop="resetPassword(user)" class="text-[13px] font-medium text-gray-500 hover:text-gray-800 transition-colors">
               Reset Password
+            </button>
+            <button @click.stop="handleDelete(user)" class="text-red-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors" title="Delete User">
+              <Trash2 :size="18" />
             </button>
           </div>
         </div>
@@ -69,7 +72,7 @@
 import { ref, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
-import { Plus, Edit2 } from 'lucide-vue-next';
+import { Plus, Edit2, Trash2 } from 'lucide-vue-next';
 import UserModal from './UserModal.vue';
 
 const dataStore = useDataStore();
@@ -127,6 +130,12 @@ function closeModal() {
 
 function handleSaved() {
   closeModal();
+}
+
+function handleDelete(user) {
+  if (confirm(`Are you sure you want to delete "${user.name}"? This action cannot be undone.`)) {
+    dataStore.deleteUser(user.id);
+  }
 }
 
 function resetPassword(user) {
