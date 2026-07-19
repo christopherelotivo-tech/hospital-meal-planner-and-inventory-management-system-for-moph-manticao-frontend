@@ -101,6 +101,16 @@ export const useDataStore = defineStore('data', () => {
 
   async function addDish(dish) {
     try {
+      const mappedIngredients = (dish.ingredients || [])
+        .map(ing => {
+          const invItem = inventory.value.find(i => i.name.toLowerCase() === ing.name.toLowerCase());
+          return invItem ? {
+            id: invItem.id,
+            quantity_required: parseFloat(ing.qty || 0)
+          } : null;
+        })
+        .filter(Boolean);
+
       const payload = {
         name: dish.name,
         category: dish.mealType ? dish.mealType.toLowerCase() : 'lunch',
@@ -108,10 +118,7 @@ export const useDataStore = defineStore('data', () => {
         cost: parseFloat(dish.cost || 0),
         calories: parseInt(dish.calories || 0),
         description: dish.description || null,
-        ingredients: (dish.ingredients || []).map(ing => ({
-          id: ing.id,
-          quantity_required: parseFloat(ing.qty || 0)
-        }))
+        ingredients: mappedIngredients
       };
       await api.post('/dishes', payload);
       await fetchDishes(); // Refresh list
@@ -122,6 +129,16 @@ export const useDataStore = defineStore('data', () => {
 
   async function updateDish(id, updates) {
     try {
+      const mappedIngredients = (updates.ingredients || [])
+        .map(ing => {
+          const invItem = inventory.value.find(i => i.name.toLowerCase() === ing.name.toLowerCase());
+          return invItem ? {
+            id: invItem.id,
+            quantity_required: parseFloat(ing.qty || 0)
+          } : null;
+        })
+        .filter(Boolean);
+
       const payload = {
         name: updates.name,
         category: updates.mealType ? updates.mealType.toLowerCase() : 'lunch',
@@ -129,10 +146,7 @@ export const useDataStore = defineStore('data', () => {
         cost: parseFloat(updates.cost || 0),
         calories: parseInt(updates.calories || 0),
         description: updates.description || null,
-        ingredients: (updates.ingredients || []).map(ing => ({
-          id: ing.id,
-          quantity_required: parseFloat(ing.qty || 0)
-        }))
+        ingredients: mappedIngredients
       };
       await api.put(`/dishes/${id}`, payload);
       await fetchDishes(); // Refresh list
