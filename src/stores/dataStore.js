@@ -165,16 +165,49 @@ export const useDataStore = defineStore('data', () => {
     try {
       const formattedDate = date || new Date().toISOString().split('T')[0];
       const response = await api.get(`/meal-assignments?date=${formattedDate}`);
-      mealAssignments.value = response.data.map(ma => ({
-        id: ma.id,
-        patientId: ma.patient_id,
-        patientName: ma.patient ? `${ma.patient.first_name} ${ma.patient.last_name}` : 'Unknown',
-        date: ma.schedule_date,
-        meal_time: ma.meal_time,
-        status: ma.status,
-        dishName: ma.dish ? ma.dish.name : 'None Assigned',
-        totalCost: ma.dish ? parseFloat(ma.dish.cost || 45) : 0
-      }));
+      mealAssignments.value = response.data.map(ma => {
+        // Build combined meal descriptions for food distribution views
+        const b = [ma.breakfast_carb, ma.breakfast_protein, ma.breakfast_side].filter(Boolean).join(', ');
+        const l = [ma.lunch_carb, ma.lunch_protein, ma.lunch_side].filter(Boolean).join(', ');
+        const d = [ma.dinner_carb, ma.dinner_protein, ma.dinner_side].filter(Boolean).join(', ');
+
+        return {
+          id: ma.id,
+          patientId: ma.patient_id,
+          patientName: ma.patient ? `${ma.patient.first_name} ${ma.patient.last_name}` : 'Unknown',
+          date: ma.schedule_date,
+          status: ma.status,
+          
+          // Breakfast details
+          breakfastCarb: ma.breakfast_carb || null,
+          breakfastProtein: ma.breakfast_protein || null,
+          breakfastSide: ma.breakfast_side || null,
+          breakfastPortion: parseFloat(ma.breakfast_portion || 1.0),
+          breakfastCost: parseFloat(ma.breakfast_cost || 0.0),
+          breakfast: b || 'None Assigned',
+
+          // Lunch details
+          lunchCarb: ma.lunch_carb || null,
+          lunchProtein: ma.lunch_protein || null,
+          lunchSide: ma.lunch_side || null,
+          lunchPortion: parseFloat(ma.lunch_portion || 1.0),
+          lunchCost: parseFloat(ma.lunch_cost || 0.0),
+          lunch: l || 'None Assigned',
+
+          // Dinner details
+          dinnerCarb: ma.dinner_carb || null,
+          dinnerProtein: ma.dinner_protein || null,
+          dinnerSide: ma.dinner_side || null,
+          dinnerPortion: parseFloat(ma.dinner_portion || 1.0),
+          dinnerCost: parseFloat(ma.dinner_cost || 0.0),
+          dinner: d || 'None Assigned',
+
+          // Totals and logs
+          totalCost: parseFloat(ma.total_cost || 0.0),
+          feedingInstructions: ma.feeding_instructions || '',
+          assignedBy: ma.assigned_by || 'Dietitian'
+        };
+      });
     } catch (e) {
       console.error('Error fetching meal assignments:', e);
     }
@@ -327,13 +360,35 @@ export const useDataStore = defineStore('data', () => {
 
   async function addMealAssignment(assignment) {
     try {
-      await api.post('/meal-assignments', {
+      const payload = {
         patient_id: assignment.patientId,
-        dish_id: assignment.dishId,
         schedule_date: assignment.date,
-        meal_time: assignment.meal_time || 'lunch',
-        status: 'pending'
-      });
+
+        breakfast_carb: assignment.breakfastCarb,
+        breakfast_protein: assignment.breakfastProtein,
+        breakfast_side: assignment.breakfastSide,
+        breakfast_portion: parseFloat(assignment.breakfastPortion || 1.0),
+        breakfast_cost: parseFloat(assignment.breakfastCost || 0.0),
+
+        lunch_carb: assignment.lunchCarb,
+        lunch_protein: assignment.lunchProtein,
+        lunch_side: assignment.lunchSide,
+        lunch_portion: parseFloat(assignment.lunchPortion || 1.0),
+        lunch_cost: parseFloat(assignment.lunchCost || 0.0),
+
+        dinner_carb: assignment.dinnerCarb,
+        dinner_protein: assignment.dinnerProtein,
+        dinner_side: assignment.dinnerSide,
+        dinner_portion: parseFloat(assignment.dinnerPortion || 1.0),
+        dinner_cost: parseFloat(assignment.dinnerCost || 0.0),
+
+        total_cost: parseFloat(assignment.totalCost || 0.0),
+        status: assignment.status || 'pending',
+        feeding_instructions: assignment.feedingInstructions || null,
+        assigned_by: assignment.assignedBy || 'Dietitian'
+      };
+
+      await api.post('/meal-assignments', payload);
       await fetchMealAssignments(assignment.date);
     } catch (e) {
       console.error('Error assigning meal:', e);

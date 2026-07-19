@@ -120,9 +120,10 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
+import { useDataStore } from '@/stores/dataStore';
 import { List, Smartphone, LogOut, ChevronDown } from 'lucide-vue-next';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
@@ -131,10 +132,27 @@ import MobileDistribution from '@/components/foodServer/MobileDistribution.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const dataStore = useDataStore();
 const layoutRef = ref(null);
 const profileMenuOpen = ref(false);
 
 const currentModule = ref('list');
+
+function closeDropdown(e) {
+  const target = e.target;
+  if (!target.closest('.profile-dropdown-container')) {
+    profileMenuOpen.value = false;
+  }
+}
+
+onMounted(async () => {
+  document.addEventListener('click', closeDropdown);
+  await Promise.all([
+    dataStore.fetchPatients(),
+    dataStore.fetchMealAssignments()
+  ]);
+});
+onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 
 function getInitials(name) {
   if (!name) return 'FS';

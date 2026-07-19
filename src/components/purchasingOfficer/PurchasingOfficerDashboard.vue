@@ -288,7 +288,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { ShoppingCart, CheckCircle, Clock, Search, Printer, Plus, X } from 'lucide-vue-next';
 
@@ -297,17 +297,68 @@ const dataStore = useDataStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 const searchQuery = ref('');
 
-// Mock Daily Market List based on JIT model
-const dailyMarketList = ref([
-  { id: 'M001', name: 'Chicken Breast', category: 'Meat', quantity: 15, unit: 'kg', status: 'Pending', totalCost: null },
-  { id: 'M002', name: 'White Rice', category: 'Grains', quantity: 20, unit: 'kg', status: 'Pending', totalCost: null },
-  { id: 'M003', name: 'Carrots', category: 'Vegetables', quantity: 5, unit: 'kg', status: 'Pending', totalCost: null },
-  { id: 'M004', name: 'Potatoes', category: 'Vegetables', quantity: 8, unit: 'kg', status: 'Purchased', totalCost: 640 },
-  { id: 'M005', name: 'Fish Fillet (Tilapia)', category: 'Seafood', quantity: 10, unit: 'kg', status: 'Pending', totalCost: null },
-  { id: 'M006', name: 'Cooking Oil', category: 'Pantry', quantity: 3, unit: 'liters', status: 'Purchased', totalCost: 350 },
-  { id: 'M007', name: 'Garlic', category: 'Vegetables', quantity: 1, unit: 'kg', status: 'Pending', totalCost: null },
-  { id: 'M008', name: 'Onions', category: 'Vegetables', quantity: 2, unit: 'kg', status: 'Pending', totalCost: null }
-]);
+// Dynamic JIT ingredients aggregation for tomorrow's menu
+const dailyMarketList = ref([]);
+
+watch([() => dataStore.mealAssignments, () => dataStore.dishes], () => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+  // 1. Filter tomorrow's assignments
+  const tomorrowAssignments = dataStore.mealAssignments.filter(ma => ma.date === tomorrowStr);
+  const aggregation = {};
+
+  // 2. Loop and aggregate ingredients
+  tomorrowAssignments.forEach(ma => {
+    const slots = [
+      { name: ma.breakfastCarb, portion: ma.breakfastPortion || 1.0 },
+      { name: ma.breakfastProtein, portion: ma.breakfastPortion || 1.0 },
+      { name: ma.breakfastSide, portion: ma.breakfastPortion || 1.0 },
+      { name: ma.lunchCarb, portion: ma.lunchPortion || 1.0 },
+      { name: ma.lunchProtein, portion: ma.lunchPortion || 1.0 },
+      { name: ma.lunchSide, portion: ma.lunchPortion || 1.0 },
+      { name: ma.dinnerCarb, portion: ma.dinnerPortion || 1.0 },
+      { name: ma.dinnerProtein, portion: ma.dinnerPortion || 1.0 },
+      { name: ma.dinnerSide, portion: ma.dinnerPortion || 1.0 },
+    ];
+
+    slots.forEach(slot => {
+      if (!slot.name) return;
+      const dish = dataStore.dishes.find(d => d.name.toLowerCase() === slot.name.toLowerCase());
+      if (!dish || !dish.ingredients) return;
+
+      const portionMultiplier = parseFloat(slot.portion);
+
+      dish.ingredients.forEach(ing => {
+        const qtyRequired = parseFloat(ing.qty || 0) * portionMultiplier;
+        const ingName = ing.name;
+        const unit = ing.unit || 'kg';
+
+        if (!aggregation[ingName]) {
+          aggregation[ingName] = {
+            name: ingName,
+            category: ing.type || 'Pantry',
+            quantity: 0,
+            unit: unit
+          };
+        }
+        aggregation[ingName].quantity += qtyRequired;
+      });
+    });
+  });
+
+  // 3. Format list for table rendering
+  dailyMarketList.value = Object.values(aggregation).map((item, index) => ({
+    id: `M${String(index + 1).padStart(3, '0')}`,
+    name: item.name,
+    category: item.category,
+    quantity: parseFloat(item.quantity.toFixed(2)),
+    unit: item.unit,
+    status: 'Pending',
+    totalCost: null
+  }));
+}, { immediate: true });
 
 const totalItems = computed(() => dailyMarketList.value.length);
 const purchasedItems = computed(() => dailyMarketList.value.filter(i => i.status === 'Purchased').length);

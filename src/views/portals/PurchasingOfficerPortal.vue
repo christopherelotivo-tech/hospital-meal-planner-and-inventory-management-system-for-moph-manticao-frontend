@@ -178,7 +178,15 @@ function closeDropdown(e) {
   }
 }
 
-onMounted(() => { document.addEventListener('click', closeDropdown); });
+onMounted(async () => {
+  document.addEventListener('click', closeDropdown);
+  await Promise.all([
+    dataStore.fetchIngredients(),
+    dataStore.fetchDishes(),
+    dataStore.fetchMealAssignments(),
+    dataStore.fetchPurchaseHistory()
+  ]);
+});
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 
 const menuItems = [
