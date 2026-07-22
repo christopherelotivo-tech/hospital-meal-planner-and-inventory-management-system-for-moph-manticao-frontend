@@ -390,12 +390,15 @@ watch(dietGroups, (newGroups) => {
   }
 }, { immediate: true });
 
-// ── Helper: Get available dishes for a slot ─────────────────────────────
 function getDishesByComponent(mealType, dietCategory, componentType) {
+  const prescribedDiets = dietCategory.split(', ').map(s => s.trim());
   return dataStore.dishes.filter(d => 
     d.mealType === mealType && 
     d.componentType === componentType &&
-    (d.dietCategories.includes(dietCategory) || d.dietCategories.includes('Normal Diet (Regular Diet)'))
+    (
+      d.dietCategories.some(cat => prescribedDiets.includes(cat)) || 
+      d.dietCategories.includes('Normal Diet (Regular Diet)')
+    )
   );
 }
 
@@ -513,13 +516,12 @@ function showPrepSheetPreview() {
   isPreviewModalOpen.value = true;
 }
 
-function confirmDispatch() {
-  // 1. Save to Meal Assignments for each patient
+async function confirmDispatch() {
+  const assignments = [];
+
   dietGroups.value.forEach(group => {
     const sel = groupSelections[group.dietType];
     group.patients.forEach(patient => {
-      const existing = dataStore.mealAssignments.find(m => m.patientId === patient.id && m.date === selectedDate.value);
-      
       const payload = {
         patientId: patient.id,
         patientName: patient.name,
@@ -543,20 +545,17 @@ function confirmDispatch() {
         assignedBy: authStore.currentUser?.name || "Dietitian",
         assignedAt: new Date().toISOString()
       };
-
-      if (existing) {
-        Object.assign(existing, payload);
-      } else {
-        dataStore.addMealAssignment({
-          id: `MA${Date.now()}_${patient.id}`,
-          ...payload
-        });
-      }
+      assignments.push(payload);
     });
   });
 
-  isPreviewModalOpen.value = false;
-  alert("Successfully dispatched to Kitchen! Meal assignments saved.");
+  try {
+    await dataStore.addMealAssignmentsBulk(assignments);
+    isPreviewModalOpen.value = false;
+    alert("Successfully dispatched to Kitchen! Meal assignments saved.");
+  } catch (error) {
+    alert("Failed to dispatch meal assignments: " + (error.response?.data?.message || error.message));
+  }
 }
 </script>
 

@@ -438,11 +438,11 @@ async function markBreakfastComplete() {
   isProcessing.value = true;
 
   const breakfastAssignments = dataStore.mealAssignments.filter(
-    m => m.meal_time === 'breakfast' && m.status !== 'served'
+    m => m.date === todayStr && m.breakfast && m.breakfast !== 'None Assigned' && m.status !== 'ready' && m.status !== 'served'
   );
 
   for (const assignment of breakfastAssignments) {
-    await dataStore.updateMealAssignmentStatus(assignment.id, 'served');
+    await dataStore.updateMealAssignmentStatus(assignment.id, 'ready');
   }
 
   breakfastCompleted.value = true;
@@ -456,11 +456,11 @@ async function markLunchComplete() {
   isProcessing.value = true;
 
   const lunchAssignments = dataStore.mealAssignments.filter(
-    m => m.meal_time === 'lunch' && m.status !== 'served'
+    m => m.date === todayStr && m.lunch && m.lunch !== 'None Assigned' && m.status !== 'ready' && m.status !== 'served'
   );
 
   for (const assignment of lunchAssignments) {
-    await dataStore.updateMealAssignmentStatus(assignment.id, 'served');
+    await dataStore.updateMealAssignmentStatus(assignment.id, 'ready');
   }
 
   lunchCompleted.value = true;
@@ -474,11 +474,11 @@ async function markDinnerComplete() {
   isProcessing.value = true;
 
   const dinnerAssignments = dataStore.mealAssignments.filter(
-    m => m.meal_time === 'dinner' && m.status !== 'served'
+    m => m.date === todayStr && m.dinner && m.dinner !== 'None Assigned' && m.status !== 'ready' && m.status !== 'served'
   );
 
   for (const assignment of dinnerAssignments) {
-    await dataStore.updateMealAssignmentStatus(assignment.id, 'served');
+    await dataStore.updateMealAssignmentStatus(assignment.id, 'ready');
   }
 
   dinnerCompleted.value = true;

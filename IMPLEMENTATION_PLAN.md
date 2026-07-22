@@ -65,7 +65,7 @@ Responsible for food production and inventory backflushing.
 ### 🍽️ Food Server Portal (`src/components/foodServer/`)
 Responsible for delivering meals to patient rooms.
 * `DistributionList.vue`: Displays food assigned to each patient, dietary prescriptions, and room number.
-* `MobileDistribution.vue`: Mobile-optimized view allowing the server to quickly filter by room/ward and manually mark meals as served. (QR Code functionality was removed for simplicity).
+* `MobileDistribution.vue`: Mobile-optimized view for food delivery. Each of the 10 wards has a static QR code taped to the door (e.g., encodes 'Ward-1'). The server scans the QR code to view all patients in that ward, and manually marks meals as served or taps 'Mark All Served' when all trays are delivered, which notifies the dietitian's service history.
 
 ---
 
@@ -74,7 +74,7 @@ Responsible for delivering meals to patient rooms.
 To help the AI backend developer understand how the modules connect, here is the exact chronological flow of data through the system:
 
 ### Phase 1: Clinical Assessment
-1. **Admissions (`PatientRegistration.vue`)** creates a new patient.
+1. **Admissions (`PatientRegistration.vue`)** creates a new patient. Currently, they enter a Ward/Section name only (e.g., 'Surgical Ward', 'Pediatric Ward') as the location field. Bed and room details are pending.
 2. The data flows to **Doctor (`PatientPrescriptionsScreen.vue`)**. The Doctor assesses the patient and writes a `diet_prescription` (e.g., "Low-Sodium, 1500 kcal").
 
 ### Phase 2: Dietitian Planning & Assignment (The Pipeline)
@@ -90,9 +90,11 @@ The Dietitian's workflow happens across 4 screens that feed into each other chro
    - The backend aggregates the ingredients from the bulk Normal diets + the special assigned diets to form the final total ingredient list.
 
 #### ⚠️ Strict Dietary & Financial Rules (MUST BE ENFORCED)
-* **The ₱150 Daily Budget:** The system enforces a strict ₱150 budget limit **PER PATIENT, PER DAY**. This covers the combined cost of Breakfast, Lunch, and Dinner. If the selected dishes exceed this daily amount, the UI triggers a financial warning.
-* **Allergy Validation:** The system maps patient allergies against dish ingredients. If a Dietitian attempts to assign a dish containing a known allergen for that patient, the system triggers a critical warning block.
+* **The Daily Budget (e.g., ₱150):** The system has a daily budget limit **PER PATIENT, PER DAY** that is configurable by the Admin in a system settings screen. If the selected dishes exceed this daily amount, the system shows a **WARNING ONLY**; the Dietitian can still save and override it.
+* **Allergy Validation:** The system maps patient allergies against dish ingredients. If a dish contains an allergen for a patient, it is a **HARD BLOCK** — the dish is hidden from the dropdown entirely for that patient.
 * **Dietary Filtering:** The UI dropdowns only display dishes that are medically safe for the patient's specific dietary prescription (e.g., Diabetics only see Diabetic-friendly options).
+* **Meal Cost Calculation:** The cost of a dish is auto-calculated from ingredient quantities and unit prices, BUT the dietitian can also manually override the fixed cost per dish.
+* **Nutritional Math (Calories/Macros):** Display only — show the total calories/macros of assigned meals so the Dietitian can manually verify it is correct. No hard blocking.
 
 ### Phase 3: Purchasing (JIT Procurement & Market Pivots)
 1. The aggregated ingredients from `DailyProduction.vue` flow into the **`PurchasingOfficerDashboard.vue` (Market List)**. 
@@ -106,7 +108,7 @@ The Dietitian's workflow happens across 4 screens that feed into each other chro
 ### Phase 5: Service & Reporting
 1. The Food Server opens **`MobileDistribution.vue`** or **`DistributionList.vue`**, sees the meals are ready, and manually marks them as "Served" after delivering them to the patient's room.
 2. This status flows back to the Dietitian's **`MealServiceHistory.vue`**.
-3. Finally, the system aggregates the meal costs and purchase history into the **`DohReport.vue`** template for compliance auditing.
+3. Finally, the system will aggregate the meal costs and purchase history into the **`DohReport.vue`**. (Currently FREEZING the placeholder layout; exact DOH columns pending Friday template).
 
 ---
 

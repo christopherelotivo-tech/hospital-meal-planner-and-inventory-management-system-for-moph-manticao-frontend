@@ -51,7 +51,7 @@
                   {{ notification.message }}
                 </p>
                 <p class="text-xs text-gray-500 mt-1">
-                  {{ formatTime(notification.createdAt) }}
+                  {{ formatTime(notification.time) }}
                 </p>
               </div>
             </div>
@@ -83,15 +83,18 @@ import { Bell } from 'lucide-vue-next';
 
 
 
-const props = defineProps();
+const props = defineProps({
+  role: { type: String, required: true },
+  color: { type: String, default: 'blue' }
+});
 
 const dataStore = useDataStore();
 const dropdownOpen = ref(false);
 
 const roleNotifications = computed(() => {
-  return dataStore.notifications.
-  filter((n) => n.recipientRole === props.role).
-  sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return dataStore.notifications
+    .filter((n) => n.role === props.role)
+    .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
 });
 
 const unreadCount = computed(() => {
@@ -107,11 +110,7 @@ function markAsRead(id) {
 }
 
 function markAllAsRead() {
-  roleNotifications.value.forEach((n) => {
-    if (!n.read) {
-      dataStore.markNotificationAsRead(n.id);
-    }
-  });
+  dataStore.markAllNotificationsAsRead(props.role);
 }
 
 function formatTime(dateString) {
@@ -175,6 +174,7 @@ function handleClickOutside(event) {
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside);
+  dataStore.fetchNotifications(props.role);
 });
 
 onUnmounted(() => {

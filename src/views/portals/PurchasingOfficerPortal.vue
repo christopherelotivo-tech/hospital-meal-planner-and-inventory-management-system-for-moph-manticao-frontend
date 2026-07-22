@@ -152,6 +152,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
+import { useDataStore } from '@/stores/dataStore';
 import { LayoutDashboard, Package, Receipt, LogOut, ChevronDown } from 'lucide-vue-next';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
@@ -161,6 +162,7 @@ import PurchaseHistory from '@/components/purchasingOfficer/PurchaseHistory.vue'
 
 const router = useRouter();
 const authStore = useAuthStore();
+const dataStore = useDataStore();
 const layoutRef = ref(null);
 
 const currentModule = ref('dashboard');
@@ -180,10 +182,15 @@ function closeDropdown(e) {
 
 onMounted(async () => {
   document.addEventListener('click', closeDropdown);
+  
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
   await Promise.all([
     dataStore.fetchIngredients(),
     dataStore.fetchDishes(),
-    dataStore.fetchMealAssignments(),
+    dataStore.fetchMealAssignments(tomorrowStr),
     dataStore.fetchPurchaseHistory()
   ]);
 });

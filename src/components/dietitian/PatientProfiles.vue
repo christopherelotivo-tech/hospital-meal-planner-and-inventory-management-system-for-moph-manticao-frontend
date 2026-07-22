@@ -40,7 +40,7 @@
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="Search patients by name or room..."
+          placeholder="Search patients by name or ward..."
           class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-green-600 outline-none text-sm bg-white transition-all"
         />
       </div>
@@ -65,7 +65,7 @@
             <tr class="bg-gray-50 border-b border-gray-150 text-xs font-bold text-gray-600 uppercase tracking-wider">
               <th class="px-6 py-4">Patient Name</th>
               <th class="px-6 py-4">Age / Gender</th>
-              <th class="px-6 py-4">Room & Bed</th>
+              <th class="px-6 py-4">Ward</th>
               <th class="px-6 py-4">Clinical Diagnosis</th>
               <th class="px-6 py-4">Height & Weight</th>
               <th class="px-6 py-4">Attending Physician</th>
@@ -100,7 +100,7 @@
               <!-- Room -->
               <td class="px-6 py-4 align-top">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-green-800 border border-green-100">
-                  Room {{ p.room }}
+                  {{ p.ward || p.room || 'N/A' }}
                 </span>
               </td>
 
@@ -314,16 +314,16 @@
               <div>
                 <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-3 flex items-center">
                   <span class="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
-                  Room & Admission details
+                  Ward & Admission details
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white p-5 rounded-xl border border-gray-150 shadow-sm">
                   <div>
-                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Room & Bed</label>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Ward</label>
                     <input
-                      v-model="patientForm.room"
+                      v-model="patientForm.ward"
                       type="text"
                       required
-                      placeholder="e.g. 101-A"
+                      placeholder="e.g. Male Ward"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all"
                     />
                   </div>
@@ -482,7 +482,7 @@
               <section>
                 <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-3 flex items-center">
                   <span class="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
-                  Room & Admission Details
+                  Ward & Admission Details
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white p-5 rounded-xl border border-gray-100 shadow-sm text-sm">
                   <div>
@@ -490,8 +490,8 @@
                     <p class="font-semibold text-gray-800 mt-0.5">{{ selectedPatient ? formatDateTime(selectedPatient.admissionDate) : '' }}</p>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Room & Bed</span>
-                    <p class="font-bold text-green-700 mt-0.5">Room {{ selectedPatient?.room }}</p>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Ward</span>
+                    <p class="font-bold text-green-700 mt-0.5">{{ selectedPatient?.ward || selectedPatient?.room || 'N/A' }}</p>
                   </div>
                   <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Admission Type & Status</span>
@@ -580,6 +580,7 @@ const patientForm = ref({
   dob: '',
   contactNumber: '',
   address: '',
+  ward: '',
   room: '',
   condition: '',
   physician: '',
@@ -613,7 +614,7 @@ const filteredPatients = computed(() => {
     const q = searchQuery.value.toLowerCase();
     patients = patients.filter((p) =>
     p.name.toLowerCase().includes(q) ||
-    p.room.toLowerCase().includes(q) ||
+    (p.ward || p.room || '').toLowerCase().includes(q) ||
     p.condition.toLowerCase().includes(q)
     );
   }
@@ -630,6 +631,7 @@ function openDetailsModal(patient) {
     dob: patient.dob || '',
     contactNumber: patient.contactNumber || '',
     address: patient.address || '',
+    ward: patient.ward || '',
     room: patient.room || '',
     condition: patient.condition || '',
     physician: patient.physician || '',

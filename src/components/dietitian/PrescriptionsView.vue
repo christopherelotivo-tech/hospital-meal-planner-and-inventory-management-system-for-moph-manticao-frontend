@@ -190,7 +190,7 @@ const filteredPrescriptions = computed(() => {
     const query = searchQuery.value.toLowerCase();
     prescriptions = prescriptions.filter((p) =>
     p.patientName.toLowerCase().includes(query) ||
-    p.patientId.toLowerCase().includes(query) ||
+    String(p.patientId).toLowerCase().includes(query) ||
     p.dietType.toLowerCase().includes(query)
     );
   }

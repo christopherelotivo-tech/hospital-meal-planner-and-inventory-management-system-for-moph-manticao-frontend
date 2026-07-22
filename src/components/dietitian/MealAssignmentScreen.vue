@@ -37,7 +37,7 @@
           <thead class="sticky top-0 z-10 bg-white">
             <tr class="border-b border-gray-200 text-xs font-bold text-gray-700 bg-gray-50">
               <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Patient Name</th>
-              <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Room</th>
+              <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Ward</th>
               <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Diagnosis</th>
               <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Diet Prescription</th>
               <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Allergies</th>
@@ -48,7 +48,7 @@
           <tbody class="divide-y divide-gray-100">
             <tr v-for="item in filteredTableData" :key="item.patient.id" class="hover:bg-gray-50/50 transition-colors">
               <td class="px-6 py-4 font-medium text-gray-900 text-sm">{{ item.patient.name }}</td>
-              <td class="px-6 py-4 text-sm text-gray-600">Room {{ item.patient.room.split('-')[0] }}</td>
+              <td class="px-6 py-4 text-sm text-gray-600">{{ item.patient.ward || item.patient.room || 'N/A' }}</td>
               <td class="px-6 py-4 text-sm text-blue-600 font-medium">{{ item.patient.condition }}</td>
               <td class="px-6 py-4">
                 <span v-if="item.prescription" class="inline-flex items-center text-xs font-medium text-green-700">
@@ -111,7 +111,7 @@
           <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
             <div>
               <h2 class="text-lg font-bold text-gray-900">{{ editingMeal ? 'Edit Meals' : 'Assign Meals' }}</h2>
-              <p class="text-sm text-gray-500">{{ modalPatient?.name }} — Room {{ modalPatient?.room }}</p>
+              <p class="text-sm text-gray-500">{{ modalPatient?.name }} — {{ modalPatient?.ward || modalPatient?.room }}</p>
             </div>
             <button @click="closeModal" class="text-gray-400 hover:text-gray-600"><X :size="22" /></button>
           </div>
@@ -243,9 +243,13 @@
               </div>
               
               <div class="w-full mt-auto">
-                <div class="flex items-center justify-between px-4 py-3 rounded-xl mb-3 shadow-sm border" :class="modalForm.totalCost > 150 ? 'bg-red-50 border-red-200' : 'bg-emerald-50 border-emerald-200'">
-                  <span class="text-xs font-bold uppercase tracking-wider" :class="modalForm.totalCost > 150 ? 'text-red-900' : 'text-emerald-900'">Daily Cost</span>
-                  <span class="text-lg font-black" :class="modalForm.totalCost > 150 ? 'text-red-700' : 'text-emerald-700'">₱{{ modalForm.totalCost.toFixed(2) }}</span>
+                <div class="flex items-center justify-between px-4 py-3 rounded-xl mb-3 shadow-sm border" :class="modalForm.totalCost > budgetLimit ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200'">
+                  <span class="text-xs font-bold uppercase tracking-wider" :class="modalForm.totalCost > budgetLimit ? 'text-amber-900' : 'text-emerald-900'">Daily Cost</span>
+                  <span class="text-lg font-black" :class="modalForm.totalCost > budgetLimit ? 'text-amber-700' : 'text-emerald-700'">₱{{ modalForm.totalCost.toFixed(2) }}</span>
+                </div>
+                <div v-if="modalForm.totalCost > budgetLimit" class="mb-3 p-2 bg-amber-50 border border-amber-200 rounded text-amber-700 text-xs font-bold flex items-start gap-1">
+                  <AlertTriangle :size="14" class="shrink-0 mt-0.5" />
+                  <span>Warning: Budget limit of ₱{{ budgetLimit }} exceeded. You may still save this assignment.</span>
                 </div>
                 <p class="text-[11px] text-center font-bold px-2 py-1.5 rounded-lg border" :class="calorieMessageStyle">{{ calorieMessage }}</p>
               </div>
@@ -278,7 +282,7 @@
 
 <script setup>
 
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { 
@@ -296,7 +300,12 @@ const modalError = ref('');
 const modalPatient = ref(null);
 const editingMeal = ref(null);
 
+onMounted(() => {
+  dataStore.fetchSettings();
+});
+
 const today = new Date().toISOString().split('T')[0];
+const budgetLimit = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150);
 
 const breakfastOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Breakfast'));
 const lunchOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Lunch'));
@@ -335,14 +344,25 @@ const filteredTableData = computed(() => {
   if (!q) return tableData.value;
   return tableData.value.filter((item) =>
   item.patient.name.toLowerCase().includes(q) ||
-  item.patient.room.toLowerCase().includes(q) ||
+  (item.patient.ward || item.patient.room || '').toLowerCase().includes(q) ||
   item.patient.condition.toLowerCase().includes(q) ||
   (item.prescription?.dietType ?? '').toLowerCase().includes(q)
   );
 });
 
 function getComponentOptions(opts, componentType) {
-  return opts.filter(o => o.componentType === componentType);
+  let filteredOpts = opts.filter(o => o.componentType === componentType);
+  
+  // Hard block: filter out dishes containing allergens the patient is allergic to
+  if (modalPrescription.value && modalPrescription.value.allergies.length > 0) {
+    const patientAllergies = modalPrescription.value.allergies;
+    filteredOpts = filteredOpts.filter(dish => {
+      const hasAllergen = dish.allergens.some(a => patientAllergies.includes(a));
+      return !hasAllergen;
+    });
+  }
+  
+  return filteredOpts;
 }
 
 function getMealCost(opts, carb, protein, side, portion = 1.0) {
@@ -457,10 +477,7 @@ function closeModal() {
 }
 
 function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) {
-  // 💰 Rule 1: Budget Safety Rule
-  if (totalCost > 150) {
-    return `💰 Safety Check Failed: Budget exceeded! Total cost is ₱${totalCost.toFixed(2)}, which is above the ₱150.00 daily limit.`;
-  }
+  // Budget limit is now just a UI warning, so we don't return an error for it.
 
   // 🚨 Rule 2 & 🍽️ Rule 3: Allergen + Dietary Prescription Rules
   const rx = getPrescription(patientId);
@@ -470,7 +487,7 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
       .filter(Boolean);
 
     for (const dish of selectedDishes) {
-      // 🚨 Allergen Rule
+      // 🚨 Allergen Rule - Though we already hard block in the dropdown, we keep validation just in case
       if (rx.allergies.length > 0) {
         const conflict = dish.allergens.find((a) => rx.allergies.includes(a));
         if (conflict) {

@@ -33,34 +33,34 @@
         </button>
       </div>
       <div class="p-6 space-y-4">
-        <div v-for="room in Object.values(sampleRooms)" :key="room.room" class="bg-white rounded-lg shadow p-4 flex justify-between items-center">
+        <div v-for="wardData in Object.values(sampleWards)" :key="wardData.ward" class="bg-white rounded-lg shadow p-4 flex justify-between items-center">
           <div>
-            <div class="font-semibold">Room {{ room.room }}</div>
-            <div class="text-sm text-gray-600">{{ room.patientName }}</div>
+            <div class="font-semibold">{{ wardData.ward }}</div>
+            <div class="text-sm text-gray-600 truncate max-w-[200px]">{{ wardData.patientName }}</div>
           </div>
           <button
-            :disabled="handheldServed.has(room.room)"
-            @click="markHandheldServed(room.room)"
-            class="px-4 py-2 bg-teal-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
-            {{ handheldServed.has(room.room) ? 'Served' : 'Mark Served' }}
+            :disabled="handheldServed.has(wardData.ward)"
+            @click="markHandheldServed(wardData.ward)"
+            class="px-4 py-2 bg-teal-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm">
+            {{ handheldServed.has(wardData.ward) ? 'Served' : 'Mark Served' }}
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Room Detail View (After Scanning) -->
-    <div v-if="scannedRoom" class="min-h-screen bg-gray-50 flex flex-col">
+    <!-- Ward Detail View (After Scanning) -->
+    <div v-if="scannedWard" class="min-h-screen bg-gray-50 flex flex-col">
       <!-- Header -->
       <div class="bg-teal-600 text-white p-4 text-center shrink-0">
         <button @click="backToScanner" class="flex items-center gap-2 text-white hover:text-teal-100 mb-2">
           <span>←</span>
           <span class="text-sm font-semibold">Back to Scanner</span>
         </button>
-        <h2 class="text-3xl font-bold">Room {{ scannedRoom.room }}</h2>
+        <h2 class="text-3xl font-bold">{{ scannedWard.ward }}</h2>
         <div class="mt-2 text-teal-100 font-medium text-sm flex items-center justify-center gap-2">
-          <span>Patient {{ currentPatientIndex + 1 }} of {{ scannedRoom.patients.length }}</span>
+          <span>Patient {{ currentPatientIndex + 1 }} of {{ scannedWard.patients.length }}</span>
           <div class="flex gap-1">
-            <div v-for="(_, i) in scannedRoom.patients" :key="i" class="w-2 h-2 rounded-full" :class="i === currentPatientIndex ? 'bg-white' : 'bg-teal-800'"></div>
+            <div v-for="(_, i) in scannedWard.patients" :key="i" class="w-2 h-2 rounded-full" :class="i === currentPatientIndex ? 'bg-white' : 'bg-teal-800'"></div>
           </div>
         </div>
       </div>
@@ -78,7 +78,7 @@
           <!-- Patient Header -->
           <div class="bg-teal-600 text-white p-4">
             <h3 class="text-xl font-bold">{{ currentPatient.patientName }}</h3>
-            <p class="text-teal-100 text-sm mt-1 font-semibold">🛏️ {{ currentPatient.bed }} • {{ currentPatient.diagnosis }}</p>
+            <p class="text-teal-100 text-sm mt-1 font-semibold">🛏️ {{ currentPatient.diagnosis }}</p>
           </div>
 
           <!-- Patient Details -->
@@ -130,7 +130,7 @@
         </button>
 
         <button 
-          v-if="currentPatientIndex < (scannedRoom.patients.length - 1)"
+          v-if="currentPatientIndex < (scannedWard.patients.length - 1)"
           @click="nextPatient" 
           class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg transition active:scale-95"
         >
@@ -143,13 +143,13 @@
           class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg transition active:scale-95"
         >
           <CheckCircle2 :size="20" />
-          Complete Room
+          Complete Ward
         </button>
       </div>
     </div>
 
     <!-- Initial View -->
-    <div v-if="!cameraOpen && !scannedRoom && !handheldMode" class="bg-gray-50 flex flex-col h-[calc(100vh-100px)] min-h-[500px]">
+    <div v-if="!cameraOpen && !scannedWard && !handheldMode" class="bg-gray-50 flex flex-col h-[calc(100vh-100px)] min-h-[500px]">
       <div class="p-6 pb-2 text-center">
         <h2 class="text-2xl font-bold text-gray-900">Food Server App</h2>
         <p class="text-sm text-gray-500 mt-1">Ready to deliver meals.</p>
@@ -165,7 +165,7 @@
             <QrCode :size="80" stroke-width="1.5" />
           </div>
           <h3 class="font-caprasimo text-2xl tracking-wide mb-2">Scan QR Code</h3>
-          <p class="text-amber-100 text-sm opacity-90 px-8 text-center">Tap to open camera and scan patient wristband or room door.</p>
+          <p class="text-amber-100 text-sm opacity-90 px-8 text-center">Tap to open camera and scan Ward QR code.</p>
         </button>
 
         <!-- Secondary Handheld Button -->
@@ -189,17 +189,39 @@ import { useDataStore } from '@/stores/dataStore';
 const dataStore = useDataStore();
 const cameraOpen = ref(false);
 const videoElement = ref(null);
-const scannedRoom = ref(null);
+const scannedWard = ref(null);
 const currentPatientIndex = ref(0);
 const lastScannedIndex = ref(-1);
 const handheldMode = ref(false);
 const handheldServed = ref(new Set());
 
-// We will dynamically pull from dataStore in simulateScan
+const sampleWards = computed(() => {
+  const wards = {};
+  const today = new Date().toISOString().split('T')[0];
+  
+  const todaysAssignments = dataStore.mealAssignments.filter(m => m.date === today && m.status !== 'served');
+  
+  todaysAssignments.forEach(assignment => {
+    const patient = dataStore.patients.find(p => p.id === assignment.patientId);
+    if (patient) {
+      const wardName = patient.ward || patient.room || 'Unassigned Ward';
+      if (!wards[wardName]) {
+        wards[wardName] = {
+          ward: wardName,
+          patientName: patient.name
+        };
+      } else {
+        wards[wardName].patientName += `, ${patient.name}`;
+      }
+    }
+  });
+
+  return wards;
+});
 
 const currentPatient = computed(() => {
-  if (!scannedRoom.value || !scannedRoom.value.patients) return null;
-  return scannedRoom.value.patients[currentPatientIndex.value];
+  if (!scannedWard.value || !scannedWard.value.patients) return null;
+  return scannedWard.value.patients[currentPatientIndex.value];
 });
 
 const scannedMeal = computed(() => {
@@ -250,13 +272,13 @@ function simulateScan() {
     return;
   }
 
-  // Cycle through the rooms instead of individual patients
-  const rooms = Array.from(new Set(patientsWithMeals.map(p => p.room)));
-  lastScannedIndex.value = (lastScannedIndex.value + 1) % rooms.length;
-  const selectedRoom = rooms[lastScannedIndex.value];
+  // Cycle through the wards instead of individual patients
+  const wards = Array.from(new Set(patientsWithMeals.map(p => p.ward || p.room || 'Unassigned Ward')));
+  lastScannedIndex.value = (lastScannedIndex.value + 1) % wards.length;
+  const selectedWard = wards[lastScannedIndex.value];
 
-  // Get all patients in that room
-  const patientsInRoom = patientsWithMeals.filter(p => p.room === selectedRoom).map(patient => {
+  // Get all patients in that ward
+  const patientsInWard = patientsWithMeals.filter(p => (p.ward || p.room || 'Unassigned Ward') === selectedWard).map(patient => {
     // Find their prescription to get diet and allergies
     const rx = dataStore.prescriptions
       .filter(p => p.patientId === patient.id)
@@ -265,16 +287,15 @@ function simulateScan() {
     return {
       id: patient.id,
       patientName: patient.name,
-      bed: patient.bed || 'Bed A',
       diagnosis: patient.condition || 'Not specified',
       diet: rx ? rx.dietType : 'Normal Diet (Regular Diet)',
       allergies: patient.allergies ? patient.allergies : (rx && rx.allergies.length > 0 ? rx.allergies.join(', ') : 'No known allergies')
     };
   });
 
-  scannedRoom.value = {
-    room: selectedRoom,
-    patients: patientsInRoom
+  scannedWard.value = {
+    ward: selectedWard,
+    patients: patientsInWard
   };
   currentPatientIndex.value = 0;
   
@@ -282,7 +303,7 @@ function simulateScan() {
 }
 
 function nextPatient() {
-  if (currentPatientIndex.value < scannedRoom.value.patients.length - 1) {
+  if (currentPatientIndex.value < scannedWard.value.patients.length - 1) {
     currentPatientIndex.value++;
   }
 }
@@ -303,7 +324,7 @@ function closeCamera() {
 }
 
 function backToScanner() {
-  scannedRoom.value = null;
+  scannedWard.value = null;
   cameraOpen.value = false;
 }
 
@@ -311,7 +332,7 @@ function openHandheld() {
   handheldMode.value = true;
   // exit any scanning session
   cameraOpen.value = false;
-  scannedRoom.value = null;
+  scannedWard.value = null;
 }
 
 function closeHandheld() {
@@ -319,22 +340,40 @@ function closeHandheld() {
   handheldServed.value.clear();
 }
 
-function markHandheldServed(room) {
-  handheldServed.value.add(room);
-  if (handheldServed.value.size === Object.keys(sampleRooms).length) {
+async function markHandheldServed(ward) {
+  handheldServed.value.add(ward);
+  const today = new Date().toISOString().split('T')[0];
+  
+  // Call the bulk update endpoint instead of looping
+  try {
+    await dataStore.bulkUpdateWardStatus(ward, today, 'served');
+  } catch (e) {
+    console.error(e);
+  }
+
+  if (handheldServed.value.size === Object.keys(sampleWards.value).length) {
     alert('All meals recorded. Returning to menu.');
     closeHandheld();
   }
 }
 
-function markAllServed() {
-  // after serving, go back to scanner and stay ready for next scan
-  scannedRoom.value = null;
+async function markAllServed() {
+  if (scannedWard.value) {
+    const today = new Date().toISOString().split('T')[0];
+    try {
+      await dataStore.bulkUpdateWardStatus(scannedWard.value.ward, today, 'served');
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  scannedWard.value = null;
   cameraOpen.value = true;
 
-  // prepare for next room by incrementing index so simulateScan will show next
-  const rooms = Object.keys(sampleRooms).map(Number);
-  lastScannedIndex.value = (lastScannedIndex.value + 1) % rooms.length;
+  const wardsKeys = Object.keys(sampleWards.value);
+  if (wardsKeys.length > 0) {
+    lastScannedIndex.value = (lastScannedIndex.value + 1) % wardsKeys.length;
+  }
 
   // reopen camera feed
   setTimeout(() => {

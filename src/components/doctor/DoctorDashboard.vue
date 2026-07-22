@@ -64,7 +64,7 @@
         <FileText :size="18" />
         <span>Issue New Prescription</span>
       </button>
-      <button class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-blue-600 text-blue-700 hover:bg-blue-50 flex items-center space-x-2">
+      <button @click="$emit('navigate', 'patients')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-blue-600 text-blue-700 hover:bg-blue-50 flex items-center space-x-2">
         <Search :size="18" />
         <span>Search Patient Directory</span>
       </button>
@@ -80,7 +80,7 @@
           <div v-for="patient in recentPatients" :key="patient.id" class="flex items-center justify-between">
             <div>
               <h4 class="font-bold text-slate-800 text-sm">{{ patient.name }}</h4>
-              <p class="text-xs text-slate-500 mt-0.5">Room {{ patient.room }} - {{ patient.condition }}</p>
+              <p class="text-xs text-slate-500 mt-0.5">{{ patient.ward || patient.room || 'N/A' }} - {{ patient.condition }}</p>
             </div>
             <button @click="$emit('navigate', 'patients')" class="text-blue-600 text-xs font-semibold hover:underline bg-blue-50 px-3 py-1.5 rounded-md">
               + Prescription
@@ -102,7 +102,7 @@
           <div v-for="patient in pendingPatients" :key="patient.id" class="p-4 bg-slate-50 border border-slate-100 rounded-lg flex items-center justify-between">
             <div>
               <h4 class="font-bold text-slate-800 text-sm">{{ patient.name }}</h4>
-              <p class="text-xs text-slate-500 mt-0.5">Room {{ patient.room }} - {{ patient.condition }}</p>
+              <p class="text-xs text-slate-500 mt-0.5">{{ patient.ward || patient.room || 'N/A' }} - {{ patient.condition }}</p>
             </div>
             <div class="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-1 rounded">
               Needs Order

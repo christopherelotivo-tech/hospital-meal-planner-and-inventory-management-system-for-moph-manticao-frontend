@@ -54,8 +54,8 @@
                 {{ item.patient.name }}
               </td>
               <td class="px-6 py-4">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#e6fcf5] text-[#00a67e] border border-[#a7f3d0]">
-                  {{ formatRoom(item.patient.room) }}
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">
+                  {{ item.patient.ward || item.patient.room || 'N/A' }}
                 </span>
               </td>
               <td class="px-6 py-4 text-sm text-gray-600">
@@ -101,7 +101,7 @@
                 <div class="flex flex-wrap gap-3 mt-1 text-xs text-gray-500 font-medium">
                   <span class="flex items-center">
                     <Home :size="12" class="mr-1" />
-                    Room {{ selectedPatient?.room }}
+                    Ward: {{ selectedPatient?.ward || selectedPatient?.room || 'N/A' }}
                   </span>
                   <span class="flex items-center">
                     <Calendar :size="12" class="mr-1" />
@@ -217,19 +217,13 @@ const filteredPatients = computed(() => {
 
   return tableData.value.filter((item) => {
     return item.patient.name.toLowerCase().includes(q) ||
-    item.patient.room.toLowerCase().includes(q) ||
+    (item.patient.ward || item.patient.room || '').toLowerCase().includes(q) ||
     item.patient.condition.toLowerCase().includes(q) ||
     (item.prescription?.dietType || 'Not prescribed').toLowerCase().includes(q);
   });
 });
 
-function formatRoom(roomString) {
-  const parts = roomString.split('-');
-  if (parts.length === 2) {
-    return `Room ${parts[0]} • Bed ${parts[1]}`;
-  }
-  return `Room ${roomString}`;
-}
+
 
 function openHistoryModal(patient) {
   selectedPatient.value = patient;

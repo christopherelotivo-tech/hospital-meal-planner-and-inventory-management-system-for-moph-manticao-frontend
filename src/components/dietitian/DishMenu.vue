@@ -150,7 +150,7 @@
                   <span
                     v-for="d in dish.dietCategories"
                     :key="d"
-                    class="px-2 py-0.5 bg-gray-100 text-gray-600 border border-gray-200 rounded-full text-[10px] font-semibold"
+                    :class="getDietCategoryClass(d)"
                   >{{ d }}</span>
                 </div>
               </td>
@@ -805,60 +805,39 @@ const defaultForm = () => ({
 
 const form = ref(defaultForm());
 
-// Auto-populate nutrition information based on name keywords when adding a new dish
-watch(() => form.value.name, (newName) => {
+// Auto-calculate nutrition based on ingredients mapping
+watch(() => form.value.ingredients, (ingredients) => {
   // Only auto-populate when creating a new dish (not editing) to avoid overwriting dietitian adjustments
   if (editingDish.value) return;
 
-  if (!newName) {
-    form.value.calories = 0;
-    form.value.protein = 0;
-    form.value.carbs = 0;
-    form.value.fat = 0;
-    form.value.sodium = 0;
-    return;
-  }
+  let totalCalories = 0;
+  let totalProtein = 0;
+  let totalCarbs = 0;
+  let totalFat = 0;
+  let totalSodium = 0;
 
-  const query = newName.toLowerCase();
-
-  const items = [
-    { keys: ['chicken', 'tinola', 'adobo'], calories: 200, protein: 28, carbs: 2, fat: 8, sodium: 350 },
-    { keys: ['fish', 'fillet', 'sinigang na isda'], calories: 140, protein: 22, carbs: 0, fat: 4, sodium: 180 },
-    { keys: ['beef', 'stew', 'bulalo'], calories: 280, protein: 25, carbs: 3, fat: 18, sodium: 450 },
-    { keys: ['pork', 'menudo'], calories: 260, protein: 24, carbs: 2, fat: 16, sodium: 420 },
-    { keys: ['egg', 'scrambled', 'omelet'], calories: 90, protein: 7, carbs: 1, fat: 6, sodium: 120 },
-    { keys: ['oatmeal', 'oats'], calories: 150, protein: 5, carbs: 27, fat: 2.5, sodium: 10 },
-    { keys: ['rice', 'lugaw', 'porridge'], calories: 130, protein: 3, carbs: 28, fat: 0.5, sodium: 5 },
-    { keys: ['pancake', 'toast', 'bread', 'waffle'], calories: 180, protein: 5, carbs: 35, fat: 3, sodium: 280 },
-    { keys: ['tofu', 'soy'], calories: 90, protein: 10, carbs: 3, fat: 5, sodium: 15 },
-    { keys: ['vegetable', 'salad', 'stir fry', 'sayote'], calories: 60, protein: 2, carbs: 10, fat: 1, sodium: 80 },
-    { keys: ['fruit', 'banana', 'apple', 'orange', 'mango'], calories: 70, protein: 1, carbs: 18, fat: 0.2, sodium: 2 },
-    { keys: ['soup', 'broth'], calories: 50, protein: 2, carbs: 8, fat: 1, sodium: 320 }
-  ];
-
-  let totalCal = 0, totalProtein = 0, totalCarbs = 0, totalFat = 0, totalSodium = 0;
-  let matched = false;
-
-  items.forEach((item) => {
-    const hasKeyword = item.keys.some((k) => query.includes(k));
-    if (hasKeyword) {
-      totalCal += item.calories;
-      totalProtein += item.protein;
-      totalCarbs += item.carbs;
-      totalFat += item.fat;
-      totalSodium += item.sodium;
-      matched = true;
+  ingredients.forEach(ing => {
+    if (!ing.name || !ing.qty) return;
+    
+    // Find the ingredient in the inventory
+    const inventoryItem = inventoryItems.value.find(i => i.name.toLowerCase() === ing.name.toLowerCase());
+    
+    if (inventoryItem) {
+      const multiplier = parseFloat(ing.qty);
+      totalCalories += (inventoryItem.calories || 0) * multiplier;
+      totalProtein += (inventoryItem.protein || 0) * multiplier;
+      totalCarbs += (inventoryItem.carbs || 0) * multiplier;
+      totalFat += (inventoryItem.fat || 0) * multiplier;
+      totalSodium += (inventoryItem.sodium || 0) * multiplier;
     }
   });
 
-  if (matched) {
-    form.value.calories = totalCal;
-    form.value.protein = totalProtein;
-    form.value.carbs = totalCarbs;
-    form.value.fat = totalFat;
-    form.value.sodium = totalSodium;
-  }
-});
+  form.value.calories = Math.round(totalCalories);
+  form.value.protein = Math.round(totalProtein * 10) / 10;
+  form.value.carbs = Math.round(totalCarbs * 10) / 10;
+  form.value.fat = Math.round(totalFat * 10) / 10;
+  form.value.sodium = Math.round(totalSodium);
+}, { deep: true });
 
 const filteredDishes = computed(() => {
   let list = [...dishes.value];
@@ -868,7 +847,7 @@ const filteredDishes = computed(() => {
     const q = searchQuery.value.toLowerCase();
     list = list.filter((d) =>
       d.name.toLowerCase().includes(q) ||
-      d.description.toLowerCase().includes(q) ||
+      (d.description && d.description.toLowerCase().includes(q)) ||
       d.dietCategories.some((cat) => cat.toLowerCase().includes(q))
     );
   }
@@ -894,6 +873,44 @@ function getMealTypeBadge(type) {
     Dinner: 'bg-blue-100 text-blue-800'
   };
   return map[type] || 'bg-gray-100 text-gray-700';
+}
+
+function getDietCategoryClass(category) {
+  const cat = category.toLowerCase();
+  if (cat.includes('regular') || cat.includes('normal')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+  }
+  if (cat.includes('soft')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200';
+  }
+  if (cat.includes('liquid')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200';
+  }
+  if (cat.includes('bland')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-50 text-slate-700 border border-slate-200';
+  }
+  if (cat.includes('diabetic') || cat.includes('dm ')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+  }
+  if (cat.includes('renal')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200';
+  }
+  if (cat.includes('low salt') || cat.includes('low fat') || cat.includes('cardiac')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+  }
+  if (cat.includes('purine')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-yellow-50 text-yellow-700 border border-yellow-200';
+  }
+  if (cat.includes('carb')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200';
+  }
+  if (cat.includes('protein')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+  }
+  if (cat.includes('fiber')) {
+    return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-lime-50 text-lime-700 border border-lime-200';
+  }
+  return 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-50 text-gray-700 border border-gray-200';
 }
 
 function openAddModal() {

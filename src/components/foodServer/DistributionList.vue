@@ -43,7 +43,7 @@
     <div class="mt-6">
       <button @click="$emit('navigate', 'mobile')" class="w-full py-4 rounded-xl text-white font-bold shadow-lg hover:shadow-xl transition-all active:scale-95 bg-violet-600 hover:bg-violet-700 flex flex-col sm:flex-row items-center justify-center sm:space-x-3 text-lg border-2 border-violet-500">
         <Camera class="mb-1 sm:mb-0" :size="28" />
-        <span>Scan Room QR Code</span>
+        <span>Scan Ward QR Code</span>
       </button>
     </div>
 
@@ -80,18 +80,18 @@
 
       <!-- Checklist Content -->
       <div class="p-5 space-y-4 bg-slate-50/50 min-h-[300px]">
-        <div v-for="item in currentList" :key="item.room" :class="['rounded-xl p-5 shadow-sm border',
-          isItemServed(item.room) ? 'bg-green-50 border-green-200' : 'bg-white border-slate-200 hover:border-violet-300 transition-colors cursor-pointer']"
-          @click="!isItemServed(item.room) && openConfirmModal(item.room)">
+        <div v-for="item in currentList" :key="item.ward" :class="['rounded-xl p-5 shadow-sm border',
+          isItemServed(item.ward) ? 'bg-green-50 border-green-200' : 'bg-white border-slate-200 hover:border-violet-300 transition-colors cursor-pointer']"
+          @click="!isItemServed(item.ward) && openConfirmModal(item.ward)">
           
           <div class="flex items-start justify-between">
             <div class="flex items-start space-x-4">
               <div :class="['w-8 h-8 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5',
-                isItemServed(item.room) ? 'bg-green-500 border-green-500 text-white' : 'border-slate-300 text-transparent']">
+                isItemServed(item.ward) ? 'bg-green-500 border-green-500 text-white' : 'border-slate-300 text-transparent']">
                 <CheckCircle :size="18" />
               </div>
               <div>
-                <h4 :class="['text-lg font-bold', isItemServed(item.room) ? 'text-green-800' : 'text-slate-800']">Room {{ item.room }}</h4>
+                <h4 :class="['text-lg font-bold', isItemServed(item.ward) ? 'text-green-800' : 'text-slate-800']">{{ item.ward }}</h4>
                 <p class="text-sm font-medium text-slate-600">{{ item.name }}</p>
                 <div class="mt-2 flex flex-wrap gap-2">
                   <span class="inline-block px-2.5 py-1 bg-violet-100 text-violet-800 rounded text-xs font-bold">{{ item.diet }}</span>
@@ -103,7 +103,7 @@
               </div>
             </div>
             
-            <div v-if="isItemServed(item.room)" class="text-right">
+            <div v-if="isItemServed(item.ward)" class="text-right">
               <span class="text-xs font-bold text-green-700 bg-green-200 px-2 py-1 rounded uppercase">Delivered</span>
             </div>
           </div>
@@ -122,7 +122,7 @@
         <div class="bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white p-6 flex items-center justify-between shrink-0">
           <div>
             <h3 class="text-2xl font-bold">Confirm Meal Service</h3>
-            <p class="text-sm text-violet-100 mt-1">{{ selectedTab.charAt(0).toUpperCase() + selectedTab.slice(1) }} • Room {{ confirmingItem }}</p>
+            <p class="text-sm text-violet-100 mt-1">{{ selectedTab.charAt(0).toUpperCase() + selectedTab.slice(1) }} • {{ confirmingItem }}</p>
             <p v-if="getCurrentMeal" class="text-sm font-medium">{{ getCurrentMeal.name }}</p>
           </div>
           <button @click="closeConfirmModal" class="text-white hover:text-violet-200 transition-colors p-2 bg-white/10 rounded-lg">
@@ -234,7 +234,8 @@ const meals = {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
       return {
-        room: p.room,
+        id: p.id,
+        ward: p.ward || 'Unassigned',
         name: p.name,
         diet: assignment?.breakfast || rx?.dietType || 'Regular Diet',
         allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : '')
@@ -246,7 +247,8 @@ const meals = {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
       return {
-        room: p.room,
+        id: p.id,
+        ward: p.ward || 'Unassigned',
         name: p.name,
         diet: assignment?.lunch || rx?.dietType || 'Regular Diet',
         allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : '')
@@ -258,7 +260,8 @@ const meals = {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
       return {
-        room: p.room,
+        id: p.id,
+        ward: p.ward || 'Unassigned',
         name: p.name,
         diet: assignment?.dinner || rx?.dietType || 'Regular Diet',
         allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : '')
@@ -286,7 +289,7 @@ const currentPendingCount = computed(() => {
   const allCurrent = meals[selectedTab.value].value;
   let servedInCurrent = 0;
   allCurrent.forEach(item => {
-    if (servedItems.value.has(item.room)) servedInCurrent++;
+    if (servedItems.value.has(item.ward)) servedInCurrent++;
   });
   return allCurrent.length - servedInCurrent;
 });
@@ -299,11 +302,11 @@ const currentList = computed(() => {
 const getCurrentMeal = computed(() => {
   if (confirmingItem.value === null) return null;
   const key = selectedTab.value;
-  return meals[key].value.find((item) => item.room === confirmingItem.value);
+  return meals[key].value.find((item) => item.ward === confirmingItem.value);
 });
 
-function openConfirmModal(room) {
-  confirmingItem.value = room;
+function openConfirmModal(ward) {
+  confirmingItem.value = ward;
   showConfirmModal.value = true;
   selectedVerification.value = null;
 }
@@ -315,14 +318,22 @@ function closeConfirmModal() {
   discrepancyNotes.value = '';
 }
 
-function confirmService() {
+async function confirmService() {
   if (confirmingItem.value !== null) {
     servedItems.value.add(confirmingItem.value);
+    const item = getCurrentMeal.value;
+    if (item) {
+        // Find assignment id and mark served
+        const assignment = dataStore.mealAssignments.find(a => a.patientId === item.id && a.date === todayStr);
+        if (assignment) {
+            await dataStore.updateMealAssignmentStatus(assignment.id, 'served');
+        }
+    }
     closeConfirmModal();
   }
 }
 
-function isItemServed(room) {
-  return servedItems.value.has(room);
+function isItemServed(ward) {
+  return servedItems.value.has(ward);
 }
 </script>

@@ -9,7 +9,7 @@
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="Search by name, room, or diagnosis..."
+          placeholder="Search by name, ward, or diagnosis..."
           class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] transition-colors"
         />
       </div>
@@ -30,7 +30,7 @@
             <tr class="bg-white border-b border-gray-100 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
               <th class="px-6 py-4">Patient Name</th>
               <th class="px-6 py-4">Age</th>
-              <th class="px-6 py-4">Room & Bed</th>
+              <th class="px-6 py-4">Ward</th>
               <th class="px-6 py-4">Attending Physician</th>
               <th class="px-6 py-4">Diagnosis</th>
               <th class="px-6 py-4">Admission Date & Time</th>
@@ -50,7 +50,7 @@
               </td>
               <td class="px-6 py-4">
                 <span class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold bg-[#e6f4f1] text-[#00a67e]">
-                  {{ patient.room }}
+                  {{ patient.ward || patient.room || 'N/A' }}
                 </span>
               </td>
               <td class="px-6 py-4 text-sm text-gray-600 font-medium">
@@ -146,7 +146,8 @@ const selectedPatient = ref(null);
 const selectedPatientToEdit = ref(null);
 
 const filteredPatients = computed(() => {
-  let patients = dataStore.patients;
+  // Only show active and pending patients — discharged are hidden from the list
+  let patients = dataStore.patients.filter((p) => p.status !== 'Discharged');
 
   if (statusFilter.value !== 'all') {
     patients = patients.filter((p) => p.status === statusFilter.value);
@@ -156,8 +157,8 @@ const filteredPatients = computed(() => {
     const query = searchQuery.value.toLowerCase();
     patients = patients.filter((p) =>
     p.name.toLowerCase().includes(query) ||
-    p.id.toLowerCase().includes(query) ||
-    p.room.toLowerCase().includes(query) ||
+    String(p.id).toLowerCase().includes(query) ||
+    (p.ward || p.room || '').toLowerCase().includes(query) ||
     p.condition.toLowerCase().includes(query) ||
     p.physician && p.physician.toLowerCase().includes(query)
     );

@@ -271,7 +271,7 @@ function getMatchIcon(status) {
 }
 
 const filteredAssignments = computed(() => {
-  let items = [...dataStore.mealAssignments];
+  let items = dataStore.mealAssignments.filter(a => a.status === 'served');
 
   // Date range filter
   if (dateRange.value === 'today') {
@@ -314,7 +314,7 @@ const filteredAssignments = computed(() => {
 });
 
 // Stats (all data, not just filtered)
-const allAssignments = computed(() => dataStore.mealAssignments);
+const allAssignments = computed(() => dataStore.mealAssignments.filter(a => a.status === 'served'));
 const totalServed = computed(() => allAssignments.value.length);
 const todayCount = computed(() => allAssignments.value.filter((a) => a.date === today).length);
 const perfectMatchCount = computed(() => allAssignments.value.filter((a) => getMatchStatus(a) === 'perfect').length);

@@ -287,7 +287,7 @@ function resetAddForm() {
 function addDishToDay() {
   if (!selectedDay.value || !addForm.value.dishId) return;
 
-  const dish = dataStore.dishes.find((d) => d.id === addForm.value.dishId);
+  const dish = dataStore.dishes.find((d) => String(d.id) === String(addForm.value.dishId));
   if (!dish) return;
 
   const dateStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(selectedDay.value).padStart(2, '0')}`;

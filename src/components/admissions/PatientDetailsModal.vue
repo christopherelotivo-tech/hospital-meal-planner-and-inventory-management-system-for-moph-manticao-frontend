@@ -116,8 +116,8 @@
                 <span class="text-sm font-bold text-gray-800">{{ formatDateTime(patient.admissionDate) }}</span>
               </div>
               <div>
-                <span class="block text-xs font-semibold text-gray-500 mb-1">Room & Bed</span>
-                <span class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold bg-[#e6f4f1] text-[#00a67e]">{{ patient.room }}</span>
+                <span class="block text-xs font-semibold text-gray-500 mb-1">Ward / Section</span>
+                <span class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold bg-[#e6f4f1] text-[#00a67e]">{{ patient.ward || patient.room || 'N/A' }}</span>
               </div>
               <div>
                 <span class="block text-xs font-semibold text-gray-500 mb-1">Admission Type</span>

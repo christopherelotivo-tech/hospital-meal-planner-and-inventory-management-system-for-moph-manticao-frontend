@@ -8,11 +8,14 @@ export const useDataStore = defineStore('data', () => {
   const prescriptions = ref([]);
   const mealAssignments = ref([]);
   const dishes = ref([]);
-  const menuCalendar = ref([]);
+  const menuCalendar = ref(JSON.parse(localStorage.getItem('moph_menu_calendar') || '[]'));
   const notifications = ref([]);
   const backflushHistory = ref([]);
   const users = ref([]);
   const activityLogs = ref([]);
+  const settings = ref({
+    daily_budget_limit: 150
+  });
   
   // Inventory (Ingredients in DB)
   const inventory = ref([]);
@@ -45,8 +48,7 @@ export const useDataStore = defineStore('data', () => {
           weight: p.weight ? parseFloat(p.weight) : null,
           bloodType: p.blood_type || '',
           allergies: p.dietary_restrictions || '',
-          room: p.room_number || '',
-          bed: p.bed_number || 'A',
+          ward: p.ward || '',
           admissionDate: p.admission_date || '',
           admissionType: p.admission_type || 'Emergency',
           emergencyContactName: p.emergency_contact_name || '',
@@ -118,6 +120,11 @@ export const useDataStore = defineStore('data', () => {
         cost: parseFloat(dish.cost || 0),
         calories: parseInt(dish.calories || 0),
         description: dish.description || null,
+        component_type: dish.componentType || 'Protein/Viand',
+        protein: parseFloat(dish.protein || 0),
+        carbs: parseFloat(dish.carbs || 0),
+        fat: parseFloat(dish.fat || 0),
+        sodium: parseFloat(dish.sodium || 0),
         ingredients: mappedIngredients
       };
       await api.post('/dishes', payload);
@@ -146,6 +153,11 @@ export const useDataStore = defineStore('data', () => {
         cost: parseFloat(updates.cost || 0),
         calories: parseInt(updates.calories || 0),
         description: updates.description || null,
+        component_type: updates.componentType || 'Protein/Viand',
+        protein: parseFloat(updates.protein || 0),
+        carbs: parseFloat(updates.carbs || 0),
+        fat: parseFloat(updates.fat || 0),
+        sodium: parseFloat(updates.sodium || 0),
         ingredients: mappedIngredients
       };
       await api.put(`/dishes/${id}`, payload);
@@ -174,7 +186,12 @@ export const useDataStore = defineStore('data', () => {
         quantity: parseFloat(ing.stock_quantity),
         unit: ing.unit_of_measurement,
         reorderLevel: parseFloat(ing.reorder_level),
-        status: parseFloat(ing.stock_quantity) <= parseFloat(ing.reorder_level) ? 'Low Stock' : 'In Stock'
+        status: parseFloat(ing.stock_quantity) <= parseFloat(ing.reorder_level) ? 'Low Stock' : 'In Stock',
+        calories: parseFloat(ing.calories_per_unit || 0),
+        protein: parseFloat(ing.protein_per_unit || 0),
+        carbs: parseFloat(ing.carbs_per_unit || 0),
+        fat: parseFloat(ing.fat_per_unit || 0),
+        sodium: parseFloat(ing.sodium_per_unit || 0)
       }));
     } catch (e) {
       console.error('Error fetching ingredients:', e);
@@ -304,8 +321,7 @@ export const useDataStore = defineStore('data', () => {
         emergency_contact_name: patient.emergencyContactName || null,
         emergency_contact_rel: patient.emergencyContactRel || null,
         emergency_contact_number: patient.emergencyContactNumber || null,
-        room_number: patient.room,
-        bed_number: patient.bed || 'A',
+        ward: patient.ward || null,
         dietary_restrictions: patient.allergies || '',
         status: dbStatus
       };
@@ -344,8 +360,7 @@ export const useDataStore = defineStore('data', () => {
       if (updates.emergencyContactRel !== undefined) payload.emergency_contact_rel = updates.emergencyContactRel || null;
       if (updates.emergencyContactNumber !== undefined) payload.emergency_contact_number = updates.emergencyContactNumber || null;
       
-      if (updates.room !== undefined) payload.room_number = updates.room;
-      if (updates.bed !== undefined) payload.bed_number = updates.bed;
+      if (updates.ward !== undefined) payload.ward = updates.ward;
       if (updates.allergies !== undefined) payload.dietary_restrictions = updates.allergies;
 
       if (updates.status !== undefined) {
@@ -415,6 +430,49 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  async function addMealAssignmentsBulk(assignments) {
+    try {
+      const payload = {
+        assignments: assignments.map(assignment => ({
+          patient_id: assignment.patientId,
+          schedule_date: assignment.date,
+
+          breakfast_carb: assignment.breakfastCarb,
+          breakfast_protein: assignment.breakfastProtein,
+          breakfast_side: assignment.breakfastSide,
+          breakfast_portion: parseFloat(assignment.breakfastPortion || 1.0),
+          breakfast_cost: parseFloat(assignment.breakfastCost || 0.0),
+
+          lunch_carb: assignment.lunchCarb,
+          lunch_protein: assignment.lunchProtein,
+          lunch_side: assignment.lunchSide,
+          lunch_portion: parseFloat(assignment.lunchPortion || 1.0),
+          lunch_cost: parseFloat(assignment.lunchCost || 0.0),
+
+          dinner_carb: assignment.dinnerCarb,
+          dinner_protein: assignment.dinnerProtein,
+          dinner_side: assignment.dinnerSide,
+          dinner_portion: parseFloat(assignment.dinnerPortion || 1.0),
+          dinner_cost: parseFloat(assignment.dinnerCost || 0.0),
+
+          total_cost: parseFloat(assignment.totalCost || 0.0),
+          status: assignment.status || 'pending',
+          feeding_instructions: assignment.feedingInstructions || null,
+          assigned_by: assignment.assignedBy || 'Dietitian'
+        }))
+      };
+
+      const response = await api.post('/meal-assignments/bulk', payload);
+      if (assignments.length > 0) {
+        await fetchMealAssignments(assignments[0].date);
+      }
+      return response.data;
+    } catch (e) {
+      console.error('Error bulk assigning meals:', e);
+      throw e;
+    }
+  }
+
   async function updateMealAssignmentStatus(id, newStatus) {
     try {
       await api.patch(`/meal-assignments/${id}/status`, {
@@ -427,20 +485,58 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  async function bulkUpdateWardStatus(ward, date, status) {
+    try {
+      await api.patch('/meal-assignments/ward-status', {
+        ward,
+        schedule_date: date,
+        status
+      });
+      await fetchMealAssignments(date);
+      await fetchIngredients();
+    } catch (e) {
+      console.error('Error bulk updating ward status:', e);
+      throw e;
+    }
+  }
+
   async function addPurchaseOrder(po) {
     try {
-      const itemsPayload = po.items.map(item => {
-        // Find existing ingredient to get its database ID
-        const ingredient = inventory.value.find(i => i.name.toLowerCase() === item.name.toLowerCase());
-        return {
-          ingredient_id: ingredient ? ingredient.id : 1,
+      const itemsPayload = [];
+      for (const item of po.items) {
+        let ingredient = inventory.value.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+        
+        if (!ingredient) {
+          // Auto-create unplanned/new ingredient in the backend
+          const newIngRes = await api.post('/ingredients', {
+            name: item.name,
+            unit_of_measurement: item.unit || 'kg',
+            stock_quantity: 0,
+            reorder_level: 5 // Default
+          });
+          ingredient = newIngRes.data;
+          
+          // Add locally to prevent dupes in the same loop
+          inventory.value.push({
+            id: ingredient.id,
+            name: ingredient.name,
+            type: ingredient.unit_of_measurement === 'kg' ? 'Perishable' : 'Non-Perishable',
+            quantity: 0,
+            unit: ingredient.unit_of_measurement,
+            reorderLevel: parseFloat(ingredient.reorder_level),
+            status: 'Low Stock'
+          });
+        }
+        
+        itemsPayload.push({
+          ingredient_id: ingredient.id,
           quantity_purchased: parseFloat(item.qty),
           unit_price: parseFloat(item.cost) / parseFloat(item.qty)
-        };
-      });
+        });
+      }
 
       await api.post('/purchases', {
-        purchased_at: new Date().toISOString().split('T')[0],
+        purchased_at: po.date || new Date().toISOString().split('T')[0],
         notes: po.notes || 'Market purchase',
         items: itemsPayload
       });
@@ -539,11 +635,80 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
-  // Fallbacks for notifications & activity logs to prevent UI breaking
-  function getUnreadNotificationsCount(role) {
-    return 0;
+  async function fetchSettings() {
+    try {
+      const response = await api.get('/settings');
+      settings.value = response.data;
+    } catch (e) {
+      console.error('Error fetching settings:', e);
+    }
   }
-  function markNotificationAsRead(id) {}
+
+  async function updateSettings(newSettings) {
+    try {
+      const response = await api.post('/settings', { settings: newSettings });
+      settings.value = response.data;
+    } catch (e) {
+      console.error('Error updating settings:', e);
+      throw e;
+    }
+  }
+
+  function addMenuCalendarEntry(entry) {
+    menuCalendar.value.push(entry);
+    localStorage.setItem('moph_menu_calendar', JSON.stringify(menuCalendar.value));
+  }
+
+  function deleteMenuCalendarEntry(id) {
+    menuCalendar.value = menuCalendar.value.filter(m => m.id !== id);
+    localStorage.setItem('moph_menu_calendar', JSON.stringify(menuCalendar.value));
+  }
+
+  async function fetchNotifications(role = null) {
+    try {
+      const url = role ? `/notifications?role=${role}` : '/notifications';
+      const response = await api.get(url);
+      notifications.value = response.data.map(n => ({
+        id: n.id,
+        message: n.message,
+        time: new Date(n.created_at).toLocaleString(),
+        read: n.is_read,
+        role: n.recipient_role
+      }));
+    } catch (e) {
+      console.error('Error fetching notifications:', e);
+    }
+  }
+
+  function getUnreadNotificationsCount(role) {
+    if (role) {
+      return notifications.value.filter(n => !n.read && n.role === role).length;
+    }
+    return notifications.value.filter(n => !n.read).length;
+  }
+
+  async function markNotificationAsRead(id) {
+    try {
+      await api.post(`/notifications/${id}/read`);
+      const notif = notifications.value.find(n => n.id === id);
+      if (notif) notif.read = true;
+    } catch (e) {
+      console.error('Error marking notification as read:', e);
+    }
+  }
+
+  async function markAllNotificationsAsRead(role) {
+    try {
+      await api.post('/notifications/read-all', { role });
+      notifications.value.forEach(n => {
+        if (n.role === role && !n.read) {
+          n.read = true;
+        }
+      });
+    } catch (e) {
+      console.error('Error marking all notifications as read:', e);
+    }
+  }
 
   return {
     patients,
@@ -558,6 +723,7 @@ export const useDataStore = defineStore('data', () => {
     inventory,
     stockMovementLogs,
     purchaseOrders,
+    settings,
 
     // Methods
     fetchPatients,
@@ -573,12 +739,20 @@ export const useDataStore = defineStore('data', () => {
     deleteDish,
     addPrescription,
     addMealAssignment,
+    addMealAssignmentsBulk,
     updateMealAssignmentStatus,
     addPurchaseOrder,
     addUser,
     updateUser,
     deleteUser,
     getUnreadNotificationsCount,
-    markNotificationAsRead
+    markNotificationAsRead,
+    markAllNotificationsAsRead,
+    fetchNotifications,
+    addMenuCalendarEntry,
+    deleteMenuCalendarEntry,
+    fetchSettings,
+    updateSettings,
+    bulkUpdateWardStatus
   };
 });

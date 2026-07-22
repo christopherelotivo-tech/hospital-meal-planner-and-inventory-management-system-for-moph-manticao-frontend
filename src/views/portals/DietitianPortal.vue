@@ -111,7 +111,7 @@
     </template>
 
     <!-- Main Content -->
-    <component :is="getCurrentModuleComponent()" />
+    <component :is="getCurrentModuleComponent()" @navigate="selectModule" />
   </BasePortalLayout>
 </template>
 

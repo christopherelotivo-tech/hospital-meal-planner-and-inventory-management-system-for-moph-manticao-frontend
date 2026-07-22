@@ -44,6 +44,21 @@
       </div>
     </div>
 
+    <!-- Search Bar -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="relative flex-1 md:max-w-md">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+          <Search :size="18" />
+        </div>
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Search patients by name, ward, or condition..."
+          class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-blue-500 outline-none text-sm bg-white transition-all"
+        />
+      </div>
+    </div>
+
     <!-- Data Table -->
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
@@ -83,8 +98,8 @@
               </td>
 
               <td class="px-6 py-4 align-top">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#e6fcf5] text-[#00a67e] border border-[#a7f3d0]">
-                  {{ formatRoom(item.patient.room) }}
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">
+                  {{ item.patient.ward || item.patient.room || 'N/A' }}
                 </span>
               </td>
 
@@ -160,7 +175,7 @@
               <h2 class="text-xl font-bold text-gray-900">
                 {{ editingPrescription ? 'Update' : 'Create' }} Diet Prescription
               </h2>
-              <p class="text-sm text-gray-500">For {{ selectedPatient?.name }} (Room {{ selectedPatient?.room }})</p>
+              <p class="text-sm text-gray-500">For {{ selectedPatient?.name }} ({{ selectedPatient?.ward || selectedPatient?.room }})</p>
             </div>
             <button @click="closeModal" class="text-gray-400 hover:text-gray-600 transition-colors">
               <X :size="24" />
@@ -475,13 +490,13 @@
               <div>
                 <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-3 flex items-center">
                   <span class="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
-                  Room & Admission details
+                  Ward & Admission details
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white p-5 rounded-xl border border-gray-150 shadow-sm">
                   <div>
-                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Room & Bed</label>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Ward/Room</label>
                     <input
-                      v-model="patientForm.room"
+                      v-model="patientForm.ward"
                       type="text"
                       required
                       placeholder="e.g. 101-A"
@@ -643,7 +658,7 @@
               <section>
                 <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-3 flex items-center">
                   <span class="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
-                  Room & Admission Details
+                  Ward & Admission Details
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white p-5 rounded-xl border border-gray-100 shadow-sm text-sm">
                   <div>
@@ -651,8 +666,8 @@
                     <p class="font-semibold text-gray-800 mt-0.5">{{ selectedPatient ? formatDateTime(selectedPatient.admissionDate) : '' }}</p>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Room & Bed</span>
-                    <p class="font-bold text-blue-700 mt-0.5">Room {{ selectedPatient?.room }}</p>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Ward/Room</span>
+                    <p class="font-bold text-blue-700 mt-0.5">{{ selectedPatient?.ward || selectedPatient?.room || 'N/A' }}</p>
                   </div>
                   <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Admission Type & Status</span>
@@ -788,8 +803,8 @@
                 <Utensils :size="20" />
               </div>
               <div>
-                <h2 class="text-lg font-bold text-gray-900">Assigned Meals Audit</h2>
-                <p class="text-sm text-gray-500">{{ selectedPatient?.name }}</p>
+                <h2 class="text-xl font-bold text-gray-900 leading-tight">Dietary Prescription</h2>
+                <p class="text-sm text-gray-500">For {{ selectedPatient?.name }} ({{ selectedPatient?.ward || selectedPatient?.room || 'N/A' }})</p>
               </div>
             </div>
             <button @click="closeMealModal" class="text-gray-400 hover:text-gray-600 transition-colors">
@@ -857,11 +872,14 @@ import {
   X,
   Save,
   Pencil,
+  Search,
   User } from
 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
+
+const searchQuery = ref('');
 
 // Modal States
 const isModalOpen = ref(false);
@@ -882,6 +900,7 @@ const patientForm = ref({
   dob: '',
   contactNumber: '',
   address: '',
+  ward: '',
   room: '',
   condition: '',
   physician: '',
@@ -914,7 +933,18 @@ const activePatients = computed(() => {
 const totalPatients = computed(() => activePatients.value.length);
 
 const tableData = computed(() => {
-  return activePatients.value.map((patient) => {
+  let patients = activePatients.value;
+
+  if (searchQuery.value) {
+    const query = searchQuery.value.toLowerCase();
+    patients = patients.filter((p) => 
+      p.name.toLowerCase().includes(query) ||
+      (p.ward || p.room || '').toLowerCase().includes(query) ||
+      p.condition.toLowerCase().includes(query)
+    );
+  }
+
+  return patients.map((patient) => {
     const prescription = dataStore.prescriptions.find(
       (rx) => rx.patientId === patient.id && rx.status === 'Active'
     );
@@ -1117,6 +1147,7 @@ function openPatientDetailsModal(patient) {
     dob: patient.dob || '',
     contactNumber: patient.contactNumber || '',
     address: patient.address || '',
+    ward: patient.ward || '',
     room: patient.room || '',
     condition: patient.condition || '',
     physician: patient.physician || '',

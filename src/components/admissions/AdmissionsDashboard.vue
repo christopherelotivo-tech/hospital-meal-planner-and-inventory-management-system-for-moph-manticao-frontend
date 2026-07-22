@@ -85,7 +85,7 @@
     <div class="mt-6 bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <h3 class="font-bold text-slate-800">Recent Activity Log</h3>
-        <button class="text-green-600 text-sm font-medium hover:underline">View All</button>
+        <button @click="$emit('navigate', 'records')" class="text-green-600 text-sm font-medium hover:underline">View All</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">

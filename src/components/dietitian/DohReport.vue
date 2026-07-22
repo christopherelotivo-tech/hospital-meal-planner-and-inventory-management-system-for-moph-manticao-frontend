@@ -11,16 +11,16 @@
           <p class="text-xs text-gray-500">Official Provincial Capitol reporting template</p>
         </div>
       </div>
-      <div class="flex items-center space-x-3">
-        <button class="px-4 py-2 border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors flex items-center space-x-2">
+      <div class="flex items-center space-x-3 print:hidden">
+        <button @click="printReport" class="px-4 py-2 border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors flex items-center space-x-2">
           <Printer :size="16" />
           <span>Print Template</span>
         </button>
-        <button class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-bold shadow-sm transition-colors flex items-center space-x-2">
+        <button @click="printReport" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-bold shadow-sm transition-colors flex items-center space-x-2">
           <FileDown :size="16" />
           <span>Export PDF Report</span>
         </button>
-        <button class="px-4 py-2 bg-white border border-emerald-500 text-emerald-600 hover:bg-emerald-50 rounded-lg text-sm font-bold shadow-sm transition-colors flex items-center space-x-2">
+        <button @click="exportCSV" class="px-4 py-2 bg-white border border-emerald-500 text-emerald-600 hover:bg-emerald-50 rounded-lg text-sm font-bold shadow-sm transition-colors flex items-center space-x-2">
           <Table :size="16" />
           <span>Export Excel Sheet</span>
         </button>
@@ -235,5 +235,41 @@ const averageCost = computed(() => {
   if (totalPatientsServed.value === 0) return 0;
   return totalGrandCost.value / totalPatientsServed.value;
 });
+
+function printReport() {
+  window.print();
+}
+
+function exportCSV() {
+  const headers = ['Date', 'Patient Count', 'Therapeutic Diets', 'Regular Diets', 'Raw Ingredients Cost (PHP)', 'Total Cost (PHP)'];
+  const rows = auditData.value.map(row => [
+    row.date,
+    row.patientCount,
+    row.therapeuticCount,
+    row.regularCount,
+    row.rawCost.toFixed(2),
+    row.totalCost.toFixed(2)
+  ]);
+  
+  rows.push([
+    'GRAND TOTAL',
+    totalPatientsServed.value,
+    totalTherapeutic.value,
+    totalRegular.value,
+    totalRawCost.value.toFixed(2),
+    totalGrandCost.value.toFixed(2)
+  ]);
+
+  const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.setAttribute("href", url);
+  link.setAttribute("download", `DOH_Nutrition_Audit_Report_${today}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
 
 </script>

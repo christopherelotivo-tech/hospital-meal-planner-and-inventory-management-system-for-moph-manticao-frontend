@@ -138,16 +138,28 @@
                 <span class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
                 Room Information
               </h3>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Date & Time <span class="text-red-500">*</span></label>
                   <input v-model="form.admissionDate" type="datetime-local" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Room & Bed <span class="text-red-500">*</span></label>
-                  <input v-model="form.room" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. 101-A" />
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Ward / Section <span class="text-red-500">*</span></label>
+                  <select v-model="form.ward" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
+                    <option value="">Select Ward</option>
+                    <option value="Emergency">Emergency</option>
+                    <option value="Male Ward">Male Ward</option>
+                    <option value="Female Ward">Female Ward</option>
+                    <option value="Pedia Respi Ward">Pedia Respi Ward</option>
+                    <option value="Pedia Gastro Ward">Pedia Gastro Ward</option>
+                    <option value="Male Dengue Ward">Male Dengue Ward</option>
+                    <option value="Female Dengue Ward">Female Dengue Ward</option>
+                    <option value="Male surgical Ward">Male Surgical Ward</option>
+                    <option value="Female Surgical Ward">Female Surgical Ward</option>
+                    <option value="OB ward">OB Ward</option>
+                  </select>
                 </div>
-                <div>
+                <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Type</label>
                   <select v-model="form.admissionType" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
                     <option value="Emergency">Emergency</option>
@@ -245,7 +257,7 @@ const form = ref({
   bloodType: '',
   allergies: [],
 
-  room: '',
+  ward: '',
   admissionDate: localISOTime,
   admissionType: 'Emergency',
 
@@ -269,7 +281,7 @@ watch(() => props.patientToEdit, (newVal) => {
       weight: newVal.weight || null,
       bloodType: newVal.bloodType || '',
       allergies: newVal.allergies ? newVal.allergies.split(',').map(s => s.trim()).filter(s => s !== '') : [],
-      room: newVal.room || '',
+      ward: newVal.ward || '',
       admissionDate: newVal.admissionDate || localISOTime,
       admissionType: newVal.admissionType || 'Emergency',
       emergencyContactName: newVal.emergencyContactName || '',
@@ -336,7 +348,7 @@ function resetForm() {
     weight: null,
     bloodType: '',
     allergies: '',
-    room: '',
+    ward: '',
     admissionDate: localISOTime,
     admissionType: 'Emergency',
     emergencyContactName: '',
