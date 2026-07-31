@@ -138,7 +138,11 @@
           </div>
           <p v-if="selectedOrder.notes" class="text-xs text-slate-500 bg-slate-50 rounded-lg p-3">Notes: {{ selectedOrder.notes }}</p>
         </div>
-        <div class="px-6 pb-5 flex justify-end">
+        <div class="px-6 pb-5 flex justify-end space-x-3">
+          <button @click="handleVoid(selectedOrder)" class="px-5 py-2.5 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700 border border-rose-200 rounded-lg text-sm font-semibold transition-colors flex items-center space-x-1">
+            <Trash2 :size="16" />
+            <span>Void Record</span>
+          </button>
           <button @click="selectedOrder = null" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold transition-colors">Close</button>
         </div>
       </div>
@@ -218,7 +222,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
-import { ShoppingBag, Calendar, TrendingUp, Search, Plus, X, Info, MapPin, CheckCircle, Receipt } from 'lucide-vue-next';
+import { ShoppingBag, Calendar, TrendingUp, Search, Plus, X, Info, MapPin, CheckCircle, Trash2 } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
@@ -270,6 +274,18 @@ function formatCurrency(val) {
 }
 
 function viewOrder(order) { selectedOrder.value = order; }
+
+  async function handleVoid(order) {
+    if (confirm(`Are you sure you want to void ${order.id}? This will reverse the stock addition.`)) {
+      try {
+        await dataStore.voidPurchaseOrder(order.id);
+        selectedOrder.value = null;
+        alert('Purchase successfully voided. Stock has been adjusted.');
+      } catch (e) {
+        alert('Failed to void purchase.');
+      }
+    }
+  }
 
 var form = ref({ marketLocation: 'Manticao Public Market', date: new Date().toISOString().split('T')[0], items: [], notes: '' });
 

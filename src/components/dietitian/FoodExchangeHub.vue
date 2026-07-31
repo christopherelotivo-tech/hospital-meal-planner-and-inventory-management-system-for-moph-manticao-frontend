@@ -44,10 +44,24 @@
           </h3>
           <p class="text-xs md:text-sm text-gray-500 mt-1">Standard macronutrients per 1 exchange based on FNRI guidelines.</p>
         </div>
-        <button class="w-full sm:w-auto px-4 py-2.5 bg-emerald-100 text-emerald-700 rounded-lg text-sm font-semibold hover:bg-emerald-200 transition-colors flex items-center justify-center space-x-2">
-          <Printer :size="16" />
-          <span>Print</span>
-        </button>
+        <div class="flex items-center space-x-2">
+          <button v-if="!isEditingTable" @click="isEditingTable = true" class="w-full sm:w-auto px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2">
+            <Edit2 :size="16" />
+            <span>Edit</span>
+          </button>
+          <button v-if="isEditingTable" @click="resetTable" class="w-full sm:w-auto px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-100 transition-colors flex items-center justify-center space-x-2">
+            <RotateCcw :size="16" />
+            <span>Reset</span>
+          </button>
+          <button v-if="isEditingTable" @click="saveTable" class="w-full sm:w-auto px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold hover:bg-emerald-700 transition-colors flex items-center justify-center space-x-2 shadow-sm">
+            <Save :size="16" />
+            <span>Save</span>
+          </button>
+          <button v-if="!isEditingTable" @click="printTable" class="w-full sm:w-auto px-4 py-2 bg-emerald-100 text-emerald-700 rounded-lg text-sm font-semibold hover:bg-emerald-200 transition-colors flex items-center justify-center space-x-2">
+            <Printer :size="16" />
+            <span>Print</span>
+          </button>
+        </div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
@@ -61,68 +75,27 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100 text-sm">
-            <tr class="hover:bg-gray-50">
-              <td class="p-4 font-medium text-gray-900">Milk (Cow's, Whole)</td>
-              <td class="p-4 text-center text-gray-600">12</td>
-              <td class="p-4 text-center text-gray-600">8</td>
-              <td class="p-4 text-center text-gray-600">10</td>
-              <td class="p-4 text-center font-semibold text-emerald-600">170</td>
-            </tr>
-            <tr class="hover:bg-gray-50">
-              <td class="p-4 font-medium text-gray-900">Vegetable A (Raw/Leafy)</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center font-semibold text-emerald-600">Free</td>
-            </tr>
-            <tr class="hover:bg-gray-50">
-              <td class="p-4 font-medium text-gray-900">Vegetable B (Starchy/Cooked)</td>
-              <td class="p-4 text-center text-gray-600">3</td>
-              <td class="p-4 text-center text-gray-600">1</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center font-semibold text-emerald-600">16</td>
-            </tr>
-            <tr class="hover:bg-gray-50">
-              <td class="p-4 font-medium text-gray-900">Fruit</td>
-              <td class="p-4 text-center text-gray-600">10</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center font-semibold text-emerald-600">40</td>
-            </tr>
-            <tr class="hover:bg-gray-50 bg-emerald-50/30">
-              <td class="p-4 font-bold text-gray-900">Rice / Carbohydrates</td>
-              <td class="p-4 text-center font-bold text-gray-700">23</td>
-              <td class="p-4 text-center font-bold text-gray-700">2</td>
-              <td class="p-4 text-center font-bold text-gray-700">-</td>
-              <td class="p-4 text-center font-bold text-emerald-700">100</td>
-            </tr>
-            <tr class="hover:bg-gray-50">
-              <td class="p-4 font-medium text-gray-900">Meat (Low Fat)</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center text-gray-600">8</td>
-              <td class="p-4 text-center text-gray-600">1</td>
-              <td class="p-4 text-center font-semibold text-emerald-600">41</td>
-            </tr>
-            <tr class="hover:bg-gray-50">
-              <td class="p-4 font-medium text-gray-900">Meat (Medium Fat)</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center text-gray-600">8</td>
-              <td class="p-4 text-center text-gray-600">5</td>
-              <td class="p-4 text-center font-semibold text-emerald-600">77</td>
-            </tr>
-            <tr class="hover:bg-gray-50">
-              <td class="p-4 font-medium text-gray-900">Fat</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center text-gray-600">5</td>
-              <td class="p-4 text-center font-semibold text-emerald-600">45</td>
-            </tr>
-            <tr class="hover:bg-gray-50">
-              <td class="p-4 font-medium text-gray-900">Sugar</td>
-              <td class="p-4 text-center text-gray-600">5</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center text-gray-600">-</td>
-              <td class="p-4 text-center font-semibold text-emerald-600">20</td>
+            <tr v-for="(item, idx) in exchangeList" :key="idx" class="hover:bg-gray-50" :class="{ 'bg-emerald-50/30': item.isBold }">
+              <td class="p-4" :class="{ 'font-bold text-gray-900': item.isBold, 'font-medium text-gray-900': !item.isBold }">
+                <input v-if="isEditingTable" v-model="item.group" type="text" class="w-full px-2 py-1 border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <span v-else>{{ item.group }}</span>
+              </td>
+              <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
+                <input v-if="isEditingTable" v-model="item.cho" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <span v-else>{{ item.cho }}</span>
+              </td>
+              <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
+                <input v-if="isEditingTable" v-model="item.pro" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <span v-else>{{ item.pro }}</span>
+              </td>
+              <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
+                <input v-if="isEditingTable" v-model="item.fat" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <span v-else>{{ item.fat }}</span>
+              </td>
+              <td class="p-4 text-center" :class="{ 'font-bold text-emerald-700': item.isBold, 'font-semibold text-emerald-600': !item.isBold }">
+                <input v-if="isEditingTable" v-model="item.energy" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <span v-else>{{ item.energy }}</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -217,12 +190,113 @@
 
 <script setup>
 import { ref, nextTick } from 'vue';
-import { Table2, Sparkles, BookOpen, Printer, RefreshCw, Send } from 'lucide-vue-next';
+import { 
+  Sparkles, 
+  Table2, 
+  BookOpen, 
+  Printer, 
+  RefreshCw, 
+  Send, 
+  Edit2,
+  Save,
+  RotateCcw
+} from 'lucide-vue-next';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import api from '@/utils/api';
 
 const activeTab = ref('table');
+
+// Editable Exchange Table
+const defaultExchangeList = [
+  { group: "Milk (Cow's, Whole)", cho: '12', pro: '8', fat: '10', energy: '170' },
+  { group: "Vegetable A (Raw/Leafy)", cho: '-', pro: '-', fat: '-', energy: 'Free' },
+  { group: "Vegetable B (Starchy/Cooked)", cho: '3', pro: '1', fat: '-', energy: '16' },
+  { group: "Fruit", cho: '10', pro: '-', fat: '-', energy: '40' },
+  { group: "Rice / Carbohydrates", cho: '23', pro: '2', fat: '-', energy: '100', isBold: true },
+  { group: "Meat (Low Fat)", cho: '-', pro: '8', fat: '1', energy: '41' },
+  { group: "Meat (Medium Fat)", cho: '-', pro: '8', fat: '5', energy: '77' },
+  { group: "Fat", cho: '-', pro: '-', fat: '5', energy: '45' },
+  { group: "Sugar", cho: '5', pro: '-', fat: '-', energy: '20' },
+];
+
+const exchangeList = ref(JSON.parse(localStorage.getItem('moph_food_exchange_list')) || JSON.parse(JSON.stringify(defaultExchangeList)));
+const isEditingTable = ref(false);
+
+function saveTable() {
+  localStorage.setItem('moph_food_exchange_list', JSON.stringify(exchangeList.value));
+  isEditingTable.value = false;
+}
+
+function resetTable() {
+  if(confirm("Are you sure you want to reset the table to its default values?")) {
+    exchangeList.value = JSON.parse(JSON.stringify(defaultExchangeList));
+    saveTable();
+  }
+}
+
+const printTable = () => {
+  const printWindow = window.open('', '_blank');
+  
+  let tableRows = '';
+  exchangeList.value.forEach(item => {
+    tableRows += `
+      <tr>
+        <td style="padding: 10px; border-bottom: 1px solid #ddd; ${item.isBold ? 'font-weight: bold;' : ''}">${item.group}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: center;">${item.cho}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: center;">${item.pro}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: center;">${item.fat}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: center; ${item.isBold ? 'font-weight: bold; color: #047857;' : ''}">${item.energy}</td>
+      </tr>
+    `;
+  });
+
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Philippine Food Exchange List</title>
+        <style>
+          body { font-family: sans-serif; color: #333; padding: 20px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th { padding: 12px; background-color: #f8f9fa; border-bottom: 2px solid #ddd; text-align: center; }
+          th:first-child { text-align: left; }
+          h2 { color: #059669; margin-bottom: 5px; }
+          p { margin-top: 0; color: #666; font-size: 14px; }
+          @media print {
+            body { padding: 0; }
+          }
+        </style>
+      </head>
+      <body>
+        <h2>Philippine Food Exchange List</h2>
+        <p>Standard macronutrients per 1 exchange based on FNRI guidelines.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Food Group</th>
+              <th>CHO (g)</th>
+              <th>PRO (g)</th>
+              <th>FAT (g)</th>
+              <th>Energy (kcal)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tableRows}
+          </tbody>
+        </table>
+        <script>
+          setTimeout(() => {
+            window.print();
+            window.close();
+          }, 500);
+        <\/script>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+};
+
+// Chat System
 const isTyping = ref(false);
 const newMessage = ref('');
 const chatContainer = ref(null);
@@ -239,7 +313,7 @@ const getMockResponse = (prompt) => {
   const p = prompt.toLowerCase();
   
   if (p.includes('150 pesos') || p.includes('breakfast')) {
-    return `Here is a **Budget Filipino Breakfast (₱150)** matching a portion of a 1500 kcal daily plan:
+    return `Here is a **Budget Filipino Breakfast** matching a portion of a 1500 kcal daily plan:
 
 ### Macronutrient Breakdown (Breakfast Portion - ~450 kcal)
 * **Carbohydrates:** 65g

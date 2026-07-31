@@ -1,5 +1,7 @@
 <template>
-  <div class="space-y-6 w-full max-w-full overflow-x-hidden pb-8">
+  <div>
+    <!-- Main Dashboard UI (Hidden during print) -->
+    <div class="space-y-6 w-full max-w-full overflow-x-hidden pb-8 print:hidden">
     
     <!-- Zone 1: Top Context Header -->
     <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6 bg-gradient-to-r from-purple-600 to-indigo-500">
@@ -93,11 +95,9 @@
             <thead>
               <tr class="bg-white border-b border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 <th class="py-3 px-5">Ingredient Name</th>
-                <th class="py-3 px-5">Category</th>
                 <th class="py-3 px-5">Required Quantity</th>
-                <th class="py-3 px-5">Actual Cost</th>
                 <th class="py-3 px-5">Status</th>
-                <th class="py-3 px-5 text-right">Action</th>
+                <th class="py-3 px-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -110,17 +110,8 @@
                     <span v-if="item.isSubstitute" class="text-[10px] font-bold text-orange-600 mt-0.5">UNPLANNED / SUBSTITUTE</span>
                   </div>
                 </td>
-                <td class="py-3 px-5 text-sm">
-                  <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-semibold">
-                    {{ item.category }}
-                  </span>
-                </td>
                 <td class="py-3 px-5 text-sm font-bold text-purple-700">
                   {{ item.quantity }} {{ item.unit }}
-                </td>
-                <td class="py-3 px-5 text-sm font-semibold">
-                  <span v-if="item.totalCost" class="text-emerald-700">₱{{ item.totalCost.toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
-                  <span v-else class="text-slate-300">-</span>
                 </td>
                 <td class="py-3 px-5 text-sm">
                   <span v-if="item.status === 'Pending'" class="flex items-center space-x-1 text-amber-600 font-medium text-xs">
@@ -273,7 +264,7 @@
 
           <!-- footer buttons -->
           <div class="border-t border-slate-100 pt-5 mt-6 flex gap-3 justify-end shrink-0">
-    <button type="button" @click="showUnplannedModal = false" class="px-6 py-2.5 text-slate-700 font-semibold bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm text-sm">
+            <button type="button" @click="showUnplannedModal = false" class="px-6 py-2.5 text-slate-700 font-semibold bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm text-sm">
               Cancel
             </button>
             <button type="submit" class="px-6 py-2.5 bg-orange-500 text-white font-semibold rounded-lg hover:bg-orange-600 transition-colors shadow-sm text-sm">
@@ -283,7 +274,59 @@
         </form>
       </div>
     </div>
+    </div>
 
+    <!-- Official Print Layout (Only visible during print) -->
+    <div class="hidden print:block w-full bg-white text-black p-8">
+      
+      <!-- Formal Header -->
+      <div class="text-center mb-8 border-b-[3px] border-black pb-6">
+        <h1 class="text-2xl font-bold uppercase tracking-widest text-black mb-1">Misamis Oriental Provincial Hospital</h1>
+        <p class="text-sm font-semibold uppercase text-slate-800">Manticao, Misamis Oriental</p>
+        <h2 class="text-xl font-extrabold mt-6 uppercase tracking-wider">Daily Market List</h2>
+        <p class="text-sm font-medium mt-1">Date: {{ currentDate }}</p>
+      </div>
+
+      <!-- Formal Table -->
+      <table class="w-full border-collapse border border-black text-sm mb-16">
+        <thead>
+          <tr class="bg-slate-100">
+            <th class="border border-black py-2.5 px-3 text-center w-12 font-bold">No.</th>
+            <th class="border border-black py-2.5 px-3 text-left font-bold">Ingredient Name</th>
+            <th class="border border-black py-2.5 px-3 text-center w-40 font-bold">Required Qty</th>
+            <th class="border border-black py-2.5 px-3 text-center w-40 font-bold">Actual Price</th>
+            <th class="border border-black py-2.5 px-3 text-left w-48 font-bold">Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(item, idx) in filteredList" :key="item.id">
+            <td class="border border-black py-2.5 px-3 text-center font-medium">{{ idx + 1 }}</td>
+            <td class="border border-black py-2.5 px-3 font-semibold">{{ item.name }}</td>
+            <td class="border border-black py-2.5 px-3 text-center font-semibold">{{ item.quantity }} {{ item.unit }}</td>
+            <td class="border border-black py-2.5 px-3"></td>
+            <td class="border border-black py-2.5 px-3"></td>
+          </tr>
+          <tr v-if="filteredList.length === 0">
+            <td colspan="5" class="border border-black py-6 px-3 text-center italic text-slate-500">No items needed today</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Signatures -->
+      <div class="flex justify-between px-10">
+        <div class="text-center">
+          <div class="border-b border-black w-56 mb-2"></div>
+          <p class="font-bold text-sm uppercase">Purchasing Officer</p>
+          <p class="text-xs text-slate-600 mt-0.5">Prepared By</p>
+        </div>
+        <div class="text-center">
+          <div class="border-b border-black w-56 mb-2"></div>
+          <p class="font-bold text-sm uppercase">Dietitian / Administrator</p>
+          <p class="text-xs text-slate-600 mt-0.5">Approved By</p>
+        </div>
+      </div>
+      
+    </div>
   </div>
 </template>
 
@@ -297,20 +340,18 @@ const dataStore = useDataStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 const searchQuery = ref('');
 
-// Dynamic JIT ingredients aggregation for tomorrow's menu
-const dailyMarketList = ref([]);
+// Dynamic JIT ingredients aggregation for today's menu
+const dailyMarketList = ref([]); 
+watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.stockMovementLogs], () => {
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0];
 
-watch([() => dataStore.mealAssignments, () => dataStore.dishes], () => {
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = tomorrow.toISOString().split('T')[0];
-
-  // 1. Filter tomorrow's assignments
-  const tomorrowAssignments = dataStore.mealAssignments.filter(ma => ma.date === tomorrowStr);
+  // 1. Filter today's assignments
+  const todayAssignments = dataStore.mealAssignments.filter(ma => ma.date === todayStr);
   const aggregation = {};
 
   // 2. Loop and aggregate ingredients
-  tomorrowAssignments.forEach(ma => {
+  todayAssignments.forEach(ma => {
     const slots = [
       { name: ma.breakfastCarb, portion: ma.breakfastPortion || 1.0 },
       { name: ma.breakfastProtein, portion: ma.breakfastPortion || 1.0 },
@@ -324,16 +365,14 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes], () => {
     ];
 
     slots.forEach(slot => {
-      if (!slot.name) return;
-      const dish = dataStore.dishes.find(d => d.name.toLowerCase() === slot.name.toLowerCase());
-      if (!dish || !dish.ingredients) return;
-
-      const portionMultiplier = parseFloat(slot.portion);
+      if (!slot.name || slot.name === 'None') return;
+      const dish = dataStore.dishes.find(d => d.name === slot.name);
+      if (!dish) return;
 
       dish.ingredients.forEach(ing => {
-        const qtyRequired = parseFloat(ing.qty || 0) * portionMultiplier;
+        const qtyRequired = parseFloat(ing.qty || 0) * slot.portion;
         const ingName = ing.name;
-        const unit = ing.unit || 'kg';
+        const unit = ing.unit;
 
         if (!aggregation[ingName]) {
           aggregation[ingName] = {
@@ -349,15 +388,23 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes], () => {
   });
 
   // 3. Format list for table rendering
-  dailyMarketList.value = Object.values(aggregation).map((item, index) => ({
-    id: `M${String(index + 1).padStart(3, '0')}`,
-    name: item.name,
-    category: item.category,
-    quantity: parseFloat(item.quantity.toFixed(2)),
-    unit: item.unit,
-    status: 'Pending',
-    totalCost: null
-  }));
+  dailyMarketList.value = Object.values(aggregation).map((item, index) => {
+    // Check if already purchased today in the stock movement logs
+    const alreadyPurchased = (dataStore.stockMovementLogs || []).some(log => {
+      const logDate = new Date(log.timestamp).toISOString().split('T')[0];
+      return logDate === todayStr && log.action === 'Stock In' && log.itemName.toLowerCase() === item.name.toLowerCase();
+    });
+
+    return {
+      id: `M${String(index + 1).padStart(3, '0')}`,
+      name: item.name,
+      category: item.category,
+      quantity: parseFloat(item.quantity.toFixed(2)),
+      unit: item.unit,
+      status: alreadyPurchased ? 'Purchased' : 'Pending',
+      totalCost: null
+    };
+  });
 }, { immediate: true });
 
 const totalItems = computed(() => dailyMarketList.value.length);
@@ -365,12 +412,14 @@ const purchasedItems = computed(() => dailyMarketList.value.filter(i => i.status
 const pendingItems = computed(() => dailyMarketList.value.filter(i => i.status === 'Pending').length);
 
 const filteredList = computed(() => {
-  if (!searchQuery.value) return dailyMarketList.value;
-  const q = searchQuery.value.toLowerCase();
-  return dailyMarketList.value.filter(item => 
-    item.name.toLowerCase().includes(q) || 
-    item.category.toLowerCase().includes(q)
-  );
+  let list = dailyMarketList.value.filter(item => item.status !== 'Purchased');
+  if (searchQuery.value) {
+    const q = searchQuery.value.toLowerCase();
+    list = list.filter(item => 
+      item.name.toLowerCase().includes(q)
+    );
+  }
+  return list;
 });
 
 // Log Receipt Modal Logic
@@ -398,9 +447,9 @@ function handleReceiptSubmit() {
         name: selectedReceiptItem.value.name, 
         qty: selectedReceiptItem.value.quantity, 
         unit: selectedReceiptItem.value.unit, 
-        cost: receiptForm.value.totalCost 
+        cost: selectedReceiptItem.value.totalCost 
       }],
-      totalCost: receiptForm.value.totalCost,
+      totalCost: selectedReceiptItem.value.totalCost,
       notes: 'Logged directly from Daily Market List'
     });
 
@@ -417,7 +466,7 @@ function undoPurchase(id) {
 }
 
 function printList() {
-  alert("Printing today's market list...");
+  window.print();
 }
 
 // Unplanned Purchase Modal Logic
@@ -478,3 +527,17 @@ function removeSubstitute(id) {
   dailyMarketList.value = dailyMarketList.value.filter(i => i.id !== id);
 }
 </script>
+
+<style scoped>
+@media print {
+  @page { margin: 1cm; }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background: white !important;
+  }
+  :deep(.sidebar), :deep(header), :deep(nav) {
+    display: none !important;
+  }
+}
+</style>

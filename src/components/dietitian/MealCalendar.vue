@@ -240,7 +240,7 @@ const addForm = ref({
 });
 
 const filteredDishCatalog = computed(() => {
-  return dataStore.dishes.filter((d) => d.mealType === addForm.value.mealType);
+  return dataStore.dishes.filter((d) => d.mealType === addForm.value.mealType || d.mealType.toLowerCase() === 'all meals');
 });
 
 const monthName = computed(() => new Date(currentYear.value, currentMonth.value, 1).toLocaleString('en-US', { month: 'long' }));

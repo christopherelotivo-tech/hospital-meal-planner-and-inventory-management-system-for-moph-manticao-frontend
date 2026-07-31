@@ -965,12 +965,7 @@ const patientHistory = computed(() => {
   sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 });
 
-const patientMeals = computed(() => {
-  if (!selectedPatient.value) return [];
-  return dataStore.mealAssignments.
-  filter((m) => m.patientId === selectedPatient.value?.id).
-  sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-});
+
 
 // Formatting
 function formatDateTime(dateString) {
@@ -1074,9 +1069,13 @@ function closeHistoryModal() {
   }, 200);
 }
 
-function viewMealPlan(patient) {
+const patientMeals = ref([]);
+
+async function viewMealPlan(patient) {
   selectedPatient.value = patient;
   isMealModalOpen.value = true;
+  patientMeals.value = await dataStore.fetchPatientMealHistory(patient.id);
+  patientMeals.value.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
 function closeMealModal() {

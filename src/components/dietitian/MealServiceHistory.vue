@@ -202,7 +202,7 @@
 
 <script setup>
 
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import {
   Search,
@@ -217,6 +217,10 @@ import {
 
 const dataStore = useDataStore();
 
+onMounted(async () => {
+  await dataStore.fetchAllMealAssignments();
+});
+
 const searchQuery = ref('');
 const dateRange = ref('today');
 const customDate = ref('');
@@ -227,7 +231,7 @@ const today = new Date().toISOString().split('T')[0];
 
 function getPatientRoom(patientId) {
   const p = dataStore.patients.find((p) => p.id === patientId);
-  return p ? `Room ${p.room}` : '';
+  return p && p.ward ? `Room ${p.ward}` : 'Room Not Assigned';
 }
 
 // Determine match status based on whether assigned meals match what the doctor prescribed
@@ -271,11 +275,13 @@ function getMatchIcon(status) {
 }
 
 const filteredAssignments = computed(() => {
-  let items = dataStore.mealAssignments.filter(a => a.status === 'served');
+  let items = dataStore.allMealAssignments.filter(a => 
+    a.breakfastStatus === 'served' || a.lunchStatus === 'served' || a.dinnerStatus === 'served'
+  );
 
   // Date range filter
   if (dateRange.value === 'today') {
-    items = items.filter((a) => a.date === today);
+    items = items.filter((a) => a.date.startsWith(today));
   } else if (dateRange.value === 'week') {
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
@@ -285,7 +291,7 @@ const filteredAssignments = computed(() => {
     monthAgo.setDate(monthAgo.getDate() - 30);
     items = items.filter((a) => new Date(a.date) >= monthAgo);
   } else if (dateRange.value === 'custom' && customDate.value) {
-    items = items.filter((a) => a.date === customDate.value);
+    items = items.filter((a) => a.date.startsWith(customDate.value));
   }
 
   // Search filter
@@ -305,18 +311,20 @@ const filteredAssignments = computed(() => {
     items = items.filter((a) => getMatchStatus(a) === matchStatusFilter.value);
   }
 
-  // Meal type filter (only show records that have the selected meal type)
-  if (mealTypeFilter.value === 'breakfast') items = items.filter((a) => !!a.breakfast);else
-  if (mealTypeFilter.value === 'lunch') items = items.filter((a) => !!a.lunch);else
-  if (mealTypeFilter.value === 'dinner') items = items.filter((a) => !!a.dinner);
+  // Meal type filter (only show records where that specific shift was served)
+  if (mealTypeFilter.value === 'breakfast') items = items.filter((a) => a.breakfastStatus === 'served'); else
+  if (mealTypeFilter.value === 'lunch') items = items.filter((a) => a.lunchStatus === 'served'); else
+  if (mealTypeFilter.value === 'dinner') items = items.filter((a) => a.dinnerStatus === 'served');
 
   return items.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 });
 
 // Stats (all data, not just filtered)
-const allAssignments = computed(() => dataStore.mealAssignments.filter(a => a.status === 'served'));
+const allAssignments = computed(() => dataStore.allMealAssignments.filter(a => 
+  a.breakfastStatus === 'served' || a.lunchStatus === 'served' || a.dinnerStatus === 'served'
+));
 const totalServed = computed(() => allAssignments.value.length);
-const todayCount = computed(() => allAssignments.value.filter((a) => a.date === today).length);
+const todayCount = computed(() => allAssignments.value.filter((a) => a.date.startsWith(today)).length);
 const perfectMatchCount = computed(() => allAssignments.value.filter((a) => getMatchStatus(a) === 'perfect').length);
 const partialCount = computed(() => allAssignments.value.filter((a) => getMatchStatus(a) === 'partial').length);
 const mismatchCount = computed(() => allAssignments.value.filter((a) => getMatchStatus(a) === 'mismatch').length);

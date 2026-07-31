@@ -75,11 +75,7 @@
         <Clock :size="18" />
         <span>Process Discharge</span>
       </button>
-      <button @click="$emit('navigate', 'reports')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
-        <FileText :size="18" />
-        <span>Generate Census Report</span>
-      </button>
-    </div>
+      </div>
 
     <!-- Zone 4: Primary Content Grid Workspace -->
     <div class="mt-6 bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
@@ -154,7 +150,29 @@ const newAdmissionsToday = computed(() => {
 });
 
 const activityLogs = computed(() => {
-  return dataStore.activityLogs.slice(0, 5); // Show top 5 recent
+  const logs = [];
+  
+  dataStore.patients.forEach(p => {
+    // Discharge log
+    if (p.status === 'Discharged') {
+      logs.push({
+        time: p.updatedAt || p.createdAt,
+        name: p.name,
+        action: 'Patient discharged',
+        type: 'discharge'
+      });
+    } else {
+      // Admission log
+      logs.push({
+        time: p.createdAt,
+        name: p.name,
+        action: 'New patient registered',
+        type: 'admission'
+      });
+    }
+  });
+
+  return logs.sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 5);
 });
 
 function formatLogTime(dateString) {

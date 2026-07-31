@@ -132,7 +132,6 @@ import PatientList from '@/components/admissions/PatientList.vue';
 import PatientRecords from '@/components/admissions/PatientRecords.vue';
 import UserManagement from '@/components/admissions/UserManagement.vue';
 import SystemSettings from '@/components/admissions/SystemSettings.vue';
-import ReportsScreen from '@/components/admissions/ReportsScreen.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -163,8 +162,7 @@ const menuItems = [
   { id: 'patients', label: 'Patients', icon: Users },
   { id: 'records', label: 'Records', icon: FileText },
   { id: 'user-management', label: 'User Management', icon: UserCog },
-  { id: 'settings', label: 'Settings', icon: Settings },
-  { id: 'reports', label: 'Reports', icon: BarChart2 }
+  { id: 'settings', label: 'Settings', icon: Settings }
 ];
 
 function selectModule(moduleId) {
@@ -179,8 +177,6 @@ function handleNavigate(target) {
     selectModule('patients');
   } else if (target === 'discharge') {
     selectModule('patients'); // Patients list — staff can filter & process discharges there
-  } else if (target === 'reports') {
-    selectModule('reports');
   }
 }
 
@@ -190,8 +186,7 @@ function getCurrentModuleComponent() {
     patients: PatientList,
     records: PatientRecords,
     'user-management': UserManagement,
-    settings: SystemSettings,
-    reports: ReportsScreen
+    settings: SystemSettings
   };
   return components[currentModule.value] || AdmissionsDashboard;
 }

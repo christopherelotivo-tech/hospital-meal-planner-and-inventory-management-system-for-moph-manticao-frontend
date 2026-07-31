@@ -17,8 +17,8 @@
       
       <!-- Card 1: Tray Delivery Tracker -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-violet-500">
-        <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Tray Delivery Tracker</p>
-        <h3 class="text-2xl font-bold text-slate-800 mb-3">Served: {{ servedItems.size }} / {{ totalMeals }} Meals ({{ completionPercentage }}%)</h3>
+        <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Tray Delivery Tracker ({{ selectedTab.charAt(0).toUpperCase() + selectedTab.slice(1) }})</p>
+        <h3 class="text-2xl font-bold text-slate-800 mb-3">Served: {{ servedCount }} / {{ totalMeals }} Meals ({{ completionPercentage }}%)</h3>
         <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
           <div class="bg-violet-500 h-full rounded-full transition-all duration-500" :style="`width: ${completionPercentage}%`"></div>
         </div>
@@ -80,18 +80,18 @@
 
       <!-- Checklist Content -->
       <div class="p-5 space-y-4 bg-slate-50/50 min-h-[300px]">
-        <div v-for="item in currentList" :key="item.ward" :class="['rounded-xl p-5 shadow-sm border',
-          isItemServed(item.ward) ? 'bg-green-50 border-green-200' : 'bg-white border-slate-200 hover:border-violet-300 transition-colors cursor-pointer']"
-          @click="!isItemServed(item.ward) && openConfirmModal(item.ward)">
+        <div v-for="item in currentList" :key="item.id" :class="['rounded-xl p-5 shadow-sm border',
+          item.status === 'served' ? 'bg-green-50 border-green-200' : 'bg-white border-slate-200 hover:border-violet-300 transition-colors cursor-pointer']"
+          @click="item.status !== 'served' && openConfirmModal(item.id)">
           
           <div class="flex items-start justify-between">
             <div class="flex items-start space-x-4">
               <div :class="['w-8 h-8 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5',
-                isItemServed(item.ward) ? 'bg-green-500 border-green-500 text-white' : 'border-slate-300 text-transparent']">
+                item.status === 'served' ? 'bg-green-500 border-green-500 text-white' : 'border-slate-300 text-transparent']">
                 <CheckCircle :size="18" />
               </div>
               <div>
-                <h4 :class="['text-lg font-bold', isItemServed(item.ward) ? 'text-green-800' : 'text-slate-800']">{{ item.ward }}</h4>
+                <h4 :class="['text-lg font-bold', item.status === 'served' ? 'text-green-800' : 'text-slate-800']">{{ item.ward }}</h4>
                 <p class="text-sm font-medium text-slate-600">{{ item.name }}</p>
                 <div class="mt-2 flex flex-wrap gap-2">
                   <span class="inline-block px-2.5 py-1 bg-violet-100 text-violet-800 rounded text-xs font-bold">{{ item.diet }}</span>
@@ -103,7 +103,7 @@
               </div>
             </div>
             
-            <div v-if="isItemServed(item.ward)" class="text-right">
+            <div v-if="item.status === 'served'" class="text-right">
               <span class="text-xs font-bold text-green-700 bg-green-200 px-2 py-1 rounded uppercase">Delivered</span>
             </div>
           </div>
@@ -221,8 +221,7 @@ const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long'
 const selectedTab = ref('breakfast');
 const showConfirmModal = ref(false);
 const selectedVerification = ref(null);
-const confirmingItem = ref(null);
-const servedItems = ref(new Set());
+const confirmingItem = ref(null); // stores patient id
 const discrepancyNotes = ref('');
 
 const todayStr = new Date().toISOString().split('T')[0];
@@ -233,40 +232,49 @@ const meals = {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
+      if (!assignment || !assignment.breakfast || assignment.breakfast === 'None Assigned') return null;
       return {
         id: p.id,
+        assignmentId: assignment.id,
         ward: p.ward || 'Unassigned',
         name: p.name,
-        diet: assignment?.breakfast || rx?.dietType || 'Regular Diet',
-        allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : '')
+        diet: assignment.breakfast,
+        allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : ''),
+        status: assignment.breakfastStatus || 'pending'
       };
-    });
+    }).filter(Boolean);
   }),
   lunch: computed(() => {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
+      if (!assignment || !assignment.lunch || assignment.lunch === 'None Assigned') return null;
       return {
         id: p.id,
+        assignmentId: assignment.id,
         ward: p.ward || 'Unassigned',
         name: p.name,
-        diet: assignment?.lunch || rx?.dietType || 'Regular Diet',
-        allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : '')
+        diet: assignment.lunch,
+        allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : ''),
+        status: assignment.lunchStatus || 'pending'
       };
-    });
+    }).filter(Boolean);
   }),
   dinner: computed(() => {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
+      if (!assignment || !assignment.dinner || assignment.dinner === 'None Assigned') return null;
       return {
         id: p.id,
+        assignmentId: assignment.id,
         ward: p.ward || 'Unassigned',
         name: p.name,
-        diet: assignment?.dinner || rx?.dietType || 'Regular Diet',
-        allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : '')
+        diet: assignment.dinner,
+        allergy: p.allergies || (rx?.allergies && rx.allergies.length > 0 ? rx.allergies.join(', ') : ''),
+        status: assignment.dinnerStatus || 'pending'
       };
-    });
+    }).filter(Boolean);
   })
 };
 
@@ -276,37 +284,28 @@ const counts = computed(() => ({
   dinner: meals.dinner.value.length
 }));
 
-const totalMeals = computed(() => counts.value.breakfast + counts.value.lunch + counts.value.dinner);
-
-const completionPercentage = computed(() => {
-  if (totalMeals.value === 0) return 0;
-  return Math.round((servedItems.value.size / totalMeals.value) * 100);
-});
-
-const currentCount = computed(() => counts.value[selectedTab.value]);
-
-const currentPendingCount = computed(() => {
-  const allCurrent = meals[selectedTab.value].value;
-  let servedInCurrent = 0;
-  allCurrent.forEach(item => {
-    if (servedItems.value.has(item.ward)) servedInCurrent++;
-  });
-  return allCurrent.length - servedInCurrent;
-});
-
 const currentList = computed(() => {
   const key = selectedTab.value;
   return meals[key].value;
 });
 
-const getCurrentMeal = computed(() => {
-  if (confirmingItem.value === null) return null;
-  const key = selectedTab.value;
-  return meals[key].value.find((item) => item.ward === confirmingItem.value);
+const totalMeals = computed(() => currentList.value.length);
+const servedCount = computed(() => currentList.value.filter(item => item.status === 'served').length);
+
+const completionPercentage = computed(() => {
+  if (totalMeals.value === 0) return 0;
+  return Math.round((servedCount.value / totalMeals.value) * 100);
 });
 
-function openConfirmModal(ward) {
-  confirmingItem.value = ward;
+const currentPendingCount = computed(() => totalMeals.value - servedCount.value);
+
+const getCurrentMeal = computed(() => {
+  if (confirmingItem.value === null) return null;
+  return currentList.value.find((item) => item.id === confirmingItem.value);
+});
+
+function openConfirmModal(patientId) {
+  confirmingItem.value = patientId;
   showConfirmModal.value = true;
   selectedVerification.value = null;
 }
@@ -320,20 +319,11 @@ function closeConfirmModal() {
 
 async function confirmService() {
   if (confirmingItem.value !== null) {
-    servedItems.value.add(confirmingItem.value);
     const item = getCurrentMeal.value;
-    if (item) {
-        // Find assignment id and mark served
-        const assignment = dataStore.mealAssignments.find(a => a.patientId === item.id && a.date === todayStr);
-        if (assignment) {
-            await dataStore.updateMealAssignmentStatus(assignment.id, 'served');
-        }
+    if (item && item.assignmentId) {
+      await dataStore.updateMealAssignmentStatus(item.assignmentId, 'served', selectedTab.value);
     }
     closeConfirmModal();
   }
-}
-
-function isItemServed(ward) {
-  return servedItems.value.has(ward);
 }
 </script>

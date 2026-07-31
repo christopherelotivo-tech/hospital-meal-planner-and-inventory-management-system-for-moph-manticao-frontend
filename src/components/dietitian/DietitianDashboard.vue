@@ -20,7 +20,7 @@
         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Active Meal Census</p>
         <h3 class="text-3xl font-bold text-slate-800 mb-2">{{ activePatients }} <span class="text-lg text-slate-500 font-medium">Active Meals</span></h3>
         <div class="bg-emerald-100 text-emerald-800 rounded-md px-2 py-1 text-xs font-bold self-start mt-auto">
-          Daily Budget Pool: ₱{{ (activePatients * 150).toLocaleString() }}
+          Daily Budget Pool: ₱{{ (activePatients * budgetLimit).toLocaleString() }}
         </div>
       </div>
 
@@ -136,6 +136,7 @@ import {
 
 const dataStore = useDataStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
+const budgetLimit = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150);
 
 const activePrescriptions = computed(() => {
   return dataStore.prescriptions.filter((p) => p.status === 'Active').length;

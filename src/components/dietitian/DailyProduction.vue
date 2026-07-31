@@ -217,7 +217,7 @@
       </div>
     </div>
 
-    <!-- Sticky Financial Summary Footer Bar (₱150 Budget Cap) -->
+    <!-- Sticky Financial Summary Footer Bar -->
     <div class="bg-white border-t-4 border-t-emerald-500 border border-x-gray-200 border-b-gray-200 rounded-b-2xl shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.1)] py-2 px-4 shrink-0 flex items-center justify-between z-10 sticky bottom-0">
       
       <div class="flex-1 max-w-xl">
@@ -227,7 +227,7 @@
           </div>
           <div class="text-right flex items-center space-x-2">
             <p class="text-[10px] font-bold uppercase tracking-wider" :class="budgetStatus.textColor">Avg Cost Today</p>
-            <p class="text-sm font-bold" :class="budgetStatus.textColor">₱{{ averageCostPerPatient.toFixed(2) }} <span class="text-[10px] text-gray-400 font-normal">/ ₱150.00</span></p>
+            <p class="text-sm font-bold" :class="budgetStatus.textColor">₱{{ averageCostPerPatient.toFixed(2) }} <span class="text-[10px] text-gray-400 font-normal">/ ₱{{ budgetCap.toFixed(2) }}</span></p>
           </div>
         </div>
         
@@ -247,7 +247,7 @@
       </div>
 
       <div class="ml-8 shrink-0 flex space-x-2">
-        <button class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold text-xs transition-colors shadow-sm border border-gray-200">
+        <button @click="saveDraftManually" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold text-xs transition-colors shadow-sm border border-gray-200">
           Save Draft
         </button>
         <button 
@@ -276,12 +276,21 @@
           </div>
           
           <div class="p-6 bg-white flex-1 overflow-y-auto max-h-[60vh]">
-            <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Ingredient Pull Checklist</h3>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Ingredient Pull Checklist</h3>
+              <button 
+                v-if="aggregatedIngredients.length > 0"
+                @click="toggleAllCheckboxes"
+                class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-md transition-colors"
+              >
+                {{ checkedIngredients.length === aggregatedIngredients.length ? 'Uncheck All' : 'Check All' }}
+              </button>
+            </div>
             
             <div v-if="aggregatedIngredients.length > 0" class="space-y-2">
               <div v-for="(ing, idx) in aggregatedIngredients" :key="idx" class="flex items-center justify-between p-3 border border-gray-200 rounded-lg" :class="{'bg-red-50 border-red-200': ing.isLowStock}">
                 <div class="flex items-center space-x-3">
-                  <div class="w-5 h-5 rounded border-2 border-gray-300"></div>
+                  <input type="checkbox" v-model="checkedIngredients" :value="ing.name" class="w-5 h-5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
                   <span class="font-semibold text-gray-800 text-sm">{{ ing.name }}</span>
                 </div>
                 <div class="text-right">
@@ -304,7 +313,7 @@
           </div>
           
           <div class="p-4 border-t border-gray-100 flex justify-between items-center bg-gray-50">
-            <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-300 transition-colors flex items-center space-x-2">
+            <button @click="printPrepSheet" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-300 transition-colors flex items-center space-x-2">
               <Printer :size="16" />
               <span>Print Prep Sheet</span>
             </button>
@@ -381,7 +390,33 @@ watch(dietGroups, (newGroups) => {
       };
     }
   });
+
+  // Try to load draft
+  const draftStr = localStorage.getItem('moph_daily_production_draft');
+  if (draftStr) {
+    try {
+      const draft = JSON.parse(draftStr);
+      if (draft.date === selectedDate.value) {
+        Object.assign(groupSelections, draft.selections);
+      }
+    } catch (e) { console.error('Error loading draft', e); }
+  }
 }, { immediate: true });
+
+watch(groupSelections, (newSelections) => {
+  localStorage.setItem('moph_daily_production_draft', JSON.stringify({
+    date: selectedDate.value,
+    selections: newSelections
+  }));
+}, { deep: true });
+
+function saveDraftManually() {
+  localStorage.setItem('moph_daily_production_draft', JSON.stringify({
+    date: selectedDate.value,
+    selections: groupSelections
+  }));
+  alert("Draft saved! You can safely navigate away and return later.");
+}
 
 // Auto-select first group if none selected
 watch(dietGroups, (newGroups) => {
@@ -393,7 +428,7 @@ watch(dietGroups, (newGroups) => {
 function getDishesByComponent(mealType, dietCategory, componentType) {
   const prescribedDiets = dietCategory.split(', ').map(s => s.trim());
   return dataStore.dishes.filter(d => 
-    d.mealType === mealType && 
+    (d.mealType === mealType || d.mealType.toLowerCase() === 'all meals') && 
     d.componentType === componentType &&
     (
       d.dietCategories.some(cat => prescribedDiets.includes(cat)) || 
@@ -409,16 +444,57 @@ function loadCycleMenu() {
     return;
   }
   
-  dietGroups.value.forEach(group => {
-    // find dishes for this group's diet category
-    const bfast = todayMenu.find(m => m.mealType === 'Breakfast' && m.dietCategory === group.dietType);
-    const lunch = todayMenu.find(m => m.mealType === 'Lunch' && m.dietCategory === group.dietType);
-    const dinner = todayMenu.find(m => m.mealType === 'Dinner' && m.dietCategory === group.dietType);
+  let loadedCount = 0;
 
-    if (bfast) groupSelections[group.dietType].breakfastProtein = dataStore.dishes.find(d => d.id === bfast.dishId) || null;
-    if (lunch) groupSelections[group.dietType].lunchProtein = dataStore.dishes.find(d => d.id === lunch.dishId) || null;
-    if (dinner) groupSelections[group.dietType].dinnerProtein = dataStore.dishes.find(d => d.id === dinner.dishId) || null;
+  dietGroups.value.forEach(group => {
+    const prescribedDiets = group.dietType.split(', ').map(s => s.trim());
+    
+    // Find all dishes scheduled for today that match ANY of this group's diets OR 'Normal Diet (Regular Diet)'
+    const matchedMenu = todayMenu.filter(m => 
+      prescribedDiets.includes(m.dietCategory) || m.dietCategory === 'Normal Diet (Regular Diet)'
+    );
+
+    matchedMenu.forEach(m => {
+      const dish = dataStore.dishes.find(d => String(d.id) === String(m.dishId));
+      if (!dish) return;
+      loadedCount++;
+
+      const mealType = m.mealType; 
+      const compType = dish.componentType;
+
+      const isBfast = mealType === 'Breakfast' || mealType.toLowerCase() === 'all meals';
+      const isLunch = mealType === 'Lunch' || mealType.toLowerCase() === 'all meals';
+      const isDinner = mealType === 'Dinner' || mealType.toLowerCase() === 'all meals';
+      
+      const isCarb = compType === 'Carbohydrate-Controlled Diet' || compType.toLowerCase().includes('carb');
+      const isProtein = compType === 'Protein/Viand' || compType.toLowerCase().includes('protein') || compType.toLowerCase().includes('viand');
+      const isSide = compType === 'Side/Fruit' || compType.toLowerCase().includes('side') || compType.toLowerCase().includes('fruit');
+
+      if (isBfast) {
+        if (isCarb) groupSelections[group.dietType].breakfastCarb = dish;
+        if (isProtein) groupSelections[group.dietType].breakfastProtein = dish;
+        if (isSide) groupSelections[group.dietType].breakfastSide = dish;
+      }
+      
+      if (isLunch) {
+        if (isCarb) groupSelections[group.dietType].lunchCarb = dish;
+        if (isProtein) groupSelections[group.dietType].lunchProtein = dish;
+        if (isSide) groupSelections[group.dietType].lunchSide = dish;
+      }
+      
+      if (isDinner) {
+        if (isCarb) groupSelections[group.dietType].dinnerCarb = dish;
+        if (isProtein) groupSelections[group.dietType].dinnerProtein = dish;
+        if (isSide) groupSelections[group.dietType].dinnerSide = dish;
+      }
+    });
   });
+
+  if (loadedCount > 0) {
+    alert('Cycle Menu loaded successfully!');
+  } else {
+    alert('No matching cycle menu items found for the current diet groups.');
+  }
 }
 
 // ── Financial Calculations ──────────────────────────────────────────────
@@ -443,14 +519,14 @@ const averageCostPerPatient = computed(() => {
   return grandTotalCost.value / totalPatients.value;
 });
 
-const budgetCap = 150.00;
-const budgetPercent = computed(() => (averageCostPerPatient.value / budgetCap) * 100);
+const budgetCap = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150.00);
+const budgetPercent = computed(() => (averageCostPerPatient.value / budgetCap.value) * 100);
 
 const budgetStatus = computed(() => {
   const avg = averageCostPerPatient.value;
-  if (avg > budgetCap) {
+  if (avg > budgetCap.value) {
     return { status: 'danger', barColor: 'bg-red-500', textColor: 'text-red-600' };
-  } else if (avg > budgetCap * 0.9) {
+  } else if (avg > budgetCap.value * 0.9) {
     return { status: 'warning', barColor: 'bg-amber-400', textColor: 'text-amber-600' };
   } else {
     return { status: 'safe', barColor: 'bg-emerald-500', textColor: 'text-emerald-700' };
@@ -498,6 +574,16 @@ const aggregatedIngredients = computed(() => {
 
 const hasLowStock = computed(() => aggregatedIngredients.value.some(i => i.isLowStock));
 
+const checkedIngredients = ref([]);
+
+function toggleAllCheckboxes() {
+  if (checkedIngredients.value.length === aggregatedIngredients.value.length) {
+    checkedIngredients.value = [];
+  } else {
+    checkedIngredients.value = aggregatedIngredients.value.map(ing => ing.name);
+  }
+}
+
 function showPrepSheetPreview() {
   // Validate that all groups have meals assigned
   let incomplete = false;
@@ -513,6 +599,7 @@ function showPrepSheetPreview() {
     return;
   }
   
+  checkedIngredients.value = []; // Reset checkboxes when modal opens
   isPreviewModalOpen.value = true;
 }
 
@@ -552,10 +639,68 @@ async function confirmDispatch() {
   try {
     await dataStore.addMealAssignmentsBulk(assignments);
     isPreviewModalOpen.value = false;
+    localStorage.removeItem('moph_daily_production_draft');
     alert("Successfully dispatched to Kitchen! Meal assignments saved.");
   } catch (error) {
     alert("Failed to dispatch meal assignments: " + (error.response?.data?.message || error.message));
   }
+}
+
+function printPrepSheet() {
+  const printWindow = window.open('', '_blank');
+  
+  let rows = '';
+  aggregatedIngredients.value.forEach(ing => {
+    rows += `
+      <tr>
+        <td style="padding: 10px; border-bottom: 1px solid #ddd;">${ing.name}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right; font-weight: bold;">${ing.totalQty.toFixed(2)} ${ing.unit}</td>
+      </tr>
+    `;
+  });
+
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Kitchen Prep Sheet - ${selectedDate.value}</title>
+        <style>
+          body { font-family: sans-serif; color: #333; padding: 20px; max-width: 800px; margin: 0 auto; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th { padding: 12px; background-color: #f8f9fa; border-bottom: 2px solid #ddd; text-align: left; }
+          th:last-child { text-align: right; }
+          h2 { color: #059669; margin-bottom: 5px; }
+          p { margin-top: 0; color: #666; font-size: 14px; }
+          @media print {
+            body { padding: 0; }
+          }
+        </style>
+      </head>
+      <body>
+        <h2>Kitchen Prep Sheet (Pull List)</h2>
+        <p>Production Date: <strong>${selectedDate.value}</strong></p>
+        <p>Total Patients: <strong>${totalPatients.value}</strong></p>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+        <table>
+          <thead>
+            <tr>
+              <th>Ingredient Name</th>
+              <th>Total Quantity Required</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows || '<tr><td colspan="2" style="text-align: center; padding: 20px; color: #999;">No ingredients mapped</td></tr>'}
+          </tbody>
+        </table>
+        <script>
+          setTimeout(() => {
+            window.print();
+            window.close();
+          }, 500);
+        <\/script>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
 }
 </script>
 

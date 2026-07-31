@@ -307,9 +307,9 @@ onMounted(() => {
 const today = new Date().toISOString().split('T')[0];
 const budgetLimit = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150);
 
-const breakfastOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Breakfast'));
-const lunchOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Lunch'));
-const dinnerOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Dinner'));
+const breakfastOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Breakfast' || d.mealType.toLowerCase() === 'all meals'));
+const lunchOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Lunch' || d.mealType.toLowerCase() === 'all meals'));
+const dinnerOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Dinner' || d.mealType.toLowerCase() === 'all meals'));
 
 const modalSlots = computed(() => [
 { key: 'breakfast', name: 'Breakfast', emoji: '🌅', items: breakfastOptions.value, bg: 'bg-yellow-50/50 border-yellow-100', label: 'text-yellow-800' },

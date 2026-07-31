@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-[#f8f9fa] font-sans">
     <!-- Mobile Hamburger Menu -->
-    <div class="md:hidden">
+    <div class="md:hidden print:hidden">
       <!-- Top Bar -->
       <div class="bg-white text-gray-800 p-4 flex items-center justify-between border-b border-gray-200">
         <button @click="mobileMenuOpen = !mobileMenuOpen" class="text-gray-500 hover:text-gray-700">

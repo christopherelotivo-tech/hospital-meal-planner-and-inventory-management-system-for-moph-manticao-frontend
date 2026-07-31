@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="space-y-6">
     <!-- Backflush History Section -->
     <div v-if="backflushHistory.length > 0" class="space-y-4">
@@ -7,7 +7,7 @@
         <p class="text-sm text-gray-600 mt-1">View all completed production items and their backflushed ingredients</p>
       </div>
 
-      <div v-for="history in backflushHistory" :key="history.id" class="bg-white rounded-lg shadow overflow-hidden border border-green-200">
+      <div v-for="history in filteredHistory" :key="history.id" class="bg-white rounded-lg shadow overflow-hidden border border-green-200">
         <!-- Header with meal name and completion time -->
         <div class="bg-green-600 text-white p-6 flex items-center justify-between">
           <div class="flex items-center space-x-3">
@@ -61,25 +61,25 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">Meal Type</label>
-          <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent">
-            <option>All Meals</option>
-            <option>Breakfast</option>
-            <option>Lunch</option>
-            <option>Dinner</option>
-            <option>Snacks</option>
+          <select v-model="filterMealType" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent">
+            <option value="All Meals">All Meals</option>
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snacks">Snacks</option>
           </select>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
-          <input type="date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent">
+          <input v-model="filterDate" type="date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent">
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
-          <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent">
-            <option>All Status</option>
-            <option>Completed</option>
-            <option>In Progress</option>
-            <option>Pending</option>
+          <select v-model="filterStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent">
+            <option value="All Status">All Status</option>
+            <option value="Completed">Completed</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Pending">Pending</option>
           </select>
         </div>
       </div>
@@ -104,7 +104,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200">
-            <tr v-for="history in backflushHistory" :key="'table-' + history.id" class="hover:bg-gray-50">
+            <tr v-for="history in filteredHistory" :key="'table-' + history.id" class="hover:bg-gray-50">
               <td class="px-6 py-4 text-sm text-gray-600">{{ new Date(history.completedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }}</td>
               <td class="px-6 py-4 text-sm text-gray-900 font-medium">{{ history.mealName }}</td>
               <td class="px-6 py-4 text-sm text-gray-600">All Wards</td>
@@ -113,8 +113,8 @@
               <td class="px-6 py-4 text-sm text-gray-600">System (Auto)</td>
               <td class="px-6 py-4 text-sm text-gray-600">Stock Deducted</td>
             </tr>
-            <tr v-if="backflushHistory.length === 0">
-              <td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">No production history found yet. Complete a meal in the Production Schedule to see it here.</td>
+            <tr v-if="filteredHistory.length === 0">
+              <td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">No production history found matching the filters.</td>
             </tr>
           </tbody>
         </table>
@@ -124,12 +124,48 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { CheckCircle, Clock, Zap } from 'lucide-vue-next';
 import { useDataStore } from '../../stores/dataStore';
 
 const dataStore = useDataStore();
-const backflushHistory = computed(() => dataStore.backflushHistory.value || []);
+const backflushHistory = computed(() => dataStore.backflushHistory || []);
+
+const filterMealType = ref('All Meals');
+const filterDate = ref('');
+const filterStatus = ref('All Status'); // For now, everything in backflush history is "Completed"
+
+const filteredHistory = computed(() => {
+  return backflushHistory.value.filter(history => {
+    // Meal Type Match
+    const matchMeal = filterMealType.value === 'All Meals' || 
+                      history.mealName.toLowerCase().includes(filterMealType.value.toLowerCase());
+                      
+    // Date Match
+    let matchDate = true;
+    if (filterDate.value) {
+      const hDate = history.completedAt ? history.completedAt.split('T')[0] : '';
+      const hDateFromSpace = history.completedAt ? history.completedAt.split(' ')[0] : '';
+      matchDate = (hDate === filterDate.value) || (hDateFromSpace === filterDate.value);
+    }
+
+    // Status Match
+    let matchStatus = true;
+    if (filterStatus.value !== 'All Status') {
+      if (filterStatus.value === 'Completed') {
+        matchStatus = true; // all backflush are completed
+      } else {
+        matchStatus = false; // "In Progress" or "Pending" won't be in backflush history
+      }
+    }
+
+    return matchMeal && matchDate && matchStatus;
+  });
+});
+
+onMounted(async () => {
+  await dataStore.fetchBackflushHistory();
+});
 </script>
 
 <style scoped>

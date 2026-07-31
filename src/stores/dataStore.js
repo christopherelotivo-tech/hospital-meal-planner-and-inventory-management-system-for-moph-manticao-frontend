@@ -7,6 +7,7 @@ export const useDataStore = defineStore('data', () => {
   const patients = ref([]);
   const prescriptions = ref([]);
   const mealAssignments = ref([]);
+  const allMealAssignments = ref([]);
   const dishes = ref([]);
   const menuCalendar = ref(JSON.parse(localStorage.getItem('moph_menu_calendar') || '[]'));
   const notifications = ref([]);
@@ -49,6 +50,7 @@ export const useDataStore = defineStore('data', () => {
           bloodType: p.blood_type || '',
           allergies: p.dietary_restrictions || '',
           ward: p.ward || '',
+          room: p.room_number || '',
           admissionDate: p.admission_date || '',
           admissionType: p.admission_type || 'Emergency',
           emergencyContactName: p.emergency_contact_name || '',
@@ -81,7 +83,7 @@ export const useDataStore = defineStore('data', () => {
         id: dish.id,
         name: dish.name,
         mealType: dish.category.charAt(0).toUpperCase() + dish.category.slice(1),
-        dietCategories: dish.dietary_type ? [dish.dietary_type] : ['Normal Diet (Regular Diet)'],
+        dietCategories: dish.dietary_type ? dish.dietary_type.split(',').map(s => s.trim()) : ['Normal Diet (Regular Diet)'],
         cost: parseFloat(dish.cost || 45),
         calories: parseInt(dish.calories || 250),
         description: dish.description,
@@ -103,20 +105,16 @@ export const useDataStore = defineStore('data', () => {
 
   async function addDish(dish) {
     try {
-      const mappedIngredients = (dish.ingredients || [])
-        .map(ing => {
-          const invItem = inventory.value.find(i => i.name.toLowerCase() === ing.name.toLowerCase());
-          return invItem ? {
-            id: invItem.id,
-            quantity_required: parseFloat(ing.qty || 0)
-          } : null;
-        })
-        .filter(Boolean);
+      const mappedIngredients = (dish.ingredients || []).map(ing => ({
+        name: ing.name,
+        unit: ing.unit || 'kg',
+        quantity_required: parseFloat(ing.qty || 0)
+      })).filter(ing => ing.name.trim() !== '');
 
       const payload = {
         name: dish.name,
         category: dish.mealType ? dish.mealType.toLowerCase() : 'lunch',
-        dietary_type: (dish.dietCategories && dish.dietCategories.length > 0) ? dish.dietCategories[0] : 'Normal Diet',
+        dietary_type: (dish.dietCategories && dish.dietCategories.length > 0) ? dish.dietCategories.join(', ') : 'Normal Diet (Regular Diet)',
         cost: parseFloat(dish.cost || 0),
         calories: parseInt(dish.calories || 0),
         description: dish.description || null,
@@ -136,20 +134,16 @@ export const useDataStore = defineStore('data', () => {
 
   async function updateDish(id, updates) {
     try {
-      const mappedIngredients = (updates.ingredients || [])
-        .map(ing => {
-          const invItem = inventory.value.find(i => i.name.toLowerCase() === ing.name.toLowerCase());
-          return invItem ? {
-            id: invItem.id,
-            quantity_required: parseFloat(ing.qty || 0)
-          } : null;
-        })
-        .filter(Boolean);
+      const mappedIngredients = (updates.ingredients || []).map(ing => ({
+        name: ing.name,
+        unit: ing.unit || 'kg',
+        quantity_required: parseFloat(ing.qty || 0)
+      })).filter(ing => ing.name.trim() !== '');
 
       const payload = {
         name: updates.name,
         category: updates.mealType ? updates.mealType.toLowerCase() : 'lunch',
-        dietary_type: (updates.dietCategories && updates.dietCategories.length > 0) ? updates.dietCategories[0] : 'Normal Diet',
+        dietary_type: (updates.dietCategories && updates.dietCategories.length > 0) ? updates.dietCategories.join(', ') : 'Normal Diet (Regular Diet)',
         cost: parseFloat(updates.cost || 0),
         calories: parseInt(updates.calories || 0),
         description: updates.description || null,
@@ -212,8 +206,11 @@ export const useDataStore = defineStore('data', () => {
           id: ma.id,
           patientId: ma.patient_id,
           patientName: ma.patient ? `${ma.patient.first_name} ${ma.patient.last_name}` : 'Unknown',
-          date: ma.schedule_date,
+          date: ma.schedule_date ? ma.schedule_date.split('T')[0] : null,
           status: ma.status,
+          breakfastStatus: ma.breakfast_status || 'pending',
+          lunchStatus: ma.lunch_status || 'pending',
+          dinnerStatus: ma.dinner_status || 'pending',
           
           // Breakfast details
           breakfastCarb: ma.breakfast_carb || null,
@@ -250,44 +247,121 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  async function fetchAllMealAssignments() {
+    try {
+      const response = await api.get(`/meal-assignments?date=all`);
+      allMealAssignments.value = response.data.map(ma => {
+        const b = [ma.breakfast_carb, ma.breakfast_protein, ma.breakfast_side].filter(Boolean).join(', ');
+        const l = [ma.lunch_carb, ma.lunch_protein, ma.lunch_side].filter(Boolean).join(', ');
+        const d = [ma.dinner_carb, ma.dinner_protein, ma.dinner_side].filter(Boolean).join(', ');
+
+        return {
+          id: ma.id,
+          patientId: ma.patient_id,
+          patientName: ma.patient ? `${ma.patient.first_name} ${ma.patient.last_name}` : 'Unknown',
+          date: ma.schedule_date,
+          
+          breakfast: b || '',
+          breakfastCost: parseFloat(ma.breakfast_cost || 0),
+          breakfastStatus: ma.breakfast_status,
+          
+          lunch: l || '',
+          lunchCost: parseFloat(ma.lunch_cost || 0),
+          lunchStatus: ma.lunch_status,
+          
+          dinner: d || '',
+          dinnerCost: parseFloat(ma.dinner_cost || 0),
+          dinnerStatus: ma.dinner_status,
+          
+          totalCost: parseFloat(ma.total_cost || 0),
+          assignedBy: 'Dietitian (System)'
+        };
+      });
+    } catch (e) {
+      console.error('Error fetching all meal assignments:', e);
+    }
+  }
+
+  async function fetchPatientMealHistory(patientId) {
+    try {
+      const response = await api.get(`/meal-assignments?patient_id=${patientId}&date=all`);
+      return response.data.map(ma => {
+        const b = [ma.breakfast_carb, ma.breakfast_protein, ma.breakfast_side].filter(Boolean).join(', ');
+        const l = [ma.lunch_carb, ma.lunch_protein, ma.lunch_side].filter(Boolean).join(', ');
+        const d = [ma.dinner_carb, ma.dinner_protein, ma.dinner_side].filter(Boolean).join(', ');
+
+        return {
+          id: ma.id,
+          patientId: ma.patient_id,
+          patientName: ma.patient ? `${ma.patient.first_name} ${ma.patient.last_name}` : 'Unknown',
+          date: ma.schedule_date ? ma.schedule_date.split('T')[0] : null,
+          status: ma.status,
+          breakfastStatus: ma.breakfast_status || 'pending',
+          lunchStatus: ma.lunch_status || 'pending',
+          dinnerStatus: ma.dinner_status || 'pending',
+          
+          breakfast: b || 'None Assigned',
+          lunch: l || 'None Assigned',
+          dinner: d || 'None Assigned',
+          
+          totalCost: parseFloat(ma.total_cost || 0.0),
+          feedingInstructions: ma.feeding_instructions || '',
+          assignedBy: ma.assigned_by || 'Dietitian',
+          assignedAt: ma.created_at
+        };
+      });
+    } catch (e) {
+      console.error('Error fetching patient meal history:', e);
+      return [];
+    }
+  }
+
   async function fetchPurchaseHistory() {
     try {
       const response = await api.get('/purchases/history');
       const backendHistory = response.data.data || [];
       
-      purchaseOrders.value = backendHistory.map(ph => ({
-        id: `PO-${ph.id}`,
-        purchasedAt: ph.purchased_at,
-        notes: ph.notes,
-        purchasingOfficer: ph.purchasing_officer?.name || 'Officer',
-        items: (ph.items || []).map(item => ({
+      purchaseOrders.value = backendHistory.map(ph => {
+        const mappedItems = (ph.items || []).map(item => ({
           name: item.ingredient?.name || 'Ingredient',
           qty: parseFloat(item.quantity_purchased),
           unit: item.ingredient?.unit_of_measurement || 'kg',
           cost: parseFloat(item.quantity_purchased) * parseFloat(item.unit_price)
-        }))
-      }));
-
-      // Flatten items into logs
-      const logs = [];
-      backendHistory.forEach(ph => {
-        (ph.items || []).forEach(item => {
-          logs.push({
-            id: `SML-${item.id}`,
-            timestamp: item.created_at,
-            itemName: item.ingredient?.name || 'Ingredient',
-            action: 'Stock In',
-            quantity: parseFloat(item.quantity_purchased),
-            unitPrice: parseFloat(item.unit_price),
-            totalCost: parseFloat(item.quantity_purchased) * parseFloat(item.unit_price),
-            reference: `PO-${ph.id}`,
-            performedBy: ph.purchasing_officer?.name || 'Purchasing Officer'
-          });
-        });
+        }));
+        
+        return {
+          id: `PO-${ph.id}`,
+          date: ph.purchased_at,
+          marketLocation: 'Manticao',
+          notes: ph.notes,
+          purchasingOfficer: ph.purchasing_officer?.name || 'Officer',
+          items: mappedItems,
+          totalCost: mappedItems.reduce((sum, item) => sum + item.cost, 0)
+        };
       });
-      stockMovementLogs.value = logs;
     } catch (e) {
       console.error('Error fetching purchase history:', e);
+    }
+  }
+
+  async function fetchStockMovementLogs() {
+    try {
+      const response = await api.get('/stock-movements');
+      const backendLogs = response.data.data || [];
+      
+      stockMovementLogs.value = backendLogs.map(log => ({
+        id: `SML-${log.id}`,
+        timestamp: log.created_at,
+        itemName: log.ingredient?.name || 'Ingredient',
+        action: log.action,
+        quantity: parseFloat(log.quantity),
+        unitPrice: 0,
+        totalCost: 0,
+        reference: log.notes || 'System',
+        performedBy: log.action === 'Stock In' ? 'Purchasing Officer' : 'System (Auto)'
+      }));
+    } catch (e) {
+      console.error('Error fetching stock movements:', e);
     }
   }
 
@@ -473,10 +547,11 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
-  async function updateMealAssignmentStatus(id, newStatus) {
+  async function updateMealAssignmentStatus(id, newStatus, mealTime = 'all') {
     try {
       await api.patch(`/meal-assignments/${id}/status`, {
-        status: newStatus
+        status: newStatus,
+        meal_type: mealTime
       });
       await fetchMealAssignments();
       await fetchIngredients(); // Stock might have been backflushed
@@ -485,12 +560,13 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
-  async function bulkUpdateWardStatus(ward, date, status) {
+  async function bulkUpdateWardStatus(ward, date, status, mealTime = 'all') {
     try {
       await api.patch('/meal-assignments/ward-status', {
         ward,
         schedule_date: date,
-        status
+        status,
+        meal_type: mealTime
       });
       await fetchMealAssignments(date);
       await fetchIngredients();
@@ -542,9 +618,46 @@ export const useDataStore = defineStore('data', () => {
       });
 
       await fetchPurchaseHistory();
+      await fetchStockMovementLogs();
       await fetchIngredients();
     } catch (e) {
       console.error('Error logging purchase order:', e);
+    }
+  }
+
+  async function addBackflushHistory(history) {
+    try {
+      const response = await api.post('/backflush-history', {
+        mealName: history.mealName,
+        completedAt: history.completedAt,
+        ingredients: history.ingredients
+      });
+      backflushHistory.value.unshift(response.data);
+    } catch (e) {
+      console.error('Error adding backflush history:', e);
+    }
+  }
+
+  async function fetchBackflushHistory() {
+    try {
+      const response = await api.get('/backflush-history');
+      backflushHistory.value = response.data;
+    } catch (e) {
+      console.error('Error fetching backflush history:', e);
+    }
+  }
+
+  async function voidPurchaseOrder(poId) {
+    try {
+      // Extract the numeric ID from "PO-XX"
+      const numericId = poId.replace('PO-', '');
+      await api.delete(`/purchases/${numericId}`);
+      await fetchPurchaseHistory();
+      await fetchStockMovementLogs();
+      await fetchIngredients();
+    } catch (e) {
+      console.error('Error voiding purchase order:', e);
+      throw e;
     }
   }
 
@@ -724,13 +837,18 @@ export const useDataStore = defineStore('data', () => {
     stockMovementLogs,
     purchaseOrders,
     settings,
+    allMealAssignments,
 
     // Methods
     fetchPatients,
     fetchDishes,
     fetchIngredients,
     fetchMealAssignments,
+    fetchAllMealAssignments,
+    fetchPatientMealHistory,
     fetchPurchaseHistory,
+    fetchStockMovementLogs,
+    fetchBackflushHistory,
     fetchUsers,
     addPatient,
     updatePatient,
@@ -742,6 +860,8 @@ export const useDataStore = defineStore('data', () => {
     addMealAssignmentsBulk,
     updateMealAssignmentStatus,
     addPurchaseOrder,
+    addBackflushHistory,
+    voidPurchaseOrder,
     addUser,
     updateUser,
     deleteUser,

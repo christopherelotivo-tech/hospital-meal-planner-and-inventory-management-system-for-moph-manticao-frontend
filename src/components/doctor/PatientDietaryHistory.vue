@@ -225,9 +225,46 @@ const filteredPatients = computed(() => {
 
 
 
-function openHistoryModal(patient) {
+const patientHistory = ref([]);
+const isHistoryLoading = ref(false);
+
+async function openHistoryModal(patient) {
   selectedPatient.value = patient;
   isModalOpen.value = true;
+  isHistoryLoading.value = true;
+  
+  try {
+    const history = [];
+
+    // Add prescriptions
+    const prescriptions = dataStore.prescriptions.filter((p) => p.patientId === patient.id);
+    prescriptions.forEach((prescription) => {
+      history.push({
+        type: 'Prescription',
+        title: `Diet Prescription: ${prescription.dietType}`,
+        timestamp: prescription.createdAt,
+        data: prescription
+      });
+    });
+
+    // Add meal assignments from backend
+    const meals = await dataStore.fetchPatientMealHistory(patient.id);
+    meals.forEach((meal) => {
+      history.push({
+        type: 'Meal Assignment',
+        title: 'Meal Plan Assigned',
+        timestamp: meal.assignedAt || meal.date,
+        data: meal
+      });
+    });
+
+    history.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    patientHistory.value = history;
+  } catch (e) {
+    console.error(e);
+  } finally {
+    isHistoryLoading.value = false;
+  }
 }
 
 function closeModal() {
@@ -236,38 +273,6 @@ function closeModal() {
     selectedPatient.value = null;
   }, 200);
 }
-
-// Timeline Logic
-const patientHistory = computed(() => {
-  if (!selectedPatient.value) return [];
-
-  const history = [];
-
-  // Add prescriptions
-  const prescriptions = dataStore.prescriptions.filter((p) => p.patientId === selectedPatient.value?.id);
-  prescriptions.forEach((prescription) => {
-    history.push({
-      type: 'Prescription',
-      title: `Diet Prescription: ${prescription.dietType}`,
-      timestamp: prescription.createdAt,
-      data: prescription
-    });
-  });
-
-  // Add meal assignments
-  const meals = dataStore.mealAssignments.filter((m) => m.patientId === selectedPatient.value?.id);
-  meals.forEach((meal) => {
-    history.push({
-      type: 'Meal Assignment',
-      title: 'Meal Plan Assigned',
-      timestamp: meal.assignedAt,
-      data: meal
-    });
-  });
-
-  // Sort by timestamp descending
-  return history.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-});
 
 function getTimelineDotClass(type) {
   const classes = {

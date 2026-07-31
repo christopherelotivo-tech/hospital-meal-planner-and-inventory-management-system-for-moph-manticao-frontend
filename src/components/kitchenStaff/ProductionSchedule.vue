@@ -76,6 +76,14 @@
 
     <!-- Zone 4: Primary Content Grid Workspace -->
     <div class="flex flex-col gap-6 mt-6">
+      <!-- Purchasing Dependency Banner -->
+      <div v-if="!purchasingComplete && (breakfastCount > 0 || lunchCount > 0 || dinnerCount > 0)" class="bg-amber-50 border border-amber-200 p-4 rounded-xl mb-6 flex items-start space-x-3">
+        <AlertTriangle class="text-amber-500 mt-0.5 shrink-0" :size="20" />
+        <div>
+          <h4 class="font-bold text-amber-800">Waiting for Ingredients</h4>
+          <p class="text-sm text-amber-700 mt-1">The Purchasing Officer has not logged any purchases for today's menu. Production cannot start until ingredients arrive.</p>
+        </div>
+      </div>
       
       <!-- Breakfast Orders -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
@@ -122,13 +130,14 @@
             </div>
           </div>
 
-          <div v-if="!breakfastCompleted" class="mt-4 flex justify-end">
-            <button @click="markBreakfastComplete" class="bg-orange-600 text-white px-5 py-2 rounded-lg font-medium shadow-sm hover:bg-orange-700 transition-colors flex items-center space-x-2">
-              <CheckCircle :size="18" />
-              <span>Complete Breakfast Production</span>
-            </button>
-          </div>
-          <div v-else class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
+            <div v-if="breakfastCount > 0 && !breakfastCompleted && purchasingComplete" class="mt-4 flex justify-end">
+              <button @click="markBreakfastComplete" :disabled="isProcessing" class="bg-orange-600 text-white px-5 py-2 rounded-lg font-medium shadow-sm hover:bg-orange-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <CheckCircle v-if="!isProcessing" :size="18" />
+                <span v-else class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                <span>{{ isProcessing ? 'Processing...' : 'Complete Breakfast Production' }}</span>
+              </button>
+            </div>
+            <div v-else-if="breakfastCount > 0 && breakfastCompleted" class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
             <CheckCircle :size="18" />
             <span>Breakfast production completed! Raw ingredients (Eggs, Butter, Milk) have been automatically deducted.</span>
           </div>
@@ -180,13 +189,14 @@
             </div>
           </div>
 
-          <div v-if="!lunchCompleted" class="mt-4 flex justify-end">
-            <button @click="markLunchComplete" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-700 transition-colors flex items-center space-x-2">
-              <CheckCircle :size="18" />
-              <span>Complete Lunch Production</span>
-            </button>
-          </div>
-          <div v-else class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
+            <div v-if="lunchCount > 0 && !lunchCompleted && purchasingComplete" class="mt-4 flex justify-end">
+              <button @click="markLunchComplete" :disabled="isProcessing" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <CheckCircle v-if="!isProcessing" :size="18" />
+                <span v-else class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                <span>{{ isProcessing ? 'Processing...' : 'Complete Lunch Production' }}</span>
+              </button>
+            </div>
+            <div v-else-if="lunchCount > 0 && lunchCompleted" class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
             <CheckCircle :size="18" />
             <span>Lunch production completed! Raw ingredients (Vegetables, Cooking Oil, Potatoes) have been automatically deducted.</span>
           </div>
@@ -238,13 +248,14 @@
             </div>
           </div>
 
-          <div v-if="!dinnerCompleted" class="mt-4 flex justify-end">
-            <button @click="markDinnerComplete" class="bg-red-600 text-white px-5 py-2 rounded-lg font-medium shadow-sm hover:bg-red-700 transition-colors flex items-center space-x-2">
-              <CheckCircle :size="18" />
-              <span>Complete Dinner Production</span>
-            </button>
-          </div>
-          <div v-else class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
+            <div v-if="dinnerCount > 0 && !dinnerCompleted && purchasingComplete" class="mt-4 flex justify-end">
+              <button @click="markDinnerComplete" :disabled="isProcessing" class="bg-indigo-600 text-white px-5 py-2 rounded-lg font-medium shadow-sm hover:bg-indigo-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <CheckCircle v-if="!isProcessing" :size="18" />
+                <span v-else class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                <span>{{ isProcessing ? 'Processing...' : 'Complete Dinner Production' }}</span>
+              </button>
+            </div>
+            <div v-else-if="dinnerCount > 0 && dinnerCompleted" class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
             <CheckCircle :size="18" />
             <span>Dinner production completed! Raw ingredients (Chicken, Rice, Onions) have been automatically deducted.</span>
           </div>
@@ -339,7 +350,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
-import { Utensils, Clock, CheckCircle, Zap, Printer, ChefHat, X, AlertTriangle } from 'lucide-vue-next';
+import { CalendarClock, ChefHat, CheckCircle, Printer, X, AlertTriangle, Clock } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
@@ -349,6 +360,7 @@ onMounted(async () => {
   await dataStore.fetchMealAssignments();
   await dataStore.fetchIngredients();
   await dataStore.fetchDishes();
+  await dataStore.fetchStockMovementLogs();
 });
 
 // Active patients and assignments
@@ -356,33 +368,51 @@ const activePatients = computed(() => dataStore.patients.filter(p => p.status ==
 const todayStr = new Date().toISOString().split('T')[0];
 
 const breakfastCount = computed(() => {
-  const count = dataStore.mealAssignments.filter(m => m.date === todayStr && m.breakfast).length;
-  return count > 0 ? count : activePatients.value.length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.breakfast).length;
 });
 
 const lunchCount = computed(() => {
-  const count = dataStore.mealAssignments.filter(m => m.date === todayStr && m.lunch).length;
-  return count > 0 ? count : activePatients.value.length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.lunch).length;
 });
 
 const dinnerCount = computed(() => {
-  const count = dataStore.mealAssignments.filter(m => m.date === todayStr && m.dinner).length;
-  return count > 0 ? count : activePatients.value.length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.dinner).length;
+});
+
+// Dependency state
+const purchasingComplete = computed(() => {
+  if (!dataStore.stockMovementLogs) return false;
+  return dataStore.stockMovementLogs.some(log => {
+    const logDate = new Date(log.timestamp).toISOString().split('T')[0];
+    return logDate === todayStr && log.action === 'Stock In';
+  });
 });
 
 // Production states
-const breakfastCompleted = ref(false);
+const breakfastCompleted = computed(() => {
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.breakfast && m.breakfast !== 'None Assigned');
+  return assignments.length > 0 && assignments.every(m => m.breakfastStatus === 'ready' || m.breakfastStatus === 'served');
+});
 const breakfastTime = ref('');
-const lunchCompleted = ref(false);
+
+const lunchCompleted = computed(() => {
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.lunch && m.lunch !== 'None Assigned');
+  return assignments.length > 0 && assignments.every(m => m.lunchStatus === 'ready' || m.lunchStatus === 'served');
+});
 const lunchTime = ref('');
-const dinnerCompleted = ref(false);
+
+const dinnerCompleted = computed(() => {
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.dinner && m.dinner !== 'None Assigned');
+  return assignments.length > 0 && assignments.every(m => m.dinnerStatus === 'ready' || m.dinnerStatus === 'served');
+});
 const dinnerTime = ref('');
 
 const inProgressCount = computed(() => {
+  if (!purchasingComplete.value) return 0;
   let count = 0;
-  if (!breakfastCompleted.value) count++;
-  if (!lunchCompleted.value) count++;
-  if (!dinnerCompleted.value) count++;
+  if (!breakfastCompleted.value && breakfastCount.value > 0) count++;
+  if (!lunchCompleted.value && lunchCount.value > 0) count++;
+  if (!dinnerCompleted.value && dinnerCount.value > 0) count++;
   return count;
 });
 
@@ -434,56 +464,131 @@ function getAggregatedIngredientsForMeal(mealSlotKey) {
 
 // Complete Breakfast — triggers real JIT backflush via backend
 async function markBreakfastComplete() {
-  if (breakfastCompleted.value || isProcessing.value) return;
-  isProcessing.value = true;
-
-  const breakfastAssignments = dataStore.mealAssignments.filter(
-    m => m.date === todayStr && m.breakfast && m.breakfast !== 'None Assigned' && m.status !== 'ready' && m.status !== 'served'
-  );
-
-  for (const assignment of breakfastAssignments) {
-    await dataStore.updateMealAssignmentStatus(assignment.id, 'ready');
+    if (breakfastCompleted.value || isProcessing.value) return;
+    isProcessing.value = true;
+    
+    try {
+      const breakfastAssignments = dataStore.mealAssignments.filter(
+        m => m.date === todayStr && m.breakfast && m.breakfast !== 'None Assigned' && m.breakfastStatus !== 'ready' && m.breakfastStatus !== 'served'
+      );
+    
+      for (const assignment of breakfastAssignments) {
+        await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'breakfast');
+      }
+    
+      // Log to Production History
+      const dishNames = new Set();
+      breakfastAssignments.forEach(a => {
+        if (a.breakfastCarb) dishNames.add(a.breakfastCarb);
+        if (a.breakfastProtein) dishNames.add(a.breakfastProtein);
+        if (a.breakfastSide) dishNames.add(a.breakfastSide);
+      });
+      
+      if (dishNames.size > 0) {
+        dataStore.addBackflushHistory({
+          id: Date.now(),
+          mealName: 'Breakfast Production',
+          completedAt: new Date().toISOString(),
+          ingredients: Array.from(dishNames).map((name, i) => ({
+            id: i,
+            name: name,
+            quantity: breakfastAssignments.length,
+            unit: 'servings',
+            deductedBy: 'System (Auto)'
+          }))
+        });
+      }
+    
+      breakfastTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    } finally {
+      isProcessing.value = false;
+    }
   }
-
-  breakfastCompleted.value = true;
-  breakfastTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-  isProcessing.value = false;
-}
 
 // Complete Lunch — triggers real JIT backflush via backend
 async function markLunchComplete() {
-  if (lunchCompleted.value || isProcessing.value) return;
-  isProcessing.value = true;
-
-  const lunchAssignments = dataStore.mealAssignments.filter(
-    m => m.date === todayStr && m.lunch && m.lunch !== 'None Assigned' && m.status !== 'ready' && m.status !== 'served'
-  );
-
-  for (const assignment of lunchAssignments) {
-    await dataStore.updateMealAssignmentStatus(assignment.id, 'ready');
+    if (lunchCompleted.value || isProcessing.value) return;
+    isProcessing.value = true;
+    
+    try {
+      const lunchAssignments = dataStore.mealAssignments.filter(
+        m => m.date === todayStr && m.lunch && m.lunch !== 'None Assigned' && m.lunchStatus !== 'ready' && m.lunchStatus !== 'served'
+      );
+    
+      for (const assignment of lunchAssignments) {
+        await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'lunch');
+      }
+    
+      // Log to Production History
+      const dishNames = new Set();
+      lunchAssignments.forEach(a => {
+        if (a.lunchCarb) dishNames.add(a.lunchCarb);
+        if (a.lunchProtein) dishNames.add(a.lunchProtein);
+        if (a.lunchSide) dishNames.add(a.lunchSide);
+      });
+      
+      if (dishNames.size > 0) {
+        dataStore.addBackflushHistory({
+          id: Date.now(),
+          mealName: 'Lunch Production',
+          completedAt: new Date().toISOString(),
+          ingredients: Array.from(dishNames).map((name, i) => ({
+            id: i,
+            name: name,
+            quantity: lunchAssignments.length,
+            unit: 'servings',
+            deductedBy: 'System (Auto)'
+          }))
+        });
+      }
+    
+      lunchTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    } finally {
+      isProcessing.value = false;
+    }
   }
-
-  lunchCompleted.value = true;
-  lunchTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-  isProcessing.value = false;
-}
 
 // Complete Dinner — triggers real JIT backflush via backend
 async function markDinnerComplete() {
   if (dinnerCompleted.value || isProcessing.value) return;
   isProcessing.value = true;
-
-  const dinnerAssignments = dataStore.mealAssignments.filter(
-    m => m.date === todayStr && m.dinner && m.dinner !== 'None Assigned' && m.status !== 'ready' && m.status !== 'served'
-  );
-
-  for (const assignment of dinnerAssignments) {
-    await dataStore.updateMealAssignmentStatus(assignment.id, 'ready');
+  
+  try {
+    const dinnerAssignments = dataStore.mealAssignments.filter(
+      m => m.date === todayStr && m.dinner && m.dinner !== 'None Assigned' && m.dinnerStatus !== 'ready' && m.dinnerStatus !== 'served'
+    );
+  
+    for (const assignment of dinnerAssignments) {
+      await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'dinner');
+    }
+  
+    // Log to Production History
+    const dishNames = new Set();
+    dinnerAssignments.forEach(a => {
+      if (a.dinnerCarb) dishNames.add(a.dinnerCarb);
+      if (a.dinnerProtein) dishNames.add(a.dinnerProtein);
+      if (a.dinnerSide) dishNames.add(a.dinnerSide);
+    });
+    
+    if (dishNames.size > 0) {
+      dataStore.addBackflushHistory({
+        id: Date.now(),
+        mealName: 'Dinner Production',
+        completedAt: new Date().toISOString(),
+        ingredients: Array.from(dishNames).map((name, i) => ({
+          id: i,
+          name: name,
+          quantity: dinnerAssignments.length,
+          unit: 'servings',
+          deductedBy: 'System (Auto)'
+        }))
+      });
+    }
+  
+    dinnerTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  } finally {
+    isProcessing.value = false;
   }
-
-  dinnerCompleted.value = true;
-  dinnerTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-  isProcessing.value = false;
 }
 
 // ── Kitchen Prep Sheet Logic ──────────────────────────────────────────────

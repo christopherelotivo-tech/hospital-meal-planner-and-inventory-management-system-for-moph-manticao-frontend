@@ -39,10 +39,10 @@
             <div class="text-sm text-gray-600 truncate max-w-[200px]">{{ wardData.patientName }}</div>
           </div>
           <button
-            :disabled="handheldServed.has(wardData.ward)"
+            :disabled="isWardServed(wardData.ward)"
             @click="markHandheldServed(wardData.ward)"
             class="px-4 py-2 bg-teal-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm">
-            {{ handheldServed.has(wardData.ward) ? 'Served' : 'Mark Served' }}
+            {{ isWardServed(wardData.ward) ? 'Served' : 'Mark Served' }}
           </button>
         </div>
       </div>
@@ -58,27 +58,24 @@
         </button>
         <h2 class="text-3xl font-bold">{{ scannedWard.ward }}</h2>
         <div class="mt-2 text-teal-100 font-medium text-sm flex items-center justify-center gap-2">
-          <span>Patient {{ currentPatientIndex + 1 }} of {{ scannedWard.patients.length }}</span>
-          <div class="flex gap-1">
-            <div v-for="(_, i) in scannedWard.patients" :key="i" class="w-2 h-2 rounded-full" :class="i === currentPatientIndex ? 'bg-white' : 'bg-teal-800'"></div>
-          </div>
+          <span>{{ scannedWard.patients.length }} Patients for {{ currentShift.charAt(0).toUpperCase() + currentShift.slice(1) }}</span>
         </div>
       </div>
 
-      <!-- Content Carousel -->
+      <!-- Content List -->
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
         <!-- Info Box -->
         <div class="bg-cyan-50 border-2 border-cyan-400 rounded-lg p-3 flex gap-3 text-cyan-800">
           <Info class="flex-shrink-0 mt-0.5" :size="20" />
-          <p class="text-xs font-medium leading-relaxed">Verify diet type and allergies before handing over the tray. Use the Next button to view the next patient.</p>
+          <p class="text-xs font-medium leading-relaxed">Verify diet type and allergies for all patients before marking the ward as served.</p>
         </div>
 
-        <!-- Patient Card -->
-        <div v-if="currentPatient" class="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden relative">
+        <!-- Patients List -->
+        <div v-for="patient in scannedWard.patients" :key="patient.id" class="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden relative">
           <!-- Patient Header -->
           <div class="bg-teal-600 text-white p-4">
-            <h3 class="text-xl font-bold">{{ currentPatient.patientName }}</h3>
-            <p class="text-teal-100 text-sm mt-1 font-semibold">🛏️ {{ currentPatient.diagnosis }}</p>
+            <h3 class="text-xl font-bold">{{ patient.patientName }}</h3>
+            <p class="text-teal-100 text-sm mt-1 font-semibold">🛏️ {{ patient.diagnosis }}</p>
           </div>
 
           <!-- Patient Details -->
@@ -86,34 +83,34 @@
             <div class="flex gap-4">
               <div class="flex-1">
                 <label class="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">Diet Prescription</label>
-                <span class="inline-block px-3 py-1.5 bg-green-100 text-green-800 rounded-lg text-sm font-bold border border-green-200 shadow-sm">{{ currentPatient.diet }}</span>
+                <span class="inline-block px-3 py-1.5 bg-green-100 text-green-800 rounded-lg text-sm font-bold border border-green-200 shadow-sm">{{ patient.diet }}</span>
               </div>
               <div class="flex-1">
                 <label class="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">Allergies</label>
-                <span class="inline-block px-3 py-1.5 bg-red-50 text-red-700 rounded-lg text-sm font-semibold border border-red-100">{{ currentPatient.allergies }}</span>
+                <span class="inline-block px-3 py-1.5 bg-red-50 text-red-700 rounded-lg text-sm font-semibold border border-red-100">{{ patient.allergies }}</span>
               </div>
             </div>
 
             <!-- Assigned Meal Components -->
-            <div v-if="scannedMeal" class="mt-2 pt-4 border-t border-gray-100">
-              <label class="text-xs text-teal-700 font-bold uppercase tracking-wider mb-3 block">Assigned Tray Components</label>
+            <div v-if="getPatientMeal(patient.id)" class="mt-2 pt-4 border-t border-gray-100">
+              <label class="text-xs text-teal-700 font-bold uppercase tracking-wider mb-3 block">Assigned Tray Components ({{ currentShift }})</label>
               <div class="grid gap-2">
                 <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 flex justify-between items-center shadow-sm">
                   <span class="text-[11px] font-bold text-gray-500 uppercase tracking-widest">🌾 Carb</span>
-                  <span class="font-bold text-gray-800 text-sm">{{ scannedMeal.lunchCarb || scannedMeal.breakfastCarb || scannedMeal.dinnerCarb || 'None' }}</span>
+                  <span class="font-bold text-gray-800 text-sm">{{ getPatientShiftMealItem(patient.id, 'Carb') }}</span>
                 </div>
                 <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 flex justify-between items-center shadow-sm">
                   <span class="text-[11px] font-bold text-gray-500 uppercase tracking-widest">🍗 Viand</span>
-                  <span class="font-bold text-gray-800 text-sm">{{ scannedMeal.lunchProtein || scannedMeal.breakfastProtein || scannedMeal.dinnerProtein || 'None' }}</span>
+                  <span class="font-bold text-gray-800 text-sm">{{ getPatientShiftMealItem(patient.id, 'Protein') }}</span>
                 </div>
                 <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 flex justify-between items-center shadow-sm">
                   <span class="text-[11px] font-bold text-gray-500 uppercase tracking-widest">🍎 Side/Fruit</span>
-                  <span class="font-bold text-gray-800 text-sm">{{ scannedMeal.lunchSide || scannedMeal.breakfastSide || scannedMeal.dinnerSide || 'None' }}</span>
+                  <span class="font-bold text-gray-800 text-sm">{{ getPatientShiftMealItem(patient.id, 'Side') }}</span>
                 </div>
               </div>
             </div>
             <div v-else class="mt-4 p-4 border border-amber-200 bg-amber-50 rounded-lg text-amber-700 font-bold text-sm text-center">
-              ⚠️ No meal assigned for today.
+              ⚠️ No {{ currentShift }} assigned for today.
             </div>
           </div>
         </div>
@@ -122,28 +119,11 @@
       <!-- Fixed Bottom Action Bar -->
       <div class="bg-white border-t border-gray-200 p-4 shrink-0 flex gap-3 pb-8">
         <button 
-          @click="prevPatient" 
-          :disabled="currentPatientIndex === 0"
-          class="px-5 py-4 bg-gray-100 hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed text-gray-700 font-bold rounded-xl transition flex-shrink-0"
-        >
-          Prev
-        </button>
-
-        <button 
-          v-if="currentPatientIndex < (scannedWard.patients.length - 1)"
-          @click="nextPatient" 
-          class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg transition active:scale-95"
-        >
-          Next Patient
-        </button>
-
-        <button 
-          v-else
           @click="markAllServed" 
           class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg transition active:scale-95"
         >
-          <CheckCircle2 :size="20" />
-          Complete Ward
+          <CheckCircle2 :size="24" />
+          Mark Ward as Served
         </button>
       </div>
     </div>
@@ -153,6 +133,31 @@
       <div class="p-6 pb-2 text-center">
         <h2 class="text-2xl font-bold text-gray-900">Food Server App</h2>
         <p class="text-sm text-gray-500 mt-1">Ready to deliver meals.</p>
+        
+        <!-- Shift Selector -->
+        <div class="mt-4 bg-white rounded-lg p-2 border border-gray-200 shadow-sm inline-flex mx-auto">
+          <button 
+            @click="currentShift = 'breakfast'"
+            class="px-4 py-2 rounded-md text-sm font-bold transition-colors"
+            :class="currentShift === 'breakfast' ? 'bg-amber-100 text-amber-800' : 'text-gray-500 hover:bg-gray-50'"
+          >
+            Breakfast
+          </button>
+          <button 
+            @click="currentShift = 'lunch'"
+            class="px-4 py-2 rounded-md text-sm font-bold transition-colors"
+            :class="currentShift === 'lunch' ? 'bg-amber-100 text-amber-800' : 'text-gray-500 hover:bg-gray-50'"
+          >
+            Lunch
+          </button>
+          <button 
+            @click="currentShift = 'dinner'"
+            class="px-4 py-2 rounded-md text-sm font-bold transition-colors"
+            :class="currentShift === 'dinner' ? 'bg-amber-100 text-amber-800' : 'text-gray-500 hover:bg-gray-50'"
+          >
+            Dinner
+          </button>
+        </div>
       </div>
       
       <div class="flex-1 flex flex-col items-center justify-center p-6 space-y-6">
@@ -193,42 +198,64 @@ const scannedWard = ref(null);
 const currentPatientIndex = ref(0);
 const lastScannedIndex = ref(-1);
 const handheldMode = ref(false);
-const handheldServed = ref(new Set());
+  
+const currentShift = ref('breakfast'); // 'breakfast', 'lunch', 'dinner'
+
+const allAssignments = computed(() => {
+  const today = new Date().toISOString().split('T')[0];
+  return dataStore.mealAssignments.filter(m => {
+    if (m.date !== today) return false;
+    return m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
+  });
+});
 
 const sampleWards = computed(() => {
   const wards = {};
-  const today = new Date().toISOString().split('T')[0];
   
-  const todaysAssignments = dataStore.mealAssignments.filter(m => m.date === today && m.status !== 'served');
-  
-  todaysAssignments.forEach(assignment => {
+  allAssignments.value.forEach(assignment => {
     const patient = dataStore.patients.find(p => p.id === assignment.patientId);
     if (patient) {
-      const wardName = patient.ward || patient.room || 'Unassigned Ward';
+      const wardName = patient.ward || 'Unassigned Ward';
       if (!wards[wardName]) {
         wards[wardName] = {
           ward: wardName,
-          patientName: patient.name
+          patientName: patient.name,
+          patients: []
         };
-      } else {
-        wards[wardName].patientName += `, ${patient.name}`;
       }
+      wards[wardName].patients.push(patient);
     }
   });
 
   return wards;
 });
 
-const currentPatient = computed(() => {
-  if (!scannedWard.value || !scannedWard.value.patients) return null;
-  return scannedWard.value.patients[currentPatientIndex.value];
-});
+function isWardServed(wardName) {
+  if (!sampleWards.value[wardName]) return false;
+  
+  const wardPatients = sampleWards.value[wardName].patients;
+  const statusField = currentShift.value + 'Status';
+  
+  for (const p of wardPatients) {
+    const m = allAssignments.value.find(ma => ma.patientId === p.id);
+    if (m && m[statusField] !== 'served') {
+      return false; // Found an unserved meal
+    }
+  }
+  return true;
+}
 
-const scannedMeal = computed(() => {
-  if (!currentPatient.value) return null;
+function getPatientMeal(patientId) {
   const today = new Date().toISOString().split('T')[0];
-  return dataStore.mealAssignments.find(m => m.patientId === currentPatient.value.id && m.date === today);
-});
+  return dataStore.mealAssignments.find(m => m.patientId === patientId && m.date === today);
+}
+
+function getPatientShiftMealItem(patientId, type) {
+  const meal = getPatientMeal(patientId);
+  if (!meal) return 'None';
+  const fieldName = currentShift.value + type; // e.g. 'breakfastCarb'
+  return meal[fieldName] || 'None';
+}
 
 async function openCamera() {
   cameraOpen.value = true;
@@ -253,65 +280,65 @@ async function openCamera() {
 }
 
 function simulateScan() {
-  const today = new Date().toISOString().split('T')[0];
-  // Find patients that have meal assignments today
-  let patientsWithMeals = dataStore.patients.filter(p => 
-    dataStore.mealAssignments.some(m => m.patientId === p.id && m.date === today)
-  );
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Find unserved wards
+    const pendingWards = new Set();
+    allAssignments.value.forEach(m => {
+      const statusField = currentShift.value + 'Status';
+      if (m[statusField] !== 'served') {
+        const p = dataStore.patients.find(pat => pat.id === m.patientId);
+        if (p) {
+          pendingWards.add(p.ward || 'Unassigned Ward');
+        }
+      }
+    });
 
-  // Fallback for prototype: if no meals today, just use any patient with a meal assignment
-  if (patientsWithMeals.length === 0) {
-    patientsWithMeals = dataStore.patients.filter(p => 
-      dataStore.mealAssignments.some(m => m.patientId === p.id)
+    const wards = Array.from(pendingWards);
+    
+    if (wards.length === 0) {
+      alert("No pending meals to scan for this shift.");
+      closeCamera();
+      return;
+    }
+    
+    lastScannedIndex.value = (lastScannedIndex.value + 1) % wards.length;
+    const selectedWard = wards[lastScannedIndex.value];
+    
+    // Get patients for this selected ward who have pending meals
+    let wardPatients = dataStore.patients.filter(p => 
+      (p.ward === selectedWard || (!p.ward && selectedWard === 'Unassigned Ward')) &&
+      dataStore.mealAssignments.some(m => {
+        const statusField = currentShift.value + 'Status';
+        return m.patientId === p.id && m.date === today && m[statusField] !== 'served' && m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
+      })
     );
-  }
-  
-  if (patientsWithMeals.length === 0) {
-    alert("No patients have meal assignments for today. Please assign meals in the Dietitian portal first.");
-    closeCamera();
-    return;
-  }
 
-  // Cycle through the wards instead of individual patients
-  const wards = Array.from(new Set(patientsWithMeals.map(p => p.ward || p.room || 'Unassigned Ward')));
-  lastScannedIndex.value = (lastScannedIndex.value + 1) % wards.length;
-  const selectedWard = wards[lastScannedIndex.value];
+    if (wardPatients.length === 0) {
+      alert("No patients have meal assignments for today. Please assign meals in the Dietitian portal first.");
+      closeCamera();
+      return;
+    }
 
-  // Get all patients in that ward
-  const patientsInWard = patientsWithMeals.filter(p => (p.ward || p.room || 'Unassigned Ward') === selectedWard).map(patient => {
-    // Find their prescription to get diet and allergies
-    const rx = dataStore.prescriptions
-      .filter(p => p.patientId === patient.id)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+    const patientsWithDetails = wardPatients.map(patient => {
+      const rx = dataStore.prescriptions
+        .filter(p => p.patientId === patient.id)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
 
-    return {
-      id: patient.id,
-      patientName: patient.name,
-      diagnosis: patient.condition || 'Not specified',
-      diet: rx ? rx.dietType : 'Normal Diet (Regular Diet)',
-      allergies: patient.allergies ? patient.allergies : (rx && rx.allergies.length > 0 ? rx.allergies.join(', ') : 'No known allergies')
+      return {
+        id: patient.id,
+        patientName: patient.name,
+        diagnosis: patient.condition || 'Not specified',
+        diet: rx ? rx.dietType : 'Normal Diet (Regular Diet)',
+        allergies: patient.allergies ? patient.allergies : (rx && rx.allergies.length > 0 ? rx.allergies.join(', ') : 'No known allergies')
+      };
+    });
+
+    scannedWard.value = {
+      ward: selectedWard,
+      patients: patientsWithDetails
     };
-  });
-
-  scannedWard.value = {
-    ward: selectedWard,
-    patients: patientsInWard
-  };
-  currentPatientIndex.value = 0;
-  
-  closeCamera();
-}
-
-function nextPatient() {
-  if (currentPatientIndex.value < scannedWard.value.patients.length - 1) {
-    currentPatientIndex.value++;
-  }
-}
-
-function prevPatient() {
-  if (currentPatientIndex.value > 0) {
-    currentPatientIndex.value--;
-  }
+    closeCamera();
 }
 
 function closeCamera() {
@@ -337,21 +364,28 @@ function openHandheld() {
 
 function closeHandheld() {
   handheldMode.value = false;
-  handheldServed.value.clear();
 }
 
 async function markHandheldServed(ward) {
-  handheldServed.value.add(ward);
   const today = new Date().toISOString().split('T')[0];
   
   // Call the bulk update endpoint instead of looping
   try {
-    await dataStore.bulkUpdateWardStatus(ward, today, 'served');
+    await dataStore.bulkUpdateWardStatus(ward, today, 'served', currentShift.value);
   } catch (e) {
     console.error(e);
   }
 
-  if (handheldServed.value.size === Object.keys(sampleWards.value).length) {
+  // Check if ALL wards are now served
+  let allServed = true;
+  for (const w of Object.keys(sampleWards.value)) {
+    if (!isWardServed(w)) {
+      allServed = false;
+      break;
+    }
+  }
+
+  if (allServed) {
     alert('All meals recorded. Returning to menu.');
     closeHandheld();
   }
@@ -361,7 +395,7 @@ async function markAllServed() {
   if (scannedWard.value) {
     const today = new Date().toISOString().split('T')[0];
     try {
-      await dataStore.bulkUpdateWardStatus(scannedWard.value.ward, today, 'served');
+      await dataStore.bulkUpdateWardStatus(scannedWard.value.ward, today, 'served', currentShift.value);
     } catch (e) {
       console.error(e);
     }
@@ -370,10 +404,29 @@ async function markAllServed() {
   scannedWard.value = null;
   cameraOpen.value = true;
 
-  const wardsKeys = Object.keys(sampleWards.value);
-  if (wardsKeys.length > 0) {
-    lastScannedIndex.value = (lastScannedIndex.value + 1) % wardsKeys.length;
-  }
+    // Find wards that still have pending meals
+    const today = new Date().toISOString().split('T')[0];
+    const pendingWards = new Set();
+    
+    allAssignments.value.forEach(m => {
+      const statusField = currentShift.value + 'Status';
+      if (m[statusField] !== 'served') {
+        const p = dataStore.patients.find(pat => pat.id === m.patientId);
+        if (p) {
+          pendingWards.add(p.ward || 'Unassigned Ward');
+        }
+      }
+    });
+
+    const wards = Array.from(pendingWards);
+    
+    if (wards.length > 0) {
+      lastScannedIndex.value = (lastScannedIndex.value + 1) % wards.length;
+      simulateScan();
+    } else {
+      alert("All wards have been served for this meal shift.");
+      closeCamera();
+    }
 
   // reopen camera feed
   setTimeout(() => {

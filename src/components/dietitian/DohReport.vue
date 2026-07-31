@@ -84,10 +84,10 @@
               <p class="text-xs text-emerald-600 font-semibold mt-1">0 Incidents Reported</p>
             </div>
             <div class="text-center">
-              <p class="text-[10px] uppercase font-bold text-gray-500 tracking-wider mb-1">Avg Cost per Patient (vs ₱150 Cap)</p>
+              <p class="text-[10px] uppercase font-bold text-gray-500 tracking-wider mb-1">Avg Cost per Patient (vs ₱{{ budgetLimit }} Cap)</p>
               <p class="text-3xl font-black text-indigo-700">₱{{ averageCost.toFixed(2) }}</p>
-              <p class="text-xs font-semibold mt-1" :class="averageCost <= 150 ? 'text-emerald-600' : 'text-red-600'">
-                {{ averageCost <= 150 ? 'Within Budget Cap' : 'Exceeds Budget Cap' }}
+              <p class="text-xs font-semibold mt-1" :class="averageCost <= budgetLimit ? 'text-emerald-600' : 'text-red-600'">
+                {{ averageCost <= budgetLimit ? 'Within Budget Cap' : 'Exceeds Budget Cap' }}
               </p>
             </div>
           </div>
@@ -168,6 +168,7 @@ import { FileSignature, Printer, FileDown, Table } from 'lucide-vue-next';
 const dataStore = useDataStore();
 const today = new Date().toISOString().split('T')[0];
 const reportPeriod = ref('today');
+const budgetLimit = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150);
 
 function generateRefCode() {
   return `DOH-MOPH-${Date.now().toString().slice(-6)}-${reportPeriod.value.toUpperCase()}`;
