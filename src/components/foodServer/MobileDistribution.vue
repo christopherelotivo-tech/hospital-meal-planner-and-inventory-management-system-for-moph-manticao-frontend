@@ -10,14 +10,14 @@
           </button>
         </div>
         <div class="p-6 space-y-4">
-          <video ref="videoElement" class="w-full rounded-lg bg-black" playsinline></video>
-          <p class="text-sm text-gray-600 text-center">Point your camera at the QR code to scan</p>
+          <div id="qr-reader" class="w-full rounded-lg bg-black overflow-hidden relative"></div>
+          <p class="text-sm text-gray-600 text-center">Point your camera at the Ward QR code to scan</p>
           <div class="flex gap-3 justify-end">
             <button @click="simulateScan" class="px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600">
               Simulate Scan
             </button>
             <button @click="closeCamera" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-semibold hover:bg-gray-50">
-              Close
+              Close Scanner
             </button>
           </div>
         </div>
@@ -190,14 +190,15 @@
 import { ref, computed } from 'vue';
 import { QrCode, Smartphone, X, Info, CheckCircle2 } from 'lucide-vue-next';
 import { useDataStore } from '@/stores/dataStore';
+import { Html5Qrcode } from 'html5-qrcode';
 
 const dataStore = useDataStore();
 const cameraOpen = ref(false);
-const videoElement = ref(null);
 const scannedWard = ref(null);
 const currentPatientIndex = ref(0);
 const lastScannedIndex = ref(-1);
 const handheldMode = ref(false);
+let html5QrCode = null;
   
 const currentShift = ref('breakfast'); // 'breakfast', 'lunch', 'dinner'
 
@@ -263,20 +264,67 @@ async function openCamera() {
   // Wait for DOM to update
   await new Promise((resolve) => setTimeout(resolve, 100));
 
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment' }
-    });
+  html5QrCode = new Html5Qrcode("qr-reader");
 
-    if (videoElement.value) {
-      videoElement.value.srcObject = stream;
-      videoElement.value.play();
+  html5QrCode.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 250, height: 250 } },
+    (decodedText) => {
+      // Success!
+      processScan(decodedText);
+    },
+    (errorMessage) => {
+      // Ignore errors (it fires constantly when it doesn't see a QR code)
     }
-  } catch (error) {
-    console.error('Error accessing camera:', error);
-    alert('Unable to access camera. Please check permissions.');
+  ).catch(err => {
+    console.error("Failed to start scanner", err);
+    alert('Unable to start camera.');
     cameraOpen.value = false;
+  });
+}
+
+function processScan(decodedText) {
+  const today = new Date().toISOString().split('T')[0];
+  const selectedWard = decodedText.trim(); // Expecting something like "Male Ward"
+
+  // Get patients for this selected ward who have pending meals
+  let wardPatients = dataStore.patients.filter(p => 
+    (p.ward === selectedWard || (!p.ward && selectedWard === 'Unassigned Ward')) &&
+    dataStore.mealAssignments.some(m => {
+      const statusField = currentShift.value + 'Status';
+      return m.patientId === p.id && m.date === today && m[statusField] !== 'served' && m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
+    })
+  );
+
+  if (wardPatients.length === 0) {
+    alert(`No pending meals found for ${selectedWard}.`);
+    // Need to temporarily pause and resume so it doesn't just infinitely spam the alert
+    if (html5QrCode) {
+      html5QrCode.pause();
+      setTimeout(() => html5QrCode.resume(), 3000);
+    }
+    return;
   }
+
+  const patientsWithDetails = wardPatients.map(patient => {
+    const rx = dataStore.prescriptions
+      .filter(p => p.patientId === patient.id)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+
+    return {
+      id: patient.id,
+      patientName: patient.name,
+      diagnosis: patient.condition || 'Not specified',
+      diet: rx ? rx.dietType : 'Normal Diet (Regular Diet)',
+      allergies: patient.allergies ? patient.allergies : (rx && rx.allergies.length > 0 ? rx.allergies.join(', ') : 'No known allergies')
+    };
+  });
+
+  scannedWard.value = {
+    ward: selectedWard,
+    patients: patientsWithDetails
+  };
+  closeCamera();
 }
 
 function simulateScan() {
@@ -305,48 +353,19 @@ function simulateScan() {
     lastScannedIndex.value = (lastScannedIndex.value + 1) % wards.length;
     const selectedWard = wards[lastScannedIndex.value];
     
-    // Get patients for this selected ward who have pending meals
-    let wardPatients = dataStore.patients.filter(p => 
-      (p.ward === selectedWard || (!p.ward && selectedWard === 'Unassigned Ward')) &&
-      dataStore.mealAssignments.some(m => {
-        const statusField = currentShift.value + 'Status';
-        return m.patientId === p.id && m.date === today && m[statusField] !== 'served' && m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
-      })
-    );
-
-    if (wardPatients.length === 0) {
-      alert("No patients have meal assignments for today. Please assign meals in the Dietitian portal first.");
-      closeCamera();
-      return;
-    }
-
-    const patientsWithDetails = wardPatients.map(patient => {
-      const rx = dataStore.prescriptions
-        .filter(p => p.patientId === patient.id)
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-
-      return {
-        id: patient.id,
-        patientName: patient.name,
-        diagnosis: patient.condition || 'Not specified',
-        diet: rx ? rx.dietType : 'Normal Diet (Regular Diet)',
-        allergies: patient.allergies ? patient.allergies : (rx && rx.allergies.length > 0 ? rx.allergies.join(', ') : 'No known allergies')
-      };
-    });
-
-    scannedWard.value = {
-      ward: selectedWard,
-      patients: patientsWithDetails
-    };
-    closeCamera();
+    // Pass it directly to processScan since the new logic is very similar
+    processScan(selectedWard);
 }
 
 function closeCamera() {
   cameraOpen.value = false;
-
-  if (videoElement.value && videoElement.value.srcObject) {
-    const stream = videoElement.value.srcObject;
-    stream.getTracks().forEach((track) => track.stop());
+  if (html5QrCode) {
+    html5QrCode.stop().then(() => {
+      html5QrCode.clear();
+      html5QrCode = null;
+    }).catch(err => {
+      console.error("Failed to stop scanner", err);
+    });
   }
 }
 
@@ -404,8 +423,8 @@ async function markAllServed() {
   scannedWard.value = null;
   cameraOpen.value = true;
 
-    // Find wards that still have pending meals
-    const today = new Date().toISOString().split('T')[0];
+    // Reopen camera if wards are still pending
+    const today2 = new Date().toISOString().split('T')[0];
     const pendingWards = new Set();
     
     allAssignments.value.forEach(m => {
@@ -418,31 +437,14 @@ async function markAllServed() {
       }
     });
 
-    const wards = Array.from(pendingWards);
-    
-    if (wards.length > 0) {
-      lastScannedIndex.value = (lastScannedIndex.value + 1) % wards.length;
-      simulateScan();
+    if (pendingWards.size > 0) {
+      setTimeout(() => {
+        openCamera();
+      }, 500);
     } else {
       alert("All wards have been served for this meal shift.");
       closeCamera();
     }
-
-  // reopen camera feed
-  setTimeout(() => {
-    if (videoElement.value) {
-      navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' }
-      }).then((stream) => {
-        if (videoElement.value) {
-          videoElement.value.srcObject = stream;
-          videoElement.value.play();
-        }
-      }).catch((error) => {
-        console.error('Error accessing camera:', error);
-      });
-    }
-  }, 100);
 }
 </script>
 

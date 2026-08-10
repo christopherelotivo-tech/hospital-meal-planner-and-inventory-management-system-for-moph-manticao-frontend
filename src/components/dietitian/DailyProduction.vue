@@ -356,7 +356,17 @@ const dietGroups = computed(() => {
   // Only include active patients
   const activePatients = dataStore.patients.filter(p => p.status !== 'Discharged');
   
-  activePatients.forEach(patient => {
+  // GAP 1 FIX: Exclude patients who already have individual meal assignments for selected date
+  // This prevents double-counting patients who were assigned custom meals in MealAssignmentScreen
+  const individuallyAssignedIds = new Set(
+    dataStore.mealAssignments
+      .filter(ma => ma.date === selectedDate.value)
+      .map(ma => ma.patientId)
+  );
+  
+  const unassignedPatients = activePatients.filter(p => !individuallyAssignedIds.has(p.id));
+  
+  unassignedPatients.forEach(patient => {
     // Find patient's latest prescription
     const rx = dataStore.prescriptions
       .filter(p => p.patientId === patient.id && p.status === 'Active')

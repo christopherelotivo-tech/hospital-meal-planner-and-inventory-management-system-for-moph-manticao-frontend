@@ -63,13 +63,14 @@ export const useDataStore = defineStore('data', () => {
       // Populate prescriptions from patients
       prescriptions.value = response.data
         .filter(p => p.diet_prescription)
-        .map(p => {
-          const rx = typeof p.diet_prescription === 'string' ? JSON.parse(p.diet_prescription) : p.diet_prescription;
-          return {
+        .flatMap(p => {
+          const rxData = typeof p.diet_prescription === 'string' ? JSON.parse(p.diet_prescription) : p.diet_prescription;
+          const rxList = Array.isArray(rxData) ? rxData : [rxData];
+          return rxList.map(rx => ({
             ...rx,
             patientId: p.id,
             patientName: `${p.first_name} ${p.last_name}`
-          };
+          }));
         });
     } catch (e) {
       console.error('Error fetching patients:', e);
@@ -456,9 +457,25 @@ export const useDataStore = defineStore('data', () => {
 
   async function addPrescription(prescription) {
     try {
-      // Just update the patient's diet_prescription field
+      // Find all existing prescriptions for this patient
+      const currentRxs = prescriptions.value.filter(rx => rx.patientId === prescription.patientId);
+      
+      // Mark all existing as Completed and remove frontend-only fields
+      const dbRxs = currentRxs.map(rx => {
+        const dbRx = { ...rx, status: 'Completed' };
+        delete dbRx.patientId;
+        delete dbRx.patientName;
+        return dbRx;
+      });
+      
+      // Add the new prescription
+      const newRx = { ...prescription };
+      delete newRx.patientId;
+      delete newRx.patientName;
+      dbRxs.push(newRx);
+
       const payload = {
-        diet_prescription: prescription
+        diet_prescription: dbRxs
       };
       await api.put(`/patients/${prescription.patientId}`, payload);
       await fetchPatients();
