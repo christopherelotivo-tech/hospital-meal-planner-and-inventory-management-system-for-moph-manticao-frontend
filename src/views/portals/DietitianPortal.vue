@@ -131,7 +131,7 @@ import MealCalendar from '@/components/dietitian/MealCalendar.vue';
 import DishMenu from '@/components/dietitian/DishMenu.vue';
 import MealServiceHistory from '@/components/dietitian/MealServiceHistory.vue';
 import DailyProduction from '@/components/dietitian/DailyProduction.vue';
-import DohReport from '@/components/dietitian/DohReport.vue';
+import DietaryReportsView from '@/components/dietitian/DietaryReportsView.vue';
 import FoodExchangeHub from '@/components/dietitian/FoodExchangeHub.vue';
 
 const router = useRouter();
@@ -176,7 +176,7 @@ const menuItems = [
   { id: 'meals', label: 'Meal Assignment', icon: CalendarDays },
   { id: 'production', label: 'Daily Production', icon: UtensilsCrossed },
   { id: 'history', label: 'Service History', icon: History },
-  { id: 'doh-report', label: 'DOH Audit Report', icon: FileSignature }
+  { id: 'reports', label: 'Official Reports', icon: FileSignature }
 ];
 
 function selectModule(moduleId) {
@@ -197,7 +197,7 @@ function getCurrentModuleTitle() {
     calendar: 'Meal Calendar',
     'dish-menu': 'Dish Menu',
     history: 'Meal Service History',
-    'doh-report': 'DOH Audit Report'
+    'reports': 'Official Reports'
   };
   return titles[currentModule.value] || 'Dashboard';
 }
@@ -213,7 +213,7 @@ function getCurrentModuleDescription() {
     calendar: 'Monthly overview of patient meal schedules',
     'dish-menu': 'Manage hospital meal options and nutritional information',
     history: 'Complete audit trail of served meals',
-    'doh-report': 'Official Provincial Capitol & DOH Report Template'
+    'reports': 'Official Provincial Capitol & DOH Report Templates'
   };
   return descriptions[currentModule.value] || '';
 }
@@ -229,7 +229,7 @@ function getCurrentModuleComponent() {
     calendar: MealCalendar,
     'dish-menu': DishMenu,
     history: MealServiceHistory,
-    'doh-report': DohReport
+    'reports': DietaryReportsView
   };
   return components[currentModule.value] || DietitianDashboard;
 }

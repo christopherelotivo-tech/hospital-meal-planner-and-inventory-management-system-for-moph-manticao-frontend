@@ -177,6 +177,7 @@ export const useDataStore = defineStore('data', () => {
       inventory.value = response.data.map(ing => ({
         id: ing.id,
         name: ing.name,
+        category: ing.category || 'Other',
         type: ing.unit_of_measurement === 'kg' ? 'Perishable' : 'Non-Perishable',
         quantity: parseFloat(ing.stock_quantity),
         unit: ing.unit_of_measurement,
@@ -572,6 +573,7 @@ export const useDataStore = defineStore('data', () => {
       });
       await fetchMealAssignments();
       await fetchIngredients(); // Stock might have been backflushed
+      await fetchBackflushHistory(); // Keep admin backflush log reactive
     } catch (e) {
       console.error('Error updating meal status:', e);
     }
@@ -587,6 +589,7 @@ export const useDataStore = defineStore('data', () => {
       });
       await fetchMealAssignments(date);
       await fetchIngredients();
+      await fetchBackflushHistory(); // Keep admin backflush log reactive
     } catch (e) {
       console.error('Error bulk updating ward status:', e);
       throw e;

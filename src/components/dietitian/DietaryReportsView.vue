@@ -1,0 +1,512 @@
+<template>
+  <div class="reports-container p-6 bg-gray-50 min-h-screen">
+    <!-- Non-printable UI -->
+    <div class="no-print mb-6">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+        <div class="flex items-center space-x-4">
+          <h1 class="text-2xl font-bold text-gray-800">Dietary Service Reports</h1>
+          <input 
+            type="month" 
+            v-model="reportPeriod" 
+            class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 bg-white outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div class="flex space-x-2 mt-4 md:mt-0">
+          <button 
+            @click="downloadCSV" 
+            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg shadow-sm flex items-center transition-colors text-sm"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            Download CSV
+          </button>
+          <button 
+            @click="printReport" 
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-sm flex items-center transition-colors text-sm"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            Print PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="flex space-x-2 border-b border-gray-200">
+        <button 
+          @click="activeTab = 'provincial'" 
+          :class="['px-4 py-2 font-medium rounded-t-lg transition-colors', activeTab === 'provincial' ? 'bg-white text-blue-700 border-t border-l border-r border-gray-200' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100']"
+        >
+          📄 Provincial Capitol Report
+        </button>
+        <button 
+          @click="activeTab = 'doh'" 
+          :class="['px-4 py-2 font-medium rounded-t-lg transition-colors', activeTab === 'doh' ? 'bg-white text-blue-700 border-t border-l border-r border-gray-200' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100']"
+        >
+          🏥 DOH Census Report
+        </button>
+      </div>
+    </div>
+
+    <!-- Printable Area: Provincial -->
+    <div v-if="activeTab === 'provincial'" id="print-provincial" class="print-area bg-white shadow-lg p-8 mx-auto border border-gray-200" style="max-width: 210mm; min-height: 297mm;">
+      <div class="report-content">
+        <!-- Header -->
+        <div class="flex items-center justify-center mb-6 border-b-2 border-gray-800 pb-4 print:text-black print:border-black">
+          <div class="w-24 h-24 mr-6 flex-shrink-0">
+            <img src="@/assets/hospital-seal.png" alt="MOPH Seal" class="w-full h-full object-contain" />
+          </div>
+          <div class="text-center">
+            <p class="text-sm">Republic of the Philippines</p>
+            <p class="text-sm font-semibold uppercase">PROVINCE OF MISAMIS ORIENTAL</p>
+            <p class="text-base font-bold uppercase mt-1">Misamis Oriental Provincial Hospital - Manticao</p>
+            <p class="text-xs">Manticao, Misamis Oriental</p>
+          </div>
+          <div class="w-24 h-24 ml-6 flex-shrink-0">
+            <!-- Empty div for flex centering balance -->
+          </div>
+        </div>
+        <div class="text-center mb-8 print:text-black">
+          <h2 class="text-lg font-bold underline uppercase">Monthly Report of Dietary Expenses and Purchases</h2>
+          <p class="text-sm mt-1">For the month of: <span class="font-bold underline">{{ currentMonth }}</span></p>
+        </div>
+
+        <!-- Summary Metrics Box -->
+        <div class="grid grid-cols-2 gap-4 mb-8">
+          <div class="border border-gray-400 p-4 print:bg-transparent col-span-2">
+            <p class="text-sm text-gray-600 print:text-black">Total Actual Sourcing Expenditure</p>
+            <p class="text-xl font-bold text-red-600 print:text-black">₱{{ formatCurrency(provincialData.totalExpenditure) }}</p>
+            <p class="text-xs text-gray-500 print:text-gray-700">Sum of all logged market purchases for {{ currentMonth }}</p>
+          </div>
+        </div>
+
+        <!-- Category Breakdown Table -->
+        <div class="mb-8">
+          <h4 class="font-bold mb-2 uppercase text-sm border-b border-gray-300 pb-1">Liquidation Report Summary (Appendix 45)</h4>
+          <div v-if="provincialData.categories.length === 0" class="text-center py-6 text-gray-400 text-sm border border-dashed border-gray-300 rounded">
+            No purchase data found for {{ currentMonth }}.
+          </div>
+          <table v-else class="w-full text-sm border-collapse border border-gray-400">
+            <thead>
+              <tr class="bg-gray-100 print:bg-transparent">
+                <th class="border border-gray-400 px-3 py-2 text-left">Particulars</th>
+                <th class="border border-gray-400 px-3 py-2 text-right">Amount (₱)</th>
+                <th class="border border-gray-400 px-3 py-2 text-right">% of Total</th>
+                <th class="border border-gray-400 px-3 py-2 text-right">Volume (kg)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="cat in provincialData.categories" :key="cat.name">
+                <td class="border border-gray-400 px-3 py-1">{{ cat.name }}</td>
+                <td class="border border-gray-400 px-3 py-1 text-right">{{ formatCurrency(cat.spent) }}</td>
+                <td class="border border-gray-400 px-3 py-1 text-right">{{ provincialData.totalExpenditure > 0 ? ((cat.spent / provincialData.totalExpenditure) * 100).toFixed(1) : '0.0' }}%</td>
+                <td class="border border-gray-400 px-3 py-1 text-right">{{ cat.volume }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="font-bold bg-gray-50 print:bg-transparent">
+                <td class="border border-gray-400 px-3 py-1">TOTAL</td>
+                <td class="border border-gray-400 px-3 py-1 text-right">{{ formatCurrency(provincialData.totalExpenditure) }}</td>
+                <td class="border border-gray-400 px-3 py-1 text-right">100.0%</td>
+                <td class="border border-gray-400 px-3 py-1 text-right">-</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Itemized Purchase Log Table -->
+        <div class="mb-12">
+          <h4 class="font-bold mb-2 uppercase text-sm border-b border-gray-300 pb-1">Report of Disbursements (Appendix 44)</h4>
+          <div v-if="provincialData.logs.length === 0" class="text-center py-6 text-gray-400 text-sm border border-dashed border-gray-300 rounded">
+            No purchase transactions found for {{ currentMonth }}.
+          </div>
+          <table v-else class="w-full text-xs border-collapse border border-gray-400">
+            <thead>
+              <tr class="bg-gray-100 print:bg-transparent">
+                <th class="border border-gray-400 px-2 py-1 text-left">Date</th>
+                <th class="border border-gray-400 px-2 py-1 text-left">Purchasing Officer</th>
+                <th class="border border-gray-400 px-2 py-1 text-left w-1/3">Items Purchased</th>
+                <th class="border border-gray-400 px-2 py-1 text-left">Notes/Reference</th>
+                <th class="border border-gray-400 px-2 py-1 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="log in provincialData.logs" :key="log.id">
+                <td class="border border-gray-400 px-2 py-1">{{ log.date }}</td>
+                <td class="border border-gray-400 px-2 py-1">{{ log.officer }}</td>
+                <td class="border border-gray-400 px-2 py-1 truncate max-w-xs">{{ log.items }}</td>
+                <td class="border border-gray-400 px-2 py-1">{{ log.notes || '-' }}</td>
+                <td class="border border-gray-400 px-2 py-1 text-right font-medium">₱{{ formatCurrency(log.amount) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Sign-off Footer -->
+        <div class="flex justify-between mt-16 pt-8">
+          <div class="text-center w-1/4">
+            <p class="text-left text-xs mb-6">Prepared by:</p>
+            <div class="border-b border-black mb-1"></div>
+            <p class="font-bold text-xs uppercase">Nutritionist-Dietitian II</p>
+          </div>
+          <div class="text-center w-1/4">
+            <p class="text-left text-xs mb-6">Certified Correct by:</p>
+            <div class="border-b border-black mb-1"></div>
+            <p class="font-bold text-xs uppercase">Supervising Admin Officer</p>
+          </div>
+          <div class="text-center w-1/4">
+            <p class="text-left text-xs mb-6">Approved by:</p>
+            <div class="border-b border-black mb-1"></div>
+            <p class="font-bold text-xs uppercase">Chief of Hospital / MO IV</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Printable Area: DOH -->
+    <div v-if="activeTab === 'doh'" id="print-doh" class="print-area bg-white shadow-lg p-8 mx-auto border border-gray-200" style="max-width: 210mm; min-height: 297mm;">
+      <div class="report-content">
+        <!-- Header -->
+        <div class="flex items-center justify-center mb-6 border-b-2 border-gray-800 pb-4 print:text-black print:border-black">
+          <div class="w-24 h-24 mr-6 flex-shrink-0">
+            <img src="@/assets/hospital-seal.png" alt="MOPH Seal" class="w-full h-full object-contain" />
+          </div>
+          <div class="text-center">
+            <p class="text-sm">Republic of the Philippines</p>
+            <p class="text-sm font-semibold uppercase">Department of Health - CHD Northern Mindanao</p>
+            <p class="text-base font-bold uppercase mt-1">Misamis Oriental Provincial Hospital - Manticao</p>
+            <p class="text-xs">Manticao, Misamis Oriental</p>
+          </div>
+          <div class="w-24 h-24 ml-6 flex-shrink-0">
+            <!-- Empty div for flex centering balance -->
+          </div>
+        </div>
+        <div class="text-center mb-8 print:text-black">
+          <h2 class="text-lg font-bold underline uppercase">Monthly Nutrition and Dietetics Service (NDS) Census Report</h2>
+          <p class="text-sm mt-1">For the month of: <span class="font-bold underline">{{ currentMonth }}</span></p>
+        </div>
+
+        <!-- Patient Meal Service Census Summary -->
+        <div class="grid grid-cols-3 gap-4 mb-8">
+          <div class="border border-gray-400 p-4 text-center rounded bg-gray-50 print:bg-transparent">
+            <p class="text-sm text-gray-600 print:text-black mb-1">Total Inpatient Admissions</p>
+            <p class="text-2xl font-bold">{{ dohData.admissions }}</p>
+          </div>
+          <div class="border border-gray-400 p-4 text-center rounded bg-gray-50 print:bg-transparent">
+            <p class="text-sm text-gray-600 print:text-black mb-1">Total Patient Days</p>
+            <p class="text-2xl font-bold">{{ dohData.patientDays }}</p>
+          </div>
+          <div class="border border-gray-400 p-4 text-center rounded bg-gray-50 print:bg-transparent">
+            <p class="text-sm text-gray-600 print:text-black mb-1">Total Meals Served</p>
+            <p class="text-2xl font-bold">{{ dohData.mealsServed }}</p>
+            <p class="text-xs text-gray-500 mt-1">(Breakfast: {{ dohData.meals.breakfast }} | Lunch: {{ dohData.meals.lunch }} | Dinner: {{ dohData.meals.dinner }})</p>
+          </div>
+        </div>
+
+        <!-- Distribution by Clinical Diet Prescription Table -->
+        <div class="mb-8">
+          <h4 class="font-bold mb-2 uppercase text-sm border-b border-gray-300 pb-1">Distribution by Clinical Diet Prescription</h4>
+          <table class="w-full text-sm border-collapse border border-gray-400">
+            <thead>
+              <tr class="bg-gray-100 print:bg-transparent">
+                <th class="border border-gray-400 px-3 py-2 text-left">Prescribed Diet Type</th>
+                <th class="border border-gray-400 px-3 py-2 text-center">Total Patients</th>
+                <th class="border border-gray-400 px-3 py-2 text-right">% of Total Census</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="diet in dohData.diets" :key="diet.type">
+                <td class="border border-gray-400 px-3 py-2 font-medium">{{ diet.type }}</td>
+                <td class="border border-gray-400 px-3 py-2 text-center">{{ diet.count }}</td>
+                <td class="border border-gray-400 px-3 py-2 text-right">{{ dohData.admissions > 0 ? ((diet.count / dohData.admissions) * 100).toFixed(1) : '0.0' }}%</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="font-bold bg-gray-50 print:bg-transparent">
+                <td class="border border-gray-400 px-3 py-2 text-right">TOTAL</td>
+                <td class="border border-gray-400 px-3 py-2 text-center">{{ dohData.admissions }}</td>
+                <td class="border border-gray-400 px-3 py-2 text-right">100.0%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Clinical Compliance Indicators -->
+        <div class="mb-12">
+          <h4 class="font-bold mb-2 uppercase text-sm border-b border-gray-300 pb-1">Clinical Compliance Indicators</h4>
+          <!-- Screen-only editable inputs (hidden on print) -->
+          <div class="no-print mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <p class="text-xs text-blue-700 font-semibold mb-2">📝 Enter compliance values before printing (these fields are not printed):</p>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Therapeutic Diet Ratio (%)</label>
+                <input type="number" step="0.1" min="0" max="100" v-model.number="complianceInputs.therapeuticRatio" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm" placeholder="e.g. 53.3" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Food Safety Incident Rate (%)</label>
+                <input type="number" step="0.1" min="0" max="100" v-model.number="complianceInputs.safetyIncidentRate" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm" placeholder="e.g. 0" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Budget Compliance Rate (%)</label>
+                <input type="number" step="0.1" min="0" max="100" v-model.number="complianceInputs.budgetCompliance" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm" placeholder="e.g. 98.5" />
+              </div>
+            </div>
+          </div>
+          <!-- Print display -->
+          <div class="grid grid-cols-3 gap-4">
+            <div class="border border-gray-300 p-3 rounded text-center">
+              <p class="text-xs text-gray-500 uppercase mb-1">Therapeutic Diet Ratio</p>
+              <p class="text-xl font-bold">{{ complianceInputs.therapeuticRatio ?? '--' }}%</p>
+            </div>
+            <div class="border border-gray-300 p-3 rounded text-center">
+              <p class="text-xs text-gray-500 uppercase mb-1">Food Safety Incident Rate</p>
+              <p class="text-xl font-bold text-green-600 print:text-black">{{ complianceInputs.safetyIncidentRate ?? '--' }}%</p>
+            </div>
+            <div class="border border-gray-300 p-3 rounded text-center">
+              <p class="text-xs text-gray-500 uppercase mb-1">Budget Compliance Rate</p>
+              <p class="text-xl font-bold">{{ complianceInputs.budgetCompliance ?? '--' }}%</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sign-off Footer -->
+        <div class="flex justify-between mt-16 pt-8">
+          <div class="text-center w-1/3">
+            <p class="text-left text-xs mb-6">Prepared by:</p>
+            <div class="border-b border-black mb-1"></div>
+            <p class="font-bold text-xs uppercase">Nutritionist-Dietitian II</p>
+          </div>
+          <div class="text-center w-1/3">
+            <p class="text-left text-xs mb-6">Noted by:</p>
+            <div class="border-b border-black mb-1"></div>
+            <p class="font-bold text-xs uppercase">Chief of Hospital / MO IV</p>
+          </div>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch, onMounted } from 'vue';
+import api from '@/utils/api';
+
+// State
+const activeTab = ref('provincial');
+const today = new Date();
+// Default to previous month — hospitals typically report on the completed prior month.
+// This also ensures existing data is visible immediately on first load.
+const prevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+const currentYm = `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, '0')}`;
+const reportPeriod = ref(currentYm);
+
+// Utils
+const formatCurrency = (val) => {
+  return Number(val).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+const currentMonth = computed(() => {
+  if (!reportPeriod.value) return 'Current Month';
+  const [year, month] = reportPeriod.value.split('-');
+  const date = new Date(year, month - 1);
+  return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+});
+
+// Print trigger using isolated iframe to bypass Chrome render bugs
+const printReport = () => {
+  const printElementId = activeTab.value === 'provincial' ? 'print-provincial' : 'print-doh';
+  const contentToPrint = document.getElementById(printElementId);
+  
+  if (!contentToPrint) return;
+
+  // Create a hidden iframe
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'absolute';
+  iframe.style.width = '0px';
+  iframe.style.height = '0px';
+  iframe.style.border = 'none';
+  document.body.appendChild(iframe);
+
+  // Extract all stylesheets from the current page
+  const styleTags = document.querySelectorAll('style, link[rel="stylesheet"]');
+  let headHtml = '';
+  styleTags.forEach(tag => {
+    headHtml += tag.outerHTML;
+  });
+
+  // Write content to the iframe
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>Print Report</title>
+        ${headHtml}
+        <style>
+          /* Normalize print environment */
+          body { background: white; margin: 0; padding: 0; }
+          .print-area { box-shadow: none !important; margin: 0 auto !important; border: none !important; }
+          .no-print { display: none !important; }
+        </style>
+      </head>
+      <body>
+        ${contentToPrint.outerHTML}
+      </body>
+    </html>
+  `);
+  doc.close();
+
+  // Wait for iframe to render, then print
+  setTimeout(() => {
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    setTimeout(() => {
+      document.body.removeChild(iframe);
+    }, 1000);
+  }, 250);
+};
+
+// Download CSV trigger
+const downloadCSV = () => {
+  let csvContent = "data:text/csv;charset=utf-8,";
+  
+  if (activeTab.value === 'provincial') {
+    csvContent += "Provincial Capitol Liquidation Report\n";
+    csvContent += `Period:,${currentMonth.value}\n\n`;
+    csvContent += "Category Breakdown\n";
+    csvContent += "Category,Total Spent (PHP),% of Total,Volume (kg)\n";
+    provincialData.value.categories.forEach(c => {
+      csvContent += `"${c.name}",${c.spent},${(c.spent/provincialData.value.totalBudget*100).toFixed(1)}%,${c.volume}\n`;
+    });
+    csvContent += "\nItemized Purchase Log\n";
+    csvContent += "Date,Market Location,Items Purchased,OR/DV Ref,Total Amount\n";
+    provincialData.value.logs.forEach(l => {
+      csvContent += `"${l.date}","${l.location}","${l.items}","${l.ref}",${l.amount}\n`;
+    });
+  } else {
+    csvContent += "DOH Statistical & Dietary Census Report\n";
+    csvContent += `Period:,${currentMonth.value}\n\n`;
+    csvContent += "Summary\n";
+    csvContent += `Total Admissions,${dohData.value.admissions}\n`;
+    csvContent += `Total Patient Days,${dohData.value.patientDays}\n`;
+    csvContent += `Total Meals Served,${dohData.value.mealsServed}\n\n`;
+    csvContent += "Diet Distribution\n";
+    csvContent += "Diet Type,Count,% of Census\n";
+    dohData.value.diets.forEach(d => {
+      csvContent += `"${d.type}",${d.count},${(d.count/dohData.value.admissions*100).toFixed(1)}%\n`;
+    });
+  }
+
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", `${activeTab.value}_report_${reportPeriod.value}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
+
+// --- DATA REFS ---
+
+const provincialData = ref({
+  totalExpenditure: 0,
+  categories: [],
+  logs: []
+});
+
+const dohData = ref({
+  admissions: 0,
+  patientDays: 0,
+  mealsServed: 0,
+  meals: { breakfast: 0, lunch: 0, dinner: 0 },
+  diets: [],
+  compliance: { therapeuticRatio: null, safetyIncidentRate: null, budgetCompliance: null }
+});
+
+// Manually-editable compliance values for DOH report
+const complianceInputs = ref({
+  therapeuticRatio: null,
+  safetyIncidentRate: null,
+  budgetCompliance: null
+});
+
+// --- FETCH FUNCTIONS ---
+
+const fetchProvincialData = async () => {
+  try {
+    const res = await api.get('/reports/provincial', { params: { period: reportPeriod.value } });
+    provincialData.value = res.data;
+  } catch (error) {
+    console.error('Failed to fetch Provincial report data:', error);
+  }
+};
+
+const fetchDohData = async () => {
+  try {
+    const res = await api.get('/reports/doh', { params: { period: reportPeriod.value } });
+    dohData.value = res.data;
+  } catch (error) {
+    console.error('Failed to fetch DOH report data:', error);
+  }
+};
+
+watch(reportPeriod, () => {
+  if (activeTab.value === 'doh') fetchDohData();
+  if (activeTab.value === 'provincial') fetchProvincialData();
+});
+
+watch(activeTab, (newTab) => {
+  if (newTab === 'doh') fetchDohData();
+  if (newTab === 'provincial') fetchProvincialData();
+});
+
+onMounted(() => {
+  if (activeTab.value === 'doh') fetchDohData();
+  else fetchProvincialData();
+});
+</script>
+
+<style scoped>
+/* Print Styles */
+@media print {
+  /* Hide everything outside of print area */
+  .no-print {
+    display: none !important;
+  }
+  
+  /* Reset background and padding of the container */
+  .reports-container {
+    background-color: white !important;
+    padding: 0 !important;
+    min-height: auto !important;
+  }
+
+  /* Make sure the print area takes the whole page */
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    font-family: Arial, sans-serif !important;
+  }
+
+  /* Force elements to be printed with proper margins */
+  @page {
+    size: A4;
+    margin: 20mm;
+  }
+
+  /* Force background colors to print if needed */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  /* Adjust text colors to pure black for better contrast in print */
+  body {
+    color: #000 !important;
+  }
+}
+</style>

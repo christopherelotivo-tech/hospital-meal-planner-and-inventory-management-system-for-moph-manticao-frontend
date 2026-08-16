@@ -130,9 +130,9 @@
 
     <!-- Initial View -->
     <div v-if="!cameraOpen && !scannedWard && !handheldMode" class="bg-gray-50 flex flex-col h-[calc(100vh-100px)] min-h-[500px]">
-      <div class="p-6 pb-2 text-center">
-        <h2 class="text-2xl font-bold text-gray-900">Food Server App</h2>
-        <p class="text-sm text-gray-500 mt-1">Ready to deliver meals.</p>
+        <div class="p-6 pb-2 text-center">
+          <h2 class="text-2xl font-bold text-gray-900">Welcome back, Food Server {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
+          <p class="text-sm text-gray-500 mt-1">Ready to deliver meals.</p>
         
         <!-- Shift Selector -->
         <div class="mt-4 bg-white rounded-lg p-2 border border-gray-200 shadow-sm inline-flex mx-auto">
@@ -187,12 +187,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { QrCode, Smartphone, X, Info, CheckCircle2 } from 'lucide-vue-next';
 import { useDataStore } from '@/stores/dataStore';
+import { useAuthStore } from '@/stores/authStore';
 import { Html5Qrcode } from 'html5-qrcode';
 
 const dataStore = useDataStore();
+const authStore = useAuthStore();
 const cameraOpen = ref(false);
 const scannedWard = ref(null);
 const currentPatientIndex = ref(0);

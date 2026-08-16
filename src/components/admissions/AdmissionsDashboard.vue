@@ -4,7 +4,7 @@
     <!-- Zone 1: Top Context Header -->
     <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6 bg-gradient-to-r from-green-600 to-green-500">
       <div>
-        <h2 class="text-2xl font-semibold tracking-tight">Good morning, Admissions!</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">Good morning, Admissions {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
         <p class="text-green-50 text-sm mt-1">System Status: Online</p>
       </div>
       <div class="text-right hidden sm:block">
@@ -116,8 +116,9 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useAuthStore } from '@/stores/authStore';
 import {
   Users,
   UserPlus,
@@ -127,9 +128,10 @@ import {
   Activity,
   LogOut,
   Sparkles,
-  FileText } from 'lucide-vue-next';
+  FileText  } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
+const authStore = useAuthStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 
 const activePatients = computed(() => {

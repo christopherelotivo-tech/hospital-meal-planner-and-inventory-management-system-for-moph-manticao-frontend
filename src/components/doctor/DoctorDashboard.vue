@@ -4,7 +4,7 @@
     <!-- Zone 1: Top Context Header -->
     <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6 bg-gradient-to-r from-blue-600 to-blue-500">
       <div>
-        <h2 class="text-2xl font-semibold tracking-tight">Welcome, {{ authStore.currentUser?.name || 'Dr. Santos' }}!</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">Welcome back, Doctor {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
         <p class="text-blue-50 text-sm mt-1">Global Status: Active</p>
       </div>
       <div class="text-right hidden sm:block">

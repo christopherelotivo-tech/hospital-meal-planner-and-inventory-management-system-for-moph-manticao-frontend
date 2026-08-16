@@ -6,7 +6,7 @@
     <!-- Zone 1: Top Context Header -->
     <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6 bg-gradient-to-r from-purple-600 to-indigo-500">
       <div>
-        <h2 class="text-2xl font-semibold tracking-tight">Daily Market List</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">Welcome back, Purchasing Officer {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
         <p class="text-purple-100 text-sm mt-1">Just-In-Time (JIT) Inventory Model</p>
       </div>
       <div class="text-right hidden sm:block">
@@ -152,6 +152,126 @@
         </div>
       </div>
 
+      <!-- Ingredient Master List (with category management) -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-slate-800">Ingredient Master List</h3>
+            <p class="text-xs text-slate-500 mt-1">Manage ingredient details and report categories for the Provincial Capitol Report.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-white border-b border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="py-3 px-5">Ingredient Name</th>
+                <th class="py-3 px-5">Category</th>
+                <th class="py-3 px-5">Current Stock</th>
+                <th class="py-3 px-5">Unit</th>
+                <th class="py-3 px-5">Status</th>
+                <th class="py-3 px-5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr v-for="ing in dataStore.inventory" :key="ing.id" class="hover:bg-slate-50 transition-colors">
+                <td class="py-3 px-5 text-sm font-semibold text-slate-800 capitalize">{{ ing.name }}</td>
+                <td class="py-3 px-5">
+                  <span class="text-xs font-medium px-2.5 py-1 rounded-full" :class="{
+                    'bg-amber-100 text-amber-800': ing.category === 'Cereals/Rice',
+                    'bg-red-100 text-red-800': ing.category === 'Meat/Poultry',
+                    'bg-blue-100 text-blue-800': ing.category === 'Fish/Seafood',
+                    'bg-green-100 text-green-800': ing.category === 'Vegetables/Fruits',
+                    'bg-orange-100 text-orange-800': ing.category === 'Condiments/Cooking Needs',
+                    'bg-purple-100 text-purple-800': ing.category === 'LPG/Fuel',
+                    'bg-pink-100 text-pink-800': ing.category === 'Dairy/Eggs',
+                    'bg-slate-100 text-slate-600': !ing.category || ing.category === 'Other',
+                  }">
+                    {{ ing.category || 'Other' }}
+                  </span>
+                </td>
+                <td class="py-3 px-5 text-sm font-bold text-purple-700">{{ ing.quantity }}</td>
+                <td class="py-3 px-5 text-sm text-slate-500">{{ ing.unit }}</td>
+                <td class="py-3 px-5">
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-full" :class="ing.status === 'Low Stock' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'">
+                    {{ ing.status }}
+                  </span>
+                </td>
+                <td class="py-3 px-5 text-right">
+                  <button
+                    @click="openEditIngredient(ing)"
+                    class="text-xs font-semibold px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-all active:scale-95 flex items-center space-x-1 ml-auto"
+                  >
+                    <Pencil :size="14" />
+                    <span>Edit</span>
+                  </button>
+                </td>
+              </tr>
+              <tr v-if="dataStore.inventory.length === 0">
+                <td colspan="6" class="py-8 text-center text-sm text-slate-400">No ingredients found in the database.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Edit Ingredient Modal -->
+    <div v-if="showEditIngredientModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-5 flex items-center justify-between shrink-0">
+          <div class="flex items-center space-x-2">
+            <Pencil :size="20" />
+            <h3 class="text-lg font-bold">Edit Ingredient</h3>
+          </div>
+          <button @click="showEditIngredientModal = false" class="text-white hover:text-purple-100 transition-colors p-1 bg-white/10 rounded-lg">
+            <X :size="18" />
+          </button>
+        </div>
+        <form @submit.prevent="handleEditIngredientSubmit" class="p-6 space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Ingredient Name</label>
+            <input type="text" v-model="editIngredientForm.name" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm shadow-sm" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Report Category *</label>
+            <p class="text-xs text-slate-500 mb-2">This category is used to group spending in the Provincial Capitol Report.</p>
+            <select v-model="editIngredientForm.category" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm shadow-sm bg-white">
+              <option value="Cereals/Rice">🍚 Cereals/Rice</option>
+              <option value="Meat/Poultry">🥩 Meat/Poultry</option>
+              <option value="Fish/Seafood">🐟 Fish/Seafood</option>
+              <option value="Vegetables/Fruits">🥦 Vegetables/Fruits</option>
+              <option value="Condiments/Cooking Needs">🧂 Condiments/Cooking Needs</option>
+              <option value="Dairy/Eggs">🥚 Dairy/Eggs</option>
+              <option value="LPG/Fuel">🔥 LPG/Fuel</option>
+              <option value="Other">📦 Other</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1">Reorder Level</label>
+              <input type="number" step="any" v-model.number="editIngredientForm.reorderLevel" min="0" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm shadow-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1">Unit</label>
+              <select v-model="editIngredientForm.unit" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm shadow-sm bg-white">
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+                <option value="liters">liters</option>
+                <option value="pieces">pieces</option>
+                <option value="tanks">tanks</option>
+                <option value="packs">packs</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end space-x-3 pt-2">
+            <button type="button" @click="showEditIngredientModal = false" class="px-5 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors">Cancel</button>
+            <button type="submit" :disabled="isSavingIngredient" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60">
+              {{ isSavingIngredient ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <!-- Log Receipt Modal -->
@@ -331,11 +451,14 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
-import { ShoppingCart, CheckCircle, Clock, Search, Printer, Plus, X } from 'lucide-vue-next';
+import { useAuthStore } from '@/stores/authStore';
+import api from '@/utils/api';
+import { ShoppingCart, CheckCircle, Clock, Search, Printer, Plus, X, Pencil } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
+const authStore = useAuthStore();
 
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 const searchQuery = ref('');
@@ -525,6 +648,48 @@ function handleUnplannedPurchase() {
 
 function removeSubstitute(id) {
   dailyMarketList.value = dailyMarketList.value.filter(i => i.id !== id);
+}
+
+// Edit Ingredient Modal Logic
+const showEditIngredientModal = ref(false);
+const isSavingIngredient = ref(false);
+const editIngredientForm = ref({
+  id: null,
+  name: '',
+  category: 'Other',
+  reorderLevel: 0,
+  unit: 'kg'
+});
+
+function openEditIngredient(ing) {
+  editIngredientForm.value = {
+    id: ing.id,
+    name: ing.name,
+    category: ing.category || 'Other',
+    reorderLevel: ing.reorderLevel || 0,
+    unit: ing.unit || 'kg'
+  };
+  showEditIngredientModal.value = true;
+}
+
+async function handleEditIngredientSubmit() {
+  if (!editIngredientForm.value.id) return;
+  isSavingIngredient.value = true;
+  try {
+    await api.put(`/ingredients/${editIngredientForm.value.id}`, {
+      name: editIngredientForm.value.name,
+      category: editIngredientForm.value.category,
+      reorder_level: editIngredientForm.value.reorderLevel,
+      unit_of_measurement: editIngredientForm.value.unit
+    });
+    await dataStore.fetchIngredients();
+    showEditIngredientModal.value = false;
+  } catch (e) {
+    console.error('Failed to update ingredient:', e);
+    alert('Failed to save. Please try again.');
+  } finally {
+    isSavingIngredient.value = false;
+  }
 }
 </script>
 

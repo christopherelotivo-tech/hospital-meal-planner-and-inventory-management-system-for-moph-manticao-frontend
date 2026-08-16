@@ -4,7 +4,7 @@
     <!-- Zone 1: Top Context Header -->
     <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6 bg-gradient-to-r from-orange-600 to-red-500">
       <div>
-        <h2 class="text-2xl font-semibold tracking-tight">Kitchen Operations</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">Welcome back, Kitchen Staff {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
         <p class="text-orange-100 text-sm mt-1">Shift: Morning</p>
       </div>
       <div class="text-right hidden sm:block">
@@ -350,9 +350,11 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useAuthStore } from '@/stores/authStore';
 import { CalendarClock, ChefHat, CheckCircle, Printer, X, AlertTriangle, Clock } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
+const authStore = useAuthStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 const isProcessing = ref(false);
 

@@ -480,15 +480,23 @@ const printAIResponse = (content) => {
   scrollbar-width: none;
 }
 .prose :deep(h3) {
-  @apply text-purple-900 mt-4 mb-2 font-bold text-base;
+  color: #581c87; /* text-purple-900 */
+  margin-top: 1rem; /* mt-4 */
+  margin-bottom: 0.5rem; /* mb-2 */
+  font-weight: 700; /* font-bold */
+  font-size: 1rem; /* text-base */
+  line-height: 1.5rem;
 }
 .prose :deep(ul) {
-  @apply list-disc pl-5 mb-4 space-y-1;
+  list-style-type: disc; /* list-disc */
+  padding-left: 1.25rem; /* pl-5 */
+  margin-bottom: 1rem; /* mb-4 */
 }
 .prose :deep(li) {
-  @apply text-gray-700;
+  color: #374151; /* text-gray-700 */
+  margin-top: 0.25rem; /* space-y-1 equivalent */
 }
 .prose :deep(strong) {
-  @apply text-gray-900;
+  color: #111827; /* text-gray-900 */
 }
 </style>
