@@ -1,4 +1,5 @@
 <template>
+  <Teleport to="body">
   <transition
     enter-active-class="transition duration-200 ease-out"
     enter-from-class="opacity-0 scale-95"
@@ -58,7 +59,7 @@
                   <!-- Upload Controls -->
                   <div class="flex-1 min-w-0">
                     <p class="font-candal text-sm text-gray-800 mb-0.5">Profile Photo</p>
-                    <p class="font-dm-mono text-xs text-gray-400 mb-3">JPG, PNG or GIF · max 2 MB</p>
+                    <p class="font-dm-mono text-xs text-gray-400 mb-3">JPG, PNG or GIF Ãƒâ€šÃ‚Â· max 2 MB</p>
                     <div class="flex items-center gap-2 flex-wrap">
                       <label for="photoUpload" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-candal text-[#00a67e] bg-[#e6f4f1] hover:bg-[#c8ece3] rounded-lg transition-colors border border-[#b0dfd3]">
                         <Camera :size="13" />
@@ -114,14 +115,14 @@
                 <div v-if="!userToEdit" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1.5">Temporary Password <span class="text-red-500">*</span></label>
-                    <input v-model="form.password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="••••••••" />
+                    <input v-model="form.password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1.5">Retype Password <span class="text-red-500">*</span></label>
-                    <input v-model="form.confirmPassword" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="••••••••" />
+                    <input v-model="form.confirmPassword" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢" />
                   </div>
                   <div v-if="passwordMismatch" class="md:col-span-2 text-xs text-red-500 font-semibold mt-1">
-                    ⚠️ Passwords do not match. Please retype correctly.
+                    ÃƒÂ¢Ã…Â¡Ã‚Â ÃƒÂ¯Ã‚Â¸Ã‚Â Passwords do not match. Please retype correctly.
                   </div>
                 </div>
 
@@ -151,6 +152,7 @@
       </div>
     </div>
   </transition>
+</Teleport>
 </template>
 
 <script setup>

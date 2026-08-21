@@ -132,6 +132,7 @@ import PatientList from '@/components/admissions/PatientList.vue';
 import PatientRecords from '@/components/admissions/PatientRecords.vue';
 import UserManagement from '@/components/admissions/UserManagement.vue';
 import SystemSettings from '@/components/admissions/SystemSettings.vue';
+import ReportsScreen from '@/components/admissions/ReportsScreen.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -161,6 +162,7 @@ const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'patients', label: 'Patients', icon: Users },
   { id: 'records', label: 'Records', icon: FileText },
+  { id: 'reports', label: 'Activity Logs', icon: BarChart2 },
   { id: 'user-management', label: 'User Management', icon: UserCog },
   { id: 'settings', label: 'Settings', icon: Settings }
 ];
@@ -185,6 +187,7 @@ function getCurrentModuleComponent() {
     dashboard: AdmissionsDashboard,
     patients: PatientList,
     records: PatientRecords,
+    reports: ReportsScreen,
     'user-management': UserManagement,
     settings: SystemSettings
   };

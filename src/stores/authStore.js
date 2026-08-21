@@ -59,6 +59,22 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updateOwnPassword(newPassword) {
+    try {
+      await api.post('/change-password', { password: newPassword });
+      
+      // Update local state to remove the force flag
+      if (currentUser.value) {
+        currentUser.value.force_password_change = false;
+        localStorage.setItem('moph_auth_user', JSON.stringify(currentUser.value));
+      }
+      return { success: true };
+    } catch (error) {
+      console.error('Failed to update password:', error);
+      return { success: false, message: error.response?.data?.message || 'Failed to update password' };
+    }
+  }
+
   async function logout() {
     try {
       await api.post('/logout');
@@ -81,6 +97,7 @@ export const useAuthStore = defineStore('auth', () => {
     init,
     selectRole,
     login,
+    updateOwnPassword,
     logout
   };
 });

@@ -186,6 +186,16 @@
       </div>
     </div>
   </div>
+  <!-- Reset Confirm Modal -->
+  <ConfirmDialog
+    :show="showResetConfirm"
+    title="Reset Table"
+    message="Are you sure you want to reset the table to its default values?"
+    confirmText="Reset Table"
+    variant="warning"
+    @cancel="showResetConfirm = false"
+    @confirm="confirmReset"
+  />
 </template>
 
 <script setup>

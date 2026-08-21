@@ -5,7 +5,7 @@
     <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white bg-gradient-to-r from-violet-700 to-indigo-500">
       <div>
         <h2 class="text-2xl font-semibold tracking-tight">Market Purchase Records</h2>
-        <p class="text-violet-100 text-sm mt-1">Log daily market purchases — inventory updates automatically</p>
+        <p class="text-violet-100 text-sm mt-1">Log daily market purchases ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â inventory updates automatically</p>
       </div>
       <div class="text-right hidden sm:block">
         <p class="font-medium text-sm">{{ currentDate }}</p>
@@ -217,6 +217,18 @@
     </div>
 
   </div>
+  <!-- Void Confirm Modal -->
+  <ConfirmDialog
+    :show="showVoidConfirm"
+    title="Void Purchase Order"
+    :message="`Are you sure you want to void PO-${orderToVoid?.id}? This will reverse the stock addition.`"
+    confirmText="Void Purchase"
+    loadingText="Voiding..."
+    variant="danger"
+    @cancel="closeVoidConfirm"
+    @confirm="confirmVoid"
+  />
+
 </template>
 
 <script setup>
@@ -275,17 +287,32 @@ function formatCurrency(val) {
 
 function viewOrder(order) { selectedOrder.value = order; }
 
-  async function handleVoid(order) {
-    if (confirm(`Are you sure you want to void ${order.id}? This will reverse the stock addition.`)) {
-      try {
-        await dataStore.voidPurchaseOrder(order.id);
-        selectedOrder.value = null;
-        alert('Purchase successfully voided. Stock has been adjusted.');
-      } catch (e) {
-        alert('Failed to void purchase.');
-      }
-    }
+  import ConfirmDialog from '@/components/ConfirmDialog.vue';
+
+const showVoidConfirm = ref(false);
+const orderToVoid = ref(null);
+
+function handleVoid(order) {
+  orderToVoid.value = order;
+  showVoidConfirm.value = true;
+}
+
+function closeVoidConfirm() {
+  showVoidConfirm.value = false;
+  orderToVoid.value = null;
+}
+
+async function confirmVoid() {
+  if (!orderToVoid.value) return;
+  try {
+    await dataStore.voidPurchaseOrder(orderToVoid.value.id);
+    selectedOrder.value = null;
+  } catch (e) {
+    alert('Failed to void purchase.');
+  } finally {
+    closeVoidConfirm();
   }
+}
 
 var form = ref({ marketLocation: 'Manticao Public Market', date: new Date().toISOString().split('T')[0], items: [], notes: '' });
 

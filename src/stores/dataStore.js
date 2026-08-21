@@ -9,7 +9,7 @@ export const useDataStore = defineStore('data', () => {
   const mealAssignments = ref([]);
   const allMealAssignments = ref([]);
   const dishes = ref([]);
-  const menuCalendar = ref(JSON.parse(localStorage.getItem('moph_menu_calendar') || '[]'));
+  const menuCalendar = ref([]);
   const notifications = ref([]);
   const backflushHistory = ref([]);
   const users = ref([]);
@@ -787,14 +787,50 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
-  function addMenuCalendarEntry(entry) {
-    menuCalendar.value.push(entry);
-    localStorage.setItem('moph_menu_calendar', JSON.stringify(menuCalendar.value));
+  async function fetchMenuCalendar() {
+    try {
+      const response = await api.get('/menu-calendar');
+      menuCalendar.value = response.data;
+    } catch (e) {
+      console.error('Error fetching menu calendar:', e);
+    }
   }
 
-  function deleteMenuCalendarEntry(id) {
-    menuCalendar.value = menuCalendar.value.filter(m => m.id !== id);
-    localStorage.setItem('moph_menu_calendar', JSON.stringify(menuCalendar.value));
+  async function addMenuCalendarEntry(entry) {
+    try {
+      await api.post('/menu-calendar', {
+        date: entry.date,
+        meal_type: entry.mealType,
+        dish_name: entry.dishName
+      });
+      await fetchMenuCalendar();
+    } catch (e) {
+      console.error('Error adding menu calendar entry:', e);
+    }
+  }
+
+  async function deleteMenuCalendarEntry(id) {
+    try {
+      await api.delete(`/menu-calendar/${id}`);
+      await fetchMenuCalendar();
+    } catch (e) {
+      console.error('Error deleting menu calendar entry:', e);
+    }
+  }
+
+  async function fetchActivityLogs() {
+    try {
+      const response = await api.get('/activity-logs');
+      activityLogs.value = response.data.map(log => ({
+        id: log.id,
+        action: log.details || log.action,
+        name: log.patient_name || log.performed_by,
+        time: log.created_at,
+        type: log.action
+      }));
+    } catch (e) {
+      console.error('Error fetching activity logs:', e);
+    }
   }
 
   async function fetchNotifications(role = null) {
@@ -870,6 +906,8 @@ export const useDataStore = defineStore('data', () => {
     fetchStockMovementLogs,
     fetchBackflushHistory,
     fetchUsers,
+    fetchMenuCalendar,
+    fetchActivityLogs,
     addPatient,
     updatePatient,
     addDish,

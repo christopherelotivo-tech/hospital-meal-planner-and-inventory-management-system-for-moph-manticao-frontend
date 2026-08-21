@@ -208,7 +208,7 @@
 
 <script setup>
 
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import {
   CalendarDays,
@@ -223,6 +223,10 @@ import {
 'lucide-vue-next';
 
 const dataStore = useDataStore();
+
+onMounted(async () => {
+  await dataStore.fetchMenuCalendar();
+});
 
 const today = new Date();
 const currentMonth = ref(today.getMonth());

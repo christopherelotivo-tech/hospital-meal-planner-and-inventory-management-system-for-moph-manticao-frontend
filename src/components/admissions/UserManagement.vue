@@ -64,6 +64,28 @@
       @close="closeModal"
       @saved="handleSaved"
     />
+    
+    <!-- Reset Password Modal -->
+    <ResetPasswordModal
+      :show="showResetModal"
+      :user="resetUserTarget"
+      :loading="resettingPassword"
+      :errorMessage="resetPasswordError"
+      @close="closeResetModal"
+      @confirm="handleResetPassword"
+    />
+
+      <!-- Delete Confirm Modal -->
+      <ConfirmDialog
+        :show="showDeleteConfirm"
+        title="Delete User"
+        :message="`Are you sure you want to delete '${userToDelete?.name}'? This action cannot be undone.`"
+        confirmText="Delete User"
+        loadingText="Deleting..."
+        variant="danger"
+      @cancel="closeDeleteConfirm"
+      @confirm="handleConfirmDelete"
+    />
   </div>
 </template>
 
@@ -74,6 +96,8 @@ import { useDataStore } from '@/stores/dataStore';
 
 import { Plus, Edit2, Trash2 } from 'lucide-vue-next';
 import UserModal from './UserModal.vue';
+import ResetPasswordModal from '@/components/ResetPasswordModal.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 
 const dataStore = useDataStore();
 
@@ -133,12 +157,54 @@ function handleSaved() {
 }
 
 function handleDelete(user) {
-  if (confirm(`Are you sure you want to delete "${user.name}"? This action cannot be undone.`)) {
-    dataStore.deleteUser(user.id);
-  }
+  userToDelete.value = user;
+  showDeleteConfirm.value = true;
 }
 
+const showDeleteConfirm = ref(false);
+const userToDelete = ref(null);
+
+function closeDeleteConfirm() {
+  showDeleteConfirm.value = false;
+  userToDelete.value = null;
+}
+
+function handleConfirmDelete() {
+  if (!userToDelete.value) return;
+  dataStore.deleteUser(userToDelete.value.id);
+  closeDeleteConfirm();
+}
+
+// Reset Password Flow
+const showResetModal = ref(false);
+const resetUserTarget = ref(null);
+const resettingPassword = ref(false);
+const resetPasswordError = ref('');
+
 function resetPassword(user) {
-  alert(`Password reset link sent to ${user.email}`);
+  resetUserTarget.value = user;
+  resetPasswordError.value = '';
+  showResetModal.value = true;
+}
+
+function closeResetModal() {
+  showResetModal.value = false;
+  resetUserTarget.value = null;
+}
+
+async function handleResetPassword(newPassword) {
+  if (!resetUserTarget.value) return;
+  
+  resettingPassword.value = true;
+  resetPasswordError.value = '';
+  
+  try {
+    await dataStore.updateUser(resetUserTarget.value.id, { password: newPassword });
+    closeResetModal();
+  } catch (e) {
+    resetPasswordError.value = 'Failed to update password. Please try again.';
+  } finally {
+    resettingPassword.value = false;
+  }
 }
 </script>

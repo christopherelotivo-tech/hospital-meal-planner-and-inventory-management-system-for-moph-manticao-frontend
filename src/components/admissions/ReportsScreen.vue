@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="space-y-6 w-full max-w-full overflow-x-hidden pb-8">
 
     <!-- Header -->
@@ -136,12 +136,16 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { Printer, ClipboardList, Users, UserCheck, LogOut, RefreshCw } from 'lucide-vue-next';
 import { Activity as ActivityIcon } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
+
+onMounted(async () => {
+  await dataStore.fetchActivityLogs();
+});
 
 const totalPatients = computed(() => dataStore.patients.length);
 const activePatients = computed(() => dataStore.patients.filter(function(p) { return p.status === 'Active'; }).length);

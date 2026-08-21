@@ -77,12 +77,19 @@
         <slot></slot>
       </div>
     </div>
+
+    <!-- Force Password Change Modal (Global) -->
+    <ForcePasswordChangeModal v-if="authStore.currentUser?.force_password_change" />
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue';
 import { Menu } from 'lucide-vue-next';
+import { useAuthStore } from '@/stores/authStore';
+import ForcePasswordChangeModal from '@/components/ForcePasswordChangeModal.vue';
+
+const authStore = useAuthStore();
 
 const props = defineProps({
   contentPaddingClass: {
