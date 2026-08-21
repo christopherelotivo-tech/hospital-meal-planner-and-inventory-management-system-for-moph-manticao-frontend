@@ -4,7 +4,7 @@ import api from '@/utils/api';
 
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref(null);
-  const selectedRole = ref(null);
+  const selectedRole = ref(localStorage.getItem('moph_selected_role') || null);
   const isAuthenticated = ref(false);
 
   // Initialize store state from localStorage (persists login across refreshes)
@@ -25,6 +25,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function selectRole(role) {
     selectedRole.value = role;
+    localStorage.setItem('moph_selected_role', role);
   }
 
   async function login(email, password, role) {

@@ -32,6 +32,11 @@
         
         <!-- Scrollable Form Body -->
         <div class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-gray-50/30 custom-scrollbar">
+          <!-- Error Message -->
+          <div v-if="errorMessage" class="mb-6 p-4 rounded-xl bg-red-50 border border-red-100 flex items-start space-x-3">
+            <span class="text-red-500 font-bold">Error:</span>
+            <span class="text-red-700 text-sm font-medium">{{ errorMessage }}</span>
+          </div>
           <form id="userForm" @submit.prevent="handleSubmit" class="space-y-8">
             
             <!-- Personal Information -->
@@ -143,10 +148,11 @@
           <button type="button" @click="$emit('close')" class="px-5 py-2.5 text-sm font-bold text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors">
             Cancel
           </button>
-          <button type="submit" form="userForm" class="px-6 py-2.5 bg-[#00a67e] hover:bg-[#008a61] text-white text-sm font-bold rounded-xl transition-colors shadow-sm flex items-center space-x-2">
-            <Save v-if="userToEdit" :size="18" />
+          <button type="submit" form="userForm" :disabled="loading" class="px-6 py-2.5 bg-[#00a67e] hover:bg-[#008a61] text-white text-sm font-bold rounded-xl transition-colors shadow-sm flex items-center space-x-2 disabled:opacity-70 disabled:cursor-not-allowed">
+            <span v-if="loading" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <Save v-else-if="userToEdit" :size="18" />
             <UserPlus v-else :size="18" />
-            <span>{{ userToEdit ? 'Save Changes' : 'Create User' }}</span>
+            <span>{{ loading ? 'Saving...' : (userToEdit ? 'Save Changes' : 'Create User') }}</span>
           </button>
         </div>
       </div>
@@ -176,6 +182,8 @@ const emit = defineEmits(['close', 'saved']);
 const dataStore = useDataStore();
 
 const passwordResetSent = ref(false);
+const loading = ref(false);
+const errorMessage = ref('');
 
 const form = ref({
   name: '',
@@ -196,6 +204,7 @@ const passwordMismatch = computed(() => {
 
 watch(() => props.userToEdit, (newVal) => {
   passwordResetSent.value = false;
+  errorMessage.value = '';
   if (newVal) {
     form.value = {
       name: newVal.name || '',
@@ -221,11 +230,14 @@ watch(() => props.userToEdit, (newVal) => {
   }
 }, { immediate: true });
 
-function handleSubmit() {
+async function handleSubmit() {
   if (!form.value.name || !form.value.role || !form.value.email) return;
 
   // Block submission if passwords mismatch when creating a new user
   if (!props.userToEdit && passwordMismatch.value) return;
+
+  loading.value = true;
+  errorMessage.value = '';
 
   const userData = {
     name: form.value.name,
@@ -237,16 +249,24 @@ function handleSubmit() {
     password: form.value.password
   };
 
-  if (props.userToEdit) {
-    dataStore.updateUser(props.userToEdit.id, userData);
-    emit('saved', { ...props.userToEdit, ...userData });
-  } else {
-    dataStore.addUser(userData).then((newUser) => {
+  try {
+    if (props.userToEdit) {
+      await dataStore.updateUser(props.userToEdit.id, userData);
+      emit('saved', { ...props.userToEdit, ...userData });
+    } else {
+      const newUser = await dataStore.addUser(userData);
       emit('saved', newUser);
-    });
+    }
+    emit('close');
+  } catch (e) {
+    if (e.response && e.response.status === 422) {
+      errorMessage.value = Object.values(e.response.data.errors).flat().join(' ');
+    } else {
+      errorMessage.value = e.response?.data?.message || 'Failed to save user. Please check your connection.';
+    }
+  } finally {
+    loading.value = false;
   }
-
-  emit('close');
 }
 
 function resetPassword() {
