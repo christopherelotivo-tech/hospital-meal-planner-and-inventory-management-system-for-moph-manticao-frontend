@@ -29,15 +29,21 @@
         class="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden shrink-0 transition-all duration-300"
         :class="isSidebarOpen ? 'w-[300px]' : 'w-[72px]'"
       >
-        <div class="p-3 border-b border-gray-100 bg-gray-50 flex justify-between items-center shrink-0">
-          <h2 v-if="isSidebarOpen" class="font-bold text-gray-800 flex items-center space-x-2 whitespace-nowrap">
-            <Users :size="16" class="text-emerald-600" />
-            <span>Diet Groups</span>
-          </h2>
-          <button @click="isSidebarOpen = !isSidebarOpen" class="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 transition-colors mx-auto">
-            <PanelLeftClose v-if="isSidebarOpen" :size="18" />
-            <PanelLeftOpen v-else :size="18" />
-          </button>
+        <div class="p-3 border-b border-gray-100 bg-gray-50 flex flex-col gap-2 shrink-0">
+          <div class="flex justify-between items-center">
+            <h2 v-if="isSidebarOpen" class="font-bold text-gray-800 flex items-center space-x-2 whitespace-nowrap">
+              <Users :size="16" class="text-emerald-600" />
+              <span>Diet Groups</span>
+            </h2>
+            <button @click="isSidebarOpen = !isSidebarOpen" class="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 transition-colors" :class="!isSidebarOpen ? 'mx-auto' : ''">
+              <PanelLeftClose v-if="isSidebarOpen" :size="18" />
+              <PanelLeftOpen v-else :size="18" />
+            </button>
+          </div>
+          <div v-if="isSidebarOpen" class="flex items-center space-x-2 mt-1 px-1">
+            <input type="checkbox" id="toggleAssigned" v-model="includeAssignedPatients" class="w-3.5 h-3.5 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer">
+            <label for="toggleAssigned" class="text-xs text-gray-600 font-medium cursor-pointer select-none">Include already assigned</label>
+          </div>
         </div>
         
         <div class="overflow-y-auto flex-1 p-2 space-y-2">
@@ -348,6 +354,7 @@ const authStore = useAuthStore();
 const selectedDate = ref(new Date().toISOString().split('T')[0]);
 const selectedGroup = ref(null);
 const isSidebarOpen = ref(true);
+const includeAssignedPatients = ref(false);
 
 // ── Group Patients by Diet ──────────────────────────────────────────────
 const dietGroups = computed(() => {
@@ -364,7 +371,10 @@ const dietGroups = computed(() => {
       .map(ma => ma.patientId)
   );
   
-  const unassignedPatients = activePatients.filter(p => !individuallyAssignedIds.has(p.id));
+  const unassignedPatients = activePatients.filter(p => {
+    if (includeAssignedPatients.value) return true;
+    return !individuallyAssignedIds.has(p.id);
+  });
   
   unassignedPatients.forEach(patient => {
     // Find patient's latest prescription
@@ -609,6 +619,57 @@ function showPrepSheetPreview() {
     return;
   }
   
+  // 1. Locked / Cooked Meal Check
+  const lockedWarnings = [];
+  dietGroups.value.forEach(group => {
+    group.patients.forEach(patient => {
+      const existingMeal = dataStore.mealAssignments.find(m => m.patientId === patient.id && m.date === selectedDate.value);
+      if (existingMeal) {
+        if (existingMeal.status === 'ready' || existingMeal.status === 'served' || existingMeal.breakfastStatus === 'ready' || existingMeal.lunchStatus === 'ready' || existingMeal.dinnerStatus === 'ready') {
+          lockedWarnings.push(`- ${patient.name} (${group.dietType}): Meal already produced by Kitchen`);
+        }
+      }
+    });
+  });
+
+  if (lockedWarnings.length > 0) {
+    alert(`❌ CANNOT DISPATCH\n\nThe following patients have meals that the Kitchen has already produced or served:\n${lockedWarnings.join('\n')}\n\nYou cannot overwrite these meals. Please uncheck "Include already assigned" or contact Admin.`);
+    return; // Hard block bulk overwrite of cooked meals
+  }
+
+  // 2. Allergen Check across all patients
+  const allergenWarnings = [];
+  dietGroups.value.forEach(group => {
+    const sel = groupSelections[group.dietType];
+    const groupDishes = [
+      sel.breakfastCarb, sel.breakfastProtein, sel.breakfastSide,
+      sel.lunchCarb, sel.lunchProtein, sel.lunchSide,
+      sel.dinnerCarb, sel.dinnerProtein, sel.dinnerSide
+    ].filter(Boolean);
+    
+    group.patients.forEach(patient => {
+      const rx = dataStore.prescriptions.find(p => p.patientId === patient.id && p.status === 'Active');
+      if (rx && rx.allergies && rx.allergies.length > 0) {
+        groupDishes.forEach(dish => {
+          if (dish.allergens && dish.allergens.length > 0) {
+            const conflict = dish.allergens.find(a => rx.allergies.includes(a));
+            if (conflict) {
+              allergenWarnings.push(`- ${patient.name} (${group.dietType}) is allergic to ${conflict} (found in "${dish.name}")`);
+            }
+          }
+        });
+      }
+    });
+  });
+
+  if (allergenWarnings.length > 0) {
+    const uniqueWarnings = [...new Set(allergenWarnings)];
+    const proceed = confirm(`⚠️ ALLERGEN WARNING ⚠️\n\nThe following patients have allergen conflicts with the assigned meals:\n${uniqueWarnings.join('\n')}\n\nDo you still want to proceed and assign these meals?`);
+    if (!proceed) {
+      return;
+    }
+  }
+
   checkedIngredients.value = []; // Reset checkboxes when modal opens
   isPreviewModalOpen.value = true;
 }

@@ -124,6 +124,7 @@ export const useDataStore = defineStore('data', () => {
         carbs: parseFloat(dish.carbs || 0),
         fat: parseFloat(dish.fat || 0),
         sodium: parseFloat(dish.sodium || 0),
+        allergens: dish.allergens || [],
         ingredients: mappedIngredients
       };
       await api.post('/dishes', payload);
@@ -153,6 +154,7 @@ export const useDataStore = defineStore('data', () => {
         carbs: parseFloat(updates.carbs || 0),
         fat: parseFloat(updates.fat || 0),
         sodium: parseFloat(updates.sodium || 0),
+        allergens: updates.allergens || [],
         ingredients: mappedIngredients
       };
       await api.put(`/dishes/${id}`, payload);
@@ -790,7 +792,19 @@ export const useDataStore = defineStore('data', () => {
   async function fetchMenuCalendar() {
     try {
       const response = await api.get('/menu-calendar');
-      menuCalendar.value = response.data;
+      menuCalendar.value = response.data.map(entry => {
+        const dish = dishes.value.find(d => d.name === entry.dish_name) || {};
+        return {
+          id: entry.id,
+          date: entry.date,
+          dishId: dish.id || null,
+          dishName: entry.dish_name,
+          mealType: entry.meal_type,
+          dietCategory: dish.dietCategories ? dish.dietCategories[0] : 'Normal Diet (Regular Diet)',
+          cost: dish.cost || 0,
+          calories: dish.calories || 0
+        };
+      });
     } catch (e) {
       console.error('Error fetching menu calendar:', e);
     }

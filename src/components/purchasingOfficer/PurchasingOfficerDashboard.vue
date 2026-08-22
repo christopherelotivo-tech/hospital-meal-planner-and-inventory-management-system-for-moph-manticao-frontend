@@ -64,14 +64,19 @@
         <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" :size="18" />
         <input type="text" v-model="searchQuery" placeholder="Search Market List..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none text-sm text-slate-700 shadow-sm transition-all bg-white" />
       </div>
-      <div class="flex space-x-3">
-        <button @click="showUnplannedModal = true" class="px-6 py-2.5 rounded-lg text-purple-700 font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center space-x-2">
-          <Plus :size="18" />
-          <span>Add Unplanned Purchase</span>
+      <div class="flex flex-wrap gap-2 md:space-x-3">
+        <button @click="showBulkStockModal = true" class="px-4 md:px-6 py-2.5 rounded-lg text-emerald-700 font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center space-x-2">
+          <PackagePlus :size="18" />
+          <span class="hidden sm:inline">Bulk Stock In</span>
+          <span class="sm:hidden">Bulk</span>
         </button>
-        <button @click="printList" class="px-6 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-slate-600 hover:bg-slate-700 flex items-center space-x-2">
+        <button @click="showUnplannedModal = true" class="px-4 md:px-6 py-2.5 rounded-lg text-purple-700 font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center space-x-2">
+          <Plus :size="18" />
+          <span class="hidden sm:inline">Unplanned</span>
+        </button>
+        <button @click="printList" class="px-4 md:px-6 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-slate-600 hover:bg-slate-700 flex items-center space-x-2">
           <Printer :size="18" />
-          <span>Print Market List</span>
+          <span class="hidden sm:inline">Print</span>
         </button>
       </div>
     </div>
@@ -79,6 +84,41 @@
     <!-- Zone 4: Primary Content Grid Workspace -->
     <div class="flex flex-col gap-6 mt-6">
       
+      <!-- Smart Buy Alerts -->
+      <div v-if="smartBuyList.length > 0" class="bg-red-50 border border-red-200 rounded-xl shadow-sm overflow-hidden transition-all">
+         <div @click="isSmartBuyExpanded = !isSmartBuyExpanded" class="p-4 border-b border-red-200 bg-red-100 flex items-center justify-between cursor-pointer hover:bg-red-200/60 transition-colors">
+           <div class="flex items-center space-x-2 text-red-800">
+             <AlertTriangle :size="18" class="shrink-0" />
+             <h3 class="font-bold text-sm">Smart Buy Alerts: <span class="font-medium ml-1">{{ smartBuyList.length }} items running low</span></h3>
+           </div>
+           <div class="text-red-700 shrink-0">
+             <ChevronUp v-if="isSmartBuyExpanded" :size="18" />
+             <ChevronDown v-else :size="18" />
+           </div>
+         </div>
+         
+         <div v-show="isSmartBuyExpanded" class="flex flex-col px-2 py-1 bg-white">
+           <div v-for="item in smartBuyList" :key="item.id" class="flex items-center justify-between p-3 border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
+             <div class="flex-1 min-w-0 pr-3">
+               <h4 class="font-bold text-slate-800 capitalize text-[15px] truncate">{{ item.name }}</h4>
+               <div class="flex items-center text-xs mt-1">
+                 <span class="text-red-600 font-bold">{{ item.quantity }} {{ item.unit }} left</span>
+                 <span class="text-slate-300 mx-2">|</span>
+                 <span class="text-slate-500">Reorder at {{ item.reorderLevel }}</span>
+               </div>
+             </div>
+             <div class="flex items-center space-x-2 shrink-0">
+               <button @click="dismissSmartBuyAlert(item)" :disabled="isDismissing" title="Stop monitoring this item" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold rounded-lg transition-colors border border-slate-200 shadow-sm active:scale-95 disabled:opacity-50">
+                 <X :size="14" />
+               </button>
+               <button @click="buySmartItem(item)" class="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold rounded-lg transition-colors border border-red-100 shadow-sm active:scale-95 whitespace-nowrap">
+                 + Add
+               </button>
+             </div>
+           </div>
+         </div>
+      </div>
+
       <!-- Ingredient Inventory Data Table -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
         <div class="p-5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
@@ -90,7 +130,50 @@
             <button class="text-xs font-semibold px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-600 shadow-sm">Filter</button>
           </div>
         </div>
-        <div class="overflow-x-auto">
+        <!-- Mobile Card Layout -->
+        <div class="md:hidden flex flex-col gap-3 p-4 bg-slate-50">
+          <div v-for="item in filteredList" :key="item.id" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 relative" :class="{'border-emerald-200 bg-emerald-50/20': item.status === 'Purchased', 'border-orange-200 bg-orange-50/20': item.isSubstitute}">
+            
+            <div class="flex justify-between items-start mb-2">
+              <div>
+                <h4 class="font-bold text-slate-800 text-lg" :class="item.status === 'Purchased' && !item.isSubstitute ? 'text-slate-400 line-through' : ''">{{ item.name }}</h4>
+                <span v-if="item.isSubstitute" class="text-[10px] font-bold text-orange-600 mt-0.5 block">UNPLANNED / SUBSTITUTE</span>
+              </div>
+              <div class="text-right">
+                <span class="text-lg font-bold text-purple-700">{{ item.quantity }} <span class="text-sm font-medium text-purple-500">{{ item.unit }}</span></span>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center mt-4">
+              <span v-if="item.status === 'Pending'" class="flex items-center space-x-1 text-amber-600 font-medium text-xs">
+                <Clock :size="14" />
+                <span>Pending Purchase</span>
+              </span>
+              <span v-else class="flex items-center space-x-1 text-emerald-600 font-bold text-xs">
+                <CheckCircle :size="14" />
+                <span>Purchased</span>
+              </span>
+
+              <div>
+                <button v-if="item.status === 'Pending'" @click="openReceiptModal(item)" class="text-xs font-semibold px-4 py-2 rounded-lg bg-purple-600 text-white shadow-sm">
+                  Log Purchase
+                </button>
+                <button v-else-if="!item.isSubstitute" @click="undoPurchase(item.id)" class="text-xs font-semibold px-4 py-2 rounded-lg bg-slate-200 text-slate-700 shadow-sm">
+                  Undo
+                </button>
+                <button v-else @click="removeSubstitute(item.id)" class="text-xs font-semibold px-4 py-2 rounded-lg bg-red-100 text-red-700 shadow-sm">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+          <div v-if="filteredList.length === 0" class="text-center py-6 text-sm text-slate-500">
+            No items needed for today.
+          </div>
+        </div>
+
+        <!-- Desktop Table Layout -->
+        <div class="overflow-x-auto hidden md:block">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-white border-b border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -153,14 +236,43 @@
       </div>
 
       <!-- Ingredient Master List (with category management) -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden mt-6">
         <div class="p-5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
           <div>
-            <h3 class="font-bold text-slate-800">Ingredient Master List</h3>
-            <p class="text-xs text-slate-500 mt-1">Manage ingredient details and report categories for the Provincial Capitol Report.</p>
+            <h3 class="font-bold text-slate-800">Ingredient Master List & Inventory</h3>
+            <p class="text-xs text-slate-500 mt-1">Manage ingredient details and view current stock levels.</p>
           </div>
         </div>
-        <div class="overflow-x-auto">
+        
+        <!-- Mobile Card Layout -->
+        <div class="md:hidden flex flex-col gap-3 p-4 bg-slate-50">
+          <div v-for="ing in dataStore.inventory" :key="ing.id" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex justify-between items-start mb-2">
+              <h4 class="font-bold text-slate-800 capitalize text-lg">{{ ing.name }}</h4>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full" :class="ing.status === 'Low Stock' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'">
+                {{ ing.status }}
+              </span>
+            </div>
+            <div class="flex justify-between items-center mb-3">
+              <span class="text-xs font-medium text-slate-500">{{ ing.category || 'Other' }}</span>
+              <div class="text-right">
+                <span class="text-sm font-bold text-purple-700">Stock: {{ ing.quantity }} {{ ing.unit }}</span>
+              </div>
+            </div>
+            <div class="border-t border-slate-100 pt-3 text-right">
+              <button @click="openEditIngredient(ing)" class="text-xs font-semibold px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center space-x-1 ml-auto">
+                <Pencil :size="14" />
+                <span>Edit</span>
+              </button>
+            </div>
+          </div>
+          <div v-if="dataStore.inventory.length === 0" class="text-center py-6 text-sm text-slate-500">
+            No ingredients found.
+          </div>
+        </div>
+
+        <!-- Desktop Table Layout -->
+        <div class="overflow-x-auto hidden md:block">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-white border-b border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -176,16 +288,7 @@
               <tr v-for="ing in dataStore.inventory" :key="ing.id" class="hover:bg-slate-50 transition-colors">
                 <td class="py-3 px-5 text-sm font-semibold text-slate-800 capitalize">{{ ing.name }}</td>
                 <td class="py-3 px-5">
-                  <span class="text-xs font-medium px-2.5 py-1 rounded-full" :class="{
-                    'bg-amber-100 text-amber-800': ing.category === 'Cereals/Rice',
-                    'bg-red-100 text-red-800': ing.category === 'Meat/Poultry',
-                    'bg-blue-100 text-blue-800': ing.category === 'Fish/Seafood',
-                    'bg-green-100 text-green-800': ing.category === 'Vegetables/Fruits',
-                    'bg-orange-100 text-orange-800': ing.category === 'Condiments/Cooking Needs',
-                    'bg-purple-100 text-purple-800': ing.category === 'LPG/Fuel',
-                    'bg-pink-100 text-pink-800': ing.category === 'Dairy/Eggs',
-                    'bg-slate-100 text-slate-600': !ing.category || ing.category === 'Other',
-                  }">
+                  <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
                     {{ ing.category || 'Other' }}
                   </span>
                 </td>
@@ -302,7 +405,7 @@
               <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">₱</span>
               <input type="number" step="0.01" v-model.number="receiptForm.totalCost" required placeholder="0.00" min="0" class="w-full pl-9 pr-4 py-3 border border-slate-300 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none text-lg font-bold text-slate-800 shadow-sm transition-all" />
             </div>
-            <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Enter the total amount paid at the market so the Dietitian's Estimated Budget automatically updates with today's real prices.</p>
+            <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Enter the total amount paid at the market.</p>
           </div>
 
           <!-- footer buttons -->
@@ -313,6 +416,70 @@
             <button type="submit" class="px-5 py-2.5 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors shadow-sm text-sm flex items-center space-x-2">
               <CheckCircle :size="16" />
               <span>Confirm Purchase</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bulk Stock In Modal -->
+    <div v-if="showBulkStockModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden">
+        <div class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white p-5 flex items-center justify-between shrink-0">
+          <div class="flex items-center space-x-2">
+            <PackagePlus :size="24" />
+            <h3 class="text-xl font-bold">Bulk Stock In / Consumables</h3>
+          </div>
+          <button @click="showBulkStockModal = false" class="text-white hover:text-emerald-100 transition-colors p-1 bg-white/10 rounded-lg">
+            <X :size="20" />
+          </button>
+        </div>
+
+        <form @submit.prevent="handleBulkStockIn" class="p-6 space-y-4 overflow-y-auto">
+          <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100 mb-4">
+            <p class="text-xs text-emerald-800">Use this to log bulk purchases (e.g. 25kg Rice, 1 Gallon Oil). The system will skip adding these items to the Daily Market List until the stock runs low.</p>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Select Ingredient / Consumable *</label>
+            <!-- Standard browser datalist for autocomplete, or just a text input for simplicity -->
+            <input type="text" v-model="bulkForm.name" required list="inventory-list" placeholder="Search or type new ingredient..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm" />
+            <datalist id="inventory-list">
+              <option v-for="ing in dataStore.inventory" :key="ing.id" :value="ing.name"></option>
+            </datalist>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1">Quantity Added *</label>
+              <input type="number" step="any" v-model.number="bulkForm.quantity" required min="0.1" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1">Unit *</label>
+              <select v-model="bulkForm.unit" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm bg-white">
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+                <option value="liters">liters</option>
+                <option value="gallons">gallons</option>
+                <option value="pieces">pieces</option>
+                <option value="sacks">sacks</option>
+                <option value="packs">packs</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Total Cost (₱) *</label>
+            <input type="number" step="any" v-model.number="bulkForm.totalCost" required min="0" placeholder="0.00" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm" />
+          </div>
+
+          <div class="border-t border-slate-100 pt-5 mt-6 flex gap-3 justify-end shrink-0">
+            <button type="button" @click="showBulkStockModal = false" class="px-6 py-2.5 text-slate-700 font-semibold bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm text-sm">
+              Cancel
+            </button>
+            <button type="submit" class="px-6 py-2.5 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700 transition-colors shadow-sm text-sm flex items-center space-x-2">
+              <PackagePlus :size="16" />
+              <span>Log Bulk Stock In</span>
             </button>
           </div>
         </form>
@@ -455,17 +622,19 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import api from '@/utils/api';
-import { ShoppingCart, CheckCircle, Clock, Search, Printer, Plus, X, Pencil } from 'lucide-vue-next';
+import { ShoppingCart, CheckCircle, Clock, Search, Printer, Plus, X, Pencil, PackagePlus, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
 
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 const searchQuery = ref('');
+const isSmartBuyExpanded = ref(true);
+const isDismissing = ref(false);
 
 // Dynamic JIT ingredients aggregation for today's menu
 const dailyMarketList = ref([]); 
-watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.stockMovementLogs], () => {
+watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.stockMovementLogs, () => dataStore.inventory], () => {
   const today = new Date();
   const todayStr = today.toISOString().split('T')[0];
 
@@ -511,23 +680,42 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.
   });
 
   // 3. Format list for table rendering
-  dailyMarketList.value = Object.values(aggregation).map((item, index) => {
-    // Check if already purchased today in the stock movement logs
-    const alreadyPurchased = (dataStore.stockMovementLogs || []).some(log => {
-      const logDate = new Date(log.timestamp).toISOString().split('T')[0];
-      return logDate === todayStr && log.action === 'Stock In' && log.itemName.toLowerCase() === item.name.toLowerCase();
-    });
+  const generatedItems = [];
+  Object.values(aggregation).forEach((item, index) => {
+    // SMART INVENTORY CHECK: Check if there's enough stock
+    let needsPurchase = true;
+    const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+    
+    if (invItem) {
+      // Compare units? We assume they align for simplicity, or we convert if needed. 
+      // For now, assume unit parity.
+      const remainingStock = invItem.quantity - item.quantity;
+      if (remainingStock > invItem.reorderLevel) {
+        // Sufficient stock exists! No need to purchase today.
+        needsPurchase = false;
+      }
+    }
 
-    return {
-      id: `M${String(index + 1).padStart(3, '0')}`,
-      name: item.name,
-      category: item.category,
-      quantity: parseFloat(item.quantity.toFixed(2)),
-      unit: item.unit,
-      status: alreadyPurchased ? 'Purchased' : 'Pending',
-      totalCost: null
-    };
+    if (needsPurchase) {
+      // Check if already purchased today in the stock movement logs
+      const alreadyPurchased = (dataStore.stockMovementLogs || []).some(log => {
+        const logDate = new Date(log.timestamp).toISOString().split('T')[0];
+        return logDate === todayStr && log.action === 'Stock In' && log.itemName.toLowerCase() === item.name.toLowerCase();
+      });
+
+      generatedItems.push({
+        id: `M${String(index + 1).padStart(3, '0')}`,
+        name: item.name,
+        category: item.category,
+        quantity: parseFloat(item.quantity.toFixed(2)),
+        unit: item.unit,
+        status: alreadyPurchased ? 'Purchased' : 'Pending',
+        totalCost: null
+      });
+    }
   });
+  
+  dailyMarketList.value = generatedItems;
 }, { immediate: true });
 
 const totalItems = computed(() => dailyMarketList.value.length);
@@ -644,6 +832,89 @@ function handleUnplannedPurchase() {
     reason: ''
   };
   showUnplannedModal.value = false;
+}
+
+const smartBuyList = computed(() => {
+  return dataStore.inventory.filter(item => item.reorderLevel > 0 && item.quantity <= item.reorderLevel);
+});
+
+async function dismissSmartBuyAlert(item) {
+  if (!confirm(`Are you sure you want to stop tracking low stock alerts for ${item.name}? You can turn it back on anytime by editing the ingredient and setting a Reorder Level > 0.`)) {
+    return;
+  }
+  
+  isDismissing.value = true;
+  try {
+    await api.put(`/ingredients/${item.id}`, {
+      name: item.name,
+      category: item.category,
+      reorder_level: 0,
+      unit_of_measurement: item.unit
+    });
+    await dataStore.fetchIngredients();
+  } catch (e) {
+    console.error('Failed to dismiss alert:', e);
+    alert('Failed to remove alert. Please try again.');
+  } finally {
+    isDismissing.value = false;
+  }
+}
+
+function buySmartItem(item) {
+  let suggestedQty = item.reorderLevel > 0 ? (item.reorderLevel * 2) - item.quantity : 5;
+  if (suggestedQty <= 0) suggestedQty = 1;
+  
+  unplannedForm.value = {
+    name: item.name,
+    category: item.category || 'Other',
+    quantity: suggestedQty,
+    unit: item.unit,
+    totalCost: null,
+    reason: 'Restock Low Inventory'
+  };
+  showUnplannedModal.value = true;
+}
+
+// Bulk Stock In Logic
+const showBulkStockModal = ref(false);
+const bulkForm = ref({
+  name: '',
+  quantity: 1,
+  unit: 'kg',
+  totalCost: null
+});
+
+function handleBulkStockIn() {
+  if (!bulkForm.value.name || !bulkForm.value.quantity) return;
+  
+  // Save to global history and update inventory stock
+  dataStore.addPurchaseOrder({
+    id: `PO${Date.now()}`,
+    marketLocation: 'Bulk Supplier',
+    date: new Date().toISOString().split('T')[0],
+    items: [{ 
+      name: bulkForm.value.name, 
+      qty: bulkForm.value.quantity, 
+      unit: bulkForm.value.unit, 
+      cost: bulkForm.value.totalCost 
+    }],
+    totalCost: bulkForm.value.totalCost,
+    notes: `Bulk Stock In`
+  });
+  
+  // Force a recompute of the dailyMarketList by slightly modifying it or re-fetching?
+  // `dataStore.addPurchaseOrder` calls `fetchIngredients`, which updates `dataStore.inventory`.
+  // The watch function depends on `dataStore.inventory`? No, it depends on `dataStore.mealAssignments, dataStore.dishes, dataStore.stockMovementLogs`.
+  // Adding `dataStore.inventory` to the watcher dependency array will fix it. Let me update the watcher dependencies above.
+  
+  bulkForm.value = {
+    name: '',
+    quantity: 1,
+    unit: 'kg',
+    totalCost: null
+  };
+  showBulkStockModal.value = false;
+  alert('Bulk stock logged successfully. It has been added to inventory.');
 }
 
 function removeSubstitute(id) {

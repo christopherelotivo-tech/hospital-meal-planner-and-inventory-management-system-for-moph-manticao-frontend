@@ -104,15 +104,24 @@
         </div>
         <div class="p-5" :class="{ 'bg-slate-50': breakfastCompleted }">
           
-          <div v-if="!breakfastCompleted" class="flex items-center justify-between p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-orange-300 transition-colors cursor-pointer" @click="markBreakfastComplete">
-            <div class="flex items-center space-x-4">
-              <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-orange-500 transition-colors"></div>
-              <div>
-                <h4 class="font-bold text-slate-800">Breakfast Preparation</h4>
-                <p class="text-sm text-purple-600 font-medium">All Diets (Regular, DM, etc.)</p>
+          <div v-if="!breakfastCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-orange-300 transition-colors cursor-pointer" @click="markBreakfastComplete">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center space-x-4">
+                <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-orange-500 transition-colors mt-0.5"></div>
+                <div>
+                  <h4 class="font-bold text-slate-800">Breakfast Preparation</h4>
+                  <p class="text-xs text-slate-500">Click to mark complete</p>
+                </div>
               </div>
+              <span class="text-sm font-semibold text-slate-500">{{ breakfastCount }} Total Patients</span>
             </div>
-            <span class="text-sm font-semibold text-slate-500">{{ breakfastCount }} Servings</span>
+            <div class="mt-4 pl-10 space-y-1.5">
+              <div v-for="dish in breakfastMenu" :key="dish.name" class="flex justify-between items-center bg-orange-50/50 border border-orange-100 p-2 rounded-md">
+                <span class="text-sm font-semibold text-slate-700">{{ dish.name }}</span>
+                <span class="text-sm font-bold text-orange-600">{{ dish.totalServings.toFixed(1) }} <span class="text-[10px] font-medium text-slate-500 uppercase">servings</span></span>
+              </div>
+              <div v-if="breakfastMenu.length === 0" class="text-sm text-slate-500 italic p-2">No menu assigned.</div>
+            </div>
           </div>
           
           <div v-else class="flex items-center justify-between p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
@@ -139,7 +148,7 @@
             </div>
             <div v-else-if="breakfastCount > 0 && breakfastCompleted" class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
             <CheckCircle :size="18" />
-            <span>Breakfast production completed! Raw ingredients (Eggs, Butter, Milk) have been automatically deducted.</span>
+            <span>Breakfast production completed! Raw ingredients based on today's menu have been automatically deducted.</span>
           </div>
         </div>
       </div>
@@ -163,15 +172,24 @@
         </div>
         <div class="p-5" :class="{ 'bg-slate-50': lunchCompleted }">
           
-          <div v-if="!lunchCompleted" class="flex items-center justify-between p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-blue-300 transition-colors cursor-pointer" @click="markLunchComplete">
-            <div class="flex items-center space-x-4">
-              <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-blue-500 transition-colors"></div>
-              <div>
-                <h4 class="font-bold text-slate-800">Lunch Preparation</h4>
-                <p class="text-sm text-purple-600 font-medium">All Diets (Regular, DM, etc.)</p>
+          <div v-if="!lunchCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-blue-300 transition-colors cursor-pointer" @click="markLunchComplete">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center space-x-4">
+                <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-blue-500 transition-colors mt-0.5"></div>
+                <div>
+                  <h4 class="font-bold text-slate-800">Lunch Preparation</h4>
+                  <p class="text-xs text-slate-500">Click to mark complete</p>
+                </div>
               </div>
+              <span class="text-sm font-semibold text-slate-500">{{ lunchCount }} Total Patients</span>
             </div>
-            <span class="text-sm font-semibold text-slate-500">{{ lunchCount }} Servings</span>
+            <div class="mt-4 pl-10 space-y-1.5">
+              <div v-for="dish in lunchMenu" :key="dish.name" class="flex justify-between items-center bg-blue-50/50 border border-blue-100 p-2 rounded-md">
+                <span class="text-sm font-semibold text-slate-700">{{ dish.name }}</span>
+                <span class="text-sm font-bold text-blue-600">{{ dish.totalServings.toFixed(1) }} <span class="text-[10px] font-medium text-slate-500 uppercase">servings</span></span>
+              </div>
+              <div v-if="lunchMenu.length === 0" class="text-sm text-slate-500 italic p-2">No menu assigned.</div>
+            </div>
           </div>
           
           <div v-else class="flex items-center justify-between p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
@@ -198,7 +216,7 @@
             </div>
             <div v-else-if="lunchCount > 0 && lunchCompleted" class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
             <CheckCircle :size="18" />
-            <span>Lunch production completed! Raw ingredients (Vegetables, Cooking Oil, Potatoes) have been automatically deducted.</span>
+            <span>Lunch production completed! Raw ingredients based on today's menu have been automatically deducted.</span>
           </div>
         </div>
       </div>
@@ -222,15 +240,24 @@
         </div>
         <div class="p-5" :class="{ 'bg-slate-50': dinnerCompleted }">
           
-          <div v-if="!dinnerCompleted" class="flex items-center justify-between p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-red-300 transition-colors cursor-pointer" @click="markDinnerComplete">
-            <div class="flex items-center space-x-4">
-              <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-red-500 transition-colors"></div>
-              <div>
-                <h4 class="font-bold text-slate-800">Dinner Preparation</h4>
-                <p class="text-sm text-purple-600 font-medium">All Diets (Regular, DM, etc.)</p>
+          <div v-if="!dinnerCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-red-300 transition-colors cursor-pointer" @click="markDinnerComplete">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center space-x-4">
+                <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-red-500 transition-colors mt-0.5"></div>
+                <div>
+                  <h4 class="font-bold text-slate-800">Dinner Preparation</h4>
+                  <p class="text-xs text-slate-500">Click to mark complete</p>
+                </div>
               </div>
+              <span class="text-sm font-semibold text-slate-500">{{ dinnerCount }} Total Patients</span>
             </div>
-            <span class="text-sm font-semibold text-slate-500">{{ dinnerCount }} Servings</span>
+            <div class="mt-4 pl-10 space-y-1.5">
+              <div v-for="dish in dinnerMenu" :key="dish.name" class="flex justify-between items-center bg-red-50/50 border border-red-100 p-2 rounded-md">
+                <span class="text-sm font-semibold text-slate-700">{{ dish.name }}</span>
+                <span class="text-sm font-bold text-red-600">{{ dish.totalServings.toFixed(1) }} <span class="text-[10px] font-medium text-slate-500 uppercase">servings</span></span>
+              </div>
+              <div v-if="dinnerMenu.length === 0" class="text-sm text-slate-500 italic p-2">No menu assigned.</div>
+            </div>
           </div>
           
           <div v-else class="flex items-center justify-between p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
@@ -257,7 +284,7 @@
             </div>
             <div v-else-if="dinnerCount > 0 && dinnerCompleted" class="mt-4 text-sm text-green-700 bg-green-100 border border-green-200 p-3 rounded-lg flex items-center space-x-2">
             <CheckCircle :size="18" />
-            <span>Dinner production completed! Raw ingredients (Chicken, Rice, Onions) have been automatically deducted.</span>
+            <span>Dinner production completed! Raw ingredients based on today's menu have been automatically deducted.</span>
           </div>
         </div>
       </div>
@@ -602,6 +629,39 @@ const todaysAssignments = computed(() => {
 });
 
 const totalPatientsToPrep = computed(() => todaysAssignments.value.length);
+
+function getDishesForMeal(mealName) {
+  const map = {};
+  todaysAssignments.value.forEach(assignment => {
+    const dishes = [];
+    if (mealName === 'breakfast' && assignment.breakfast && assignment.breakfast !== 'None Assigned') {
+      dishes.push({ name: assignment.breakfastCarb, portion: assignment.breakfastPortion || 1.0 });
+      dishes.push({ name: assignment.breakfastProtein, portion: assignment.breakfastPortion || 1.0 });
+      dishes.push({ name: assignment.breakfastSide, portion: assignment.breakfastPortion || 1.0 });
+    } else if (mealName === 'lunch' && assignment.lunch && assignment.lunch !== 'None Assigned') {
+      dishes.push({ name: assignment.lunchCarb, portion: assignment.lunchPortion || 1.0 });
+      dishes.push({ name: assignment.lunchProtein, portion: assignment.lunchPortion || 1.0 });
+      dishes.push({ name: assignment.lunchSide, portion: assignment.lunchPortion || 1.0 });
+    } else if (mealName === 'dinner' && assignment.dinner && assignment.dinner !== 'None Assigned') {
+      dishes.push({ name: assignment.dinnerCarb, portion: assignment.dinnerPortion || 1.0 });
+      dishes.push({ name: assignment.dinnerProtein, portion: assignment.dinnerPortion || 1.0 });
+      dishes.push({ name: assignment.dinnerSide, portion: assignment.dinnerPortion || 1.0 });
+    }
+    
+    const validDishes = dishes.filter(d => d.name && d.name !== 'None');
+    validDishes.forEach(item => {
+      if (!map[item.name]) {
+        map[item.name] = { name: item.name, totalServings: 0 };
+      }
+      map[item.name].totalServings += item.portion;
+    });
+  });
+  return Object.values(map).sort((a, b) => b.totalServings - a.totalServings);
+}
+
+const breakfastMenu = computed(() => getDishesForMeal('breakfast'));
+const lunchMenu = computed(() => getDishesForMeal('lunch'));
+const dinnerMenu = computed(() => getDishesForMeal('dinner'));
 
 const aggregatedDishes = computed(() => {
   const map = {};

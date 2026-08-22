@@ -1115,6 +1115,11 @@ function removeRestriction(index) {
 async function handleSubmit() {
   if (!selectedPatient.value) return;
 
+  // Add any pending restriction input that the user typed but didn't press Enter for
+  if (restrictionInput.value && restrictionInput.value.trim() !== '') {
+    addRestriction();
+  }
+
   const prescription = {
     id: editingPrescription.value?.id || `RX${String(dataStore.prescriptions.length + 1).padStart(3, '0')}`,
     patientId: selectedPatient.value.id,
