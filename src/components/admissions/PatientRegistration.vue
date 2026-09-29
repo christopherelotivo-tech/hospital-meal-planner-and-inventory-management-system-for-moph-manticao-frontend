@@ -114,22 +114,7 @@
                     <option value="O-">O-</option>
                   </select>
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Known Allergies</label>
-                  <select multiple v-model="form.allergies" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white h-24">
-                    <option value="Dairy">Dairy</option>
-                    <option value="Eggs">Eggs</option>
-                    <option value="Fish">Fish</option>
-                    <option value="Gluten">Gluten</option>
-                    <option value="Peanuts">Peanuts</option>
-                    <option value="Seafood">Seafood</option>
-                    <option value="Shellfish">Shellfish</option>
-                    <option value="Soy">Soy</option>
-                    <option value="Tree Nuts">Tree Nuts</option>
-                    <option value="Wheat">Wheat</option>
-                  </select>
-                  <p class="text-[10px] text-gray-400 mt-1">Hold Ctrl/Cmd to select multiple</p>
-                </div>
+
               </div>
             </section>
 

@@ -299,12 +299,19 @@
                     </div>
                     <div>
                       <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Known Allergies</label>
-                      <input
-                        v-model="patientForm.allergies"
-                        type="text"
-                        placeholder="e.g. Peanuts, Seafood"
-                        class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all"
-                      />
+                      <select multiple v-model="patientForm.allergies" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all bg-white h-24">
+                        <option value="Dairy">Dairy</option>
+                        <option value="Eggs">Eggs</option>
+                        <option value="Fish">Fish</option>
+                        <option value="Gluten">Gluten</option>
+                        <option value="Peanuts">Peanuts</option>
+                        <option value="Seafood">Seafood</option>
+                        <option value="Shellfish">Shellfish</option>
+                        <option value="Soy">Soy</option>
+                        <option value="Tree Nuts">Tree Nuts</option>
+                        <option value="Wheat">Wheat</option>
+                      </select>
+                      <p class="text-[10px] text-gray-400 mt-1">Hold Ctrl/Cmd to select multiple</p>
                     </div>
                   </div>
                 </div>
@@ -587,7 +594,7 @@ const patientForm = ref({
   height: undefined,
   weight: undefined,
   bloodType: '',
-  allergies: '',
+  allergies: [],
   admissionType: '',
   emergencyContactName: '',
   emergencyContactRel: '',
@@ -638,7 +645,7 @@ function openDetailsModal(patient) {
     height: patient.height,
     weight: patient.weight,
     bloodType: patient.bloodType || '',
-    allergies: patient.allergies || '',
+    allergies: patient.allergies ? patient.allergies.split(',').map(s => s.trim()).filter(s => s !== '') : [],
     admissionType: patient.admissionType || '',
     emergencyContactName: patient.emergencyContactName || '',
     emergencyContactRel: patient.emergencyContactRel || '',
@@ -657,9 +664,16 @@ function closeModal() {
   }, 200);
 }
 
-function saveDetails() {
+async function saveDetails() {
   if (!selectedPatient.value) return;
-  dataStore.updatePatient(selectedPatient.value.id, patientForm.value);
+  const payload = {
+    ...patientForm.value,
+    allergies: Array.isArray(patientForm.value.allergies) ? patientForm.value.allergies.join(', ') : patientForm.value.allergies
+  };
+  const result = await dataStore.updatePatient(selectedPatient.value.id, payload);
+  if (result && result.pending_approval) {
+    alert("Update request submitted for approval by a Doctor.");
+  }
   closeModal();
 }
 

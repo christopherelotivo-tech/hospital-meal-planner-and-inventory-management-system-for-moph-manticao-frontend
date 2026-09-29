@@ -81,15 +81,8 @@
               </td>
               <td class="px-6 py-4">
                 <button
-                  v-if="patient.status === 'Active'"
-                  @click="markPending(patient.id)"
-                  class="bg-[#d97706] hover:bg-[#b45309] text-white px-5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm text-center leading-tight whitespace-nowrap min-w-[100px]"
-                >
-                  Mark<br/>Pending
-                </button>
-                <button
-                  v-else-if="patient.status === 'Pending'"
-                  @click="dischargePatient(patient.id)"
+                  v-if="patient.status !== 'Discharged'"
+                  @click="confirmDischarge(patient)"
                   class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm text-center leading-tight whitespace-nowrap min-w-[100px]"
                 >
                   Discharge
@@ -124,6 +117,17 @@
       @close="showDetailsModal = false"
       @edit="openEditModal"
     />
+
+    <ConfirmDialog
+      :show="showDischargeConfirm"
+      title="Confirm Discharge"
+      :message="`Are you sure you want to discharge patient '${patientToDischarge?.name}'?`"
+      confirmText="Yes, Discharge"
+      cancelText="No, Cancel"
+      variant="danger"
+      @cancel="showDischargeConfirm = false"
+      @confirm="handleDischargeConfirm"
+    />
   </div>
 </template>
 
@@ -135,6 +139,7 @@ import { useDataStore } from '@/stores/dataStore';
 import { Search, UserPlus, Users } from 'lucide-vue-next';
 import PatientRegistration from './PatientRegistration.vue';
 import PatientDetailsModal from './PatientDetailsModal.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 
 const dataStore = useDataStore();
 
@@ -144,6 +149,8 @@ const showAdmitModal = ref(false);
 const showDetailsModal = ref(false);
 const selectedPatient = ref(null);
 const selectedPatientToEdit = ref(null);
+const showDischargeConfirm = ref(false);
+const patientToDischarge = ref(null);
 
 const filteredPatients = computed(() => {
   // Only show active and pending patients — discharged are hidden from the list
@@ -174,12 +181,17 @@ function formatDateTime(dateString) {
   return `${formattedDate} • ${formattedTime}`;
 }
 
-function markPending(patientId) {
-  dataStore.updatePatient(patientId, { status: 'Pending' });
+function confirmDischarge(patient) {
+  patientToDischarge.value = patient;
+  showDischargeConfirm.value = true;
 }
 
-function dischargePatient(patientId) {
-  dataStore.updatePatient(patientId, { status: 'Discharged' });
+function handleDischargeConfirm() {
+  if (patientToDischarge.value) {
+    dataStore.updatePatient(patientToDischarge.value.id, { status: 'Discharged' });
+    patientToDischarge.value = null;
+  }
+  showDischargeConfirm.value = false;
 }
 
 function handleAdmitted() {
@@ -207,3 +219,5 @@ function closeRegistration() {
   selectedPatientToEdit.value = null;
 }
 </script>
+
+

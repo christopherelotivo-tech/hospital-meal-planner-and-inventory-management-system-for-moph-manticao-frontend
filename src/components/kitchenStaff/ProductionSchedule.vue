@@ -124,18 +124,26 @@
             </div>
           </div>
           
-          <div v-else class="flex items-center justify-between p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
+          <div v-else class="flex flex-col p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
             <div class="flex items-center space-x-4">
-              <div class="w-6 h-6 rounded bg-green-500 flex items-center justify-center text-white">
+              <div class="w-6 h-6 rounded bg-green-500 flex items-center justify-center text-white shrink-0">
                 <CheckCircle :size="16" />
               </div>
-              <div>
+              <div class="flex-1">
                 <div class="flex items-center space-x-2">
-                  <h4 class="font-bold line-through text-slate-500">Breakfast Preparation</h4>
+                  <h4 class="font-bold text-slate-700">Breakfast Preparation</h4>
                   <span class="text-[10px] bg-green-200 text-green-800 px-2 py-0.5 rounded uppercase font-bold">Done</span>
                 </div>
                 <p class="text-sm text-slate-500 mt-0.5">Completed at {{ breakfastTime }}</p>
               </div>
+            </div>
+            
+            <div class="mt-4 pl-10 space-y-1.5 opacity-80">
+              <div v-for="dish in breakfastMenu" :key="dish.name" class="flex justify-between items-center bg-green-100/50 border border-green-200 p-2 rounded-md">
+                <span class="text-sm font-semibold text-slate-600 line-through">{{ dish.name }}</span>
+                <span class="text-sm font-bold text-green-700 line-through">{{ dish.totalServings.toFixed(1) }} <span class="text-[10px] font-medium text-slate-500 uppercase">servings</span></span>
+              </div>
+              <div v-if="breakfastMenu.length === 0" class="text-sm text-slate-500 italic p-2">No menu assigned.</div>
             </div>
           </div>
 
@@ -192,18 +200,26 @@
             </div>
           </div>
           
-          <div v-else class="flex items-center justify-between p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
+          <div v-else class="flex flex-col p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
             <div class="flex items-center space-x-4">
-              <div class="w-6 h-6 rounded bg-green-500 flex items-center justify-center text-white">
+              <div class="w-6 h-6 rounded bg-green-500 flex items-center justify-center text-white shrink-0">
                 <CheckCircle :size="16" />
               </div>
-              <div>
+              <div class="flex-1">
                 <div class="flex items-center space-x-2">
-                  <h4 class="font-bold line-through text-slate-500">Lunch Preparation</h4>
+                  <h4 class="font-bold text-slate-700">Lunch Preparation</h4>
                   <span class="text-[10px] bg-green-200 text-green-800 px-2 py-0.5 rounded uppercase font-bold">Done</span>
                 </div>
                 <p class="text-sm text-slate-500 mt-0.5">Completed at {{ lunchTime }}</p>
               </div>
+            </div>
+            
+            <div class="mt-4 pl-10 space-y-1.5 opacity-80">
+              <div v-for="dish in lunchMenu" :key="dish.name" class="flex justify-between items-center bg-green-100/50 border border-green-200 p-2 rounded-md">
+                <span class="text-sm font-semibold text-slate-600 line-through">{{ dish.name }}</span>
+                <span class="text-sm font-bold text-green-700 line-through">{{ dish.totalServings.toFixed(1) }} <span class="text-[10px] font-medium text-slate-500 uppercase">servings</span></span>
+              </div>
+              <div v-if="lunchMenu.length === 0" class="text-sm text-slate-500 italic p-2">No menu assigned.</div>
             </div>
           </div>
 
@@ -260,18 +276,26 @@
             </div>
           </div>
           
-          <div v-else class="flex items-center justify-between p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
+          <div v-else class="flex flex-col p-4 border border-green-200 rounded-lg bg-green-50 shadow-sm">
             <div class="flex items-center space-x-4">
-              <div class="w-6 h-6 rounded bg-green-500 flex items-center justify-center text-white">
+              <div class="w-6 h-6 rounded bg-green-500 flex items-center justify-center text-white shrink-0">
                 <CheckCircle :size="16" />
               </div>
-              <div>
+              <div class="flex-1">
                 <div class="flex items-center space-x-2">
-                  <h4 class="font-bold line-through text-slate-500">Dinner Preparation</h4>
+                  <h4 class="font-bold text-slate-700">Dinner Preparation</h4>
                   <span class="text-[10px] bg-green-200 text-green-800 px-2 py-0.5 rounded uppercase font-bold">Done</span>
                 </div>
                 <p class="text-sm text-slate-500 mt-0.5">Completed at {{ dinnerTime }}</p>
               </div>
+            </div>
+            
+            <div class="mt-4 pl-10 space-y-1.5 opacity-80">
+              <div v-for="dish in dinnerMenu" :key="dish.name" class="flex justify-between items-center bg-green-100/50 border border-green-200 p-2 rounded-md">
+                <span class="text-sm font-semibold text-slate-600 line-through">{{ dish.name }}</span>
+                <span class="text-sm font-bold text-green-700 line-through">{{ dish.totalServings.toFixed(1) }} <span class="text-[10px] font-medium text-slate-500 uppercase">servings</span></span>
+              </div>
+              <div v-if="dinnerMenu.length === 0" class="text-sm text-slate-500 italic p-2">No menu assigned.</div>
             </div>
           </div>
 
@@ -494,6 +518,7 @@ function getAggregatedIngredientsForMeal(mealSlotKey) {
 // Complete Breakfast — triggers real JIT backflush via backend
 async function markBreakfastComplete() {
     if (breakfastCompleted.value || isProcessing.value) return;
+    if (!window.confirm("Are you sure you want to mark Breakfast as completed? This will deduct ingredients from the inventory.")) return;
     isProcessing.value = true;
     
     try {
@@ -537,6 +562,7 @@ async function markBreakfastComplete() {
 // Complete Lunch — triggers real JIT backflush via backend
 async function markLunchComplete() {
     if (lunchCompleted.value || isProcessing.value) return;
+    if (!window.confirm("Are you sure you want to mark Lunch as completed? This will deduct ingredients from the inventory.")) return;
     isProcessing.value = true;
     
     try {
@@ -580,6 +606,7 @@ async function markLunchComplete() {
 // Complete Dinner — triggers real JIT backflush via backend
 async function markDinnerComplete() {
   if (dinnerCompleted.value || isProcessing.value) return;
+  if (!window.confirm("Are you sure you want to mark Dinner as completed? This will deduct ingredients from the inventory.")) return;
   isProcessing.value = true;
   
   try {

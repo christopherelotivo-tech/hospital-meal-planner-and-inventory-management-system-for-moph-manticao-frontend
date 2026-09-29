@@ -5,6 +5,7 @@ import { useAuthStore } from './authStore';
 
 export const useDataStore = defineStore('data', () => {
   const patients = ref([]);
+  const pendingPatientUpdates = ref([]);
   const prescriptions = ref([]);
   const mealAssignments = ref([]);
   const allMealAssignments = ref([]);
@@ -369,6 +370,37 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+
+  async function fetchPendingPatientUpdates() {
+    try {
+      const response = await api.get("/patient-updates");
+      pendingPatientUpdates.value = response.data;
+    } catch (e) {
+      console.error("Error fetching pending updates:", e);
+    }
+  }
+
+  async function approvePatientUpdate(id) {
+    try {
+      await api.post(`/patient-updates/${id}/approve`);
+      await fetchPendingPatientUpdates();
+      await fetchPatients();
+    } catch (e) {
+      console.error("Error approving update:", e);
+      throw e;
+    }
+  }
+
+  async function rejectPatientUpdate(id) {
+    try {
+      await api.post(`/patient-updates/${id}/reject`);
+      await fetchPendingPatientUpdates();
+    } catch (e) {
+      console.error("Error rejecting update:", e);
+      throw e;
+    }
+  }
+
   // --- ACTIONS ---
 
   async function addPatient(patient) {
@@ -451,10 +483,18 @@ export const useDataStore = defineStore('data', () => {
         payload.status = dbStatus;
       }
 
-      await api.put(`/patients/${id}`, payload);
+      const response = await api.put(`/patients/${id}`, payload);
+      
+      if (response.data && response.data.pending_approval) {
+        // Just return the response, don't fetchPatients yet since it's not applied
+        return response.data;
+      }
+      
       await fetchPatients();
+      return response.data;
     } catch (e) {
       console.error('Error updating patient:', e);
+      throw e;
     }
   }
 
@@ -923,6 +963,10 @@ export const useDataStore = defineStore('data', () => {
     fetchMenuCalendar,
     fetchActivityLogs,
     addPatient,
+    pendingPatientUpdates,
+    fetchPendingPatientUpdates,
+    approvePatientUpdate,
+    rejectPatientUpdate,
     updatePatient,
     addDish,
     updateDish,
