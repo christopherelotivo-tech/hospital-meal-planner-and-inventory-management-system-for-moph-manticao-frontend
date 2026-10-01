@@ -113,7 +113,10 @@
               <h2 class="text-lg font-bold text-gray-900">{{ editingMeal ? 'Edit Meals' : 'Assign Meals' }}</h2>
               <p class="text-sm text-gray-500">{{ modalPatient?.name }} — {{ modalPatient?.ward || modalPatient?.room }}</p>
             </div>
-            <button @click="closeModal" class="text-gray-400 hover:text-gray-600"><X :size="22" /></button>
+            <div class="flex items-center space-x-3">
+              <span v-if="editingMeal && isMealLocked" class="px-2.5 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-lg border border-red-200 uppercase tracking-wider flex items-center"><AlertTriangle :size="14" class="mr-1"/> Locked (Already Produced)</span>
+              <button @click="closeModal" class="text-gray-400 hover:text-gray-600"><X :size="22" /></button>
+            </div>
           </div>
 
           <div class="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
@@ -128,7 +131,11 @@
                 <CheckCircle :size="13" /><span>Diet: <strong>{{ modalPrescription.dietType }}</strong></span>
               </div>
 
-              <div v-for="slot in modalSlots" :key="slot.key" class="rounded-xl p-4 border" :class="slot.bg">
+              <div v-if="editingMeal && mealWarningMessage" class="flex items-start space-x-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 font-medium">
+                <AlertTriangle :size="14" class="shrink-0 mt-0.5" /><span>{{ mealWarningMessage }}</span>
+              </div>
+
+              <div v-for="slot in modalSlots" :key="slot.key" class="rounded-xl p-4 border" :class="[slot.bg, isMealLocked ? 'opacity-60 pointer-events-none' : '']">
                 <label class="block text-xs font-bold uppercase tracking-wide mb-3" :class="slot.label">{{ slot.emoji }} {{ slot.name }}</label>
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -269,7 +276,7 @@
 
             <div class="flex justify-end space-x-3 pt-1">
               <button @click="closeModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm">Cancel</button>
-              <button @click="handleModalSubmit" class="px-5 py-2 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 flex items-center space-x-2 text-sm shadow-sm">
+              <button @click="handleModalSubmit" :disabled="isMealLocked" class="px-5 py-2 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors" :class="isMealLocked ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'">
                 <Save :size="16" /><span>{{ editingMeal ? 'Update' : 'Assign' }} Meals</span>
               </button>
             </div>
@@ -441,7 +448,30 @@ const calorieMessage = computed(() => {
   }
 });
 
+const isMealLocked = computed(() => {
+  if (!editingMeal.value) return false;
+  const m = editingMeal.value;
+  return m.status === 'ready' || m.status === 'served' || m.breakfastStatus === 'ready' || m.lunchStatus === 'ready' || m.dinnerStatus === 'ready';
+});
 
+const purchasingComplete = computed(() => {
+  if (!modalForm.value.date) return false;
+  if (!dataStore.stockMovementLogs) return false;
+  return dataStore.stockMovementLogs.some(log => {
+    const logDate = new Date(log.timestamp).toISOString().split('T')[0];
+    return logDate === modalForm.value.date && log.action === 'Stock In';
+  });
+});
+
+const mealWarningMessage = computed(() => {
+  if (isMealLocked.value) {
+    return 'This meal has already been produced or served by the kitchen. Editing is locked to prevent inventory discrepancies. Please contact Admin if you need to void it.';
+  }
+  if (purchasingComplete.value && editingMeal.value) {
+    return 'Warning: The Purchasing Officer has already stocked in ingredients for today. Changing this meal will require them to make an additional purchase for the new ingredients.';
+  }
+  return '';
+});
 
 function openAssignModal(patient, existingMeal) {
   modalPatient.value = patient;

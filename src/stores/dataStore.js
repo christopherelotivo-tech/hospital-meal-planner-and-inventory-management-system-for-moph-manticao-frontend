@@ -5,6 +5,7 @@ import { useAuthStore } from './authStore';
 
 export const useDataStore = defineStore('data', () => {
   const patients = ref([]);
+  const pendingPatientUpdates = ref([]);
   const prescriptions = ref([]);
   const mealAssignments = ref([]);
   const allMealAssignments = ref([]);
@@ -124,6 +125,7 @@ export const useDataStore = defineStore('data', () => {
         carbs: parseFloat(dish.carbs || 0),
         fat: parseFloat(dish.fat || 0),
         sodium: parseFloat(dish.sodium || 0),
+        allergens: dish.allergens || [],
         ingredients: mappedIngredients
       };
       await api.post('/dishes', payload);
@@ -153,6 +155,7 @@ export const useDataStore = defineStore('data', () => {
         carbs: parseFloat(updates.carbs || 0),
         fat: parseFloat(updates.fat || 0),
         sodium: parseFloat(updates.sodium || 0),
+        allergens: updates.allergens || [],
         ingredients: mappedIngredients
       };
       await api.put(`/dishes/${id}`, payload);
@@ -367,6 +370,37 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+
+  async function fetchPendingPatientUpdates() {
+    try {
+      const response = await api.get("/patient-updates");
+      pendingPatientUpdates.value = response.data;
+    } catch (e) {
+      console.error("Error fetching pending updates:", e);
+    }
+  }
+
+  async function approvePatientUpdate(id) {
+    try {
+      await api.post(`/patient-updates/${id}/approve`);
+      await fetchPendingPatientUpdates();
+      await fetchPatients();
+    } catch (e) {
+      console.error("Error approving update:", e);
+      throw e;
+    }
+  }
+
+  async function rejectPatientUpdate(id) {
+    try {
+      await api.post(`/patient-updates/${id}/reject`);
+      await fetchPendingPatientUpdates();
+    } catch (e) {
+      console.error("Error rejecting update:", e);
+      throw e;
+    }
+  }
+
   // --- ACTIONS ---
 
   async function addPatient(patient) {
@@ -449,10 +483,18 @@ export const useDataStore = defineStore('data', () => {
         payload.status = dbStatus;
       }
 
-      await api.put(`/patients/${id}`, payload);
+      const response = await api.put(`/patients/${id}`, payload);
+      
+      if (response.data && response.data.pending_approval) {
+        // Just return the response, don't fetchPatients yet since it's not applied
+        return response.data;
+      }
+      
       await fetchPatients();
+      return response.data;
     } catch (e) {
       console.error('Error updating patient:', e);
+      throw e;
     }
   }
 
@@ -790,7 +832,19 @@ export const useDataStore = defineStore('data', () => {
   async function fetchMenuCalendar() {
     try {
       const response = await api.get('/menu-calendar');
-      menuCalendar.value = response.data;
+      menuCalendar.value = response.data.map(entry => {
+        const dish = dishes.value.find(d => d.name === entry.dish_name) || {};
+        return {
+          id: entry.id,
+          date: entry.date,
+          dishId: dish.id || null,
+          dishName: entry.dish_name,
+          mealType: entry.meal_type,
+          dietCategory: dish.dietCategories ? dish.dietCategories[0] : 'Normal Diet (Regular Diet)',
+          cost: dish.cost || 0,
+          calories: dish.calories || 0
+        };
+      });
     } catch (e) {
       console.error('Error fetching menu calendar:', e);
     }
@@ -909,6 +963,10 @@ export const useDataStore = defineStore('data', () => {
     fetchMenuCalendar,
     fetchActivityLogs,
     addPatient,
+    pendingPatientUpdates,
+    fetchPendingPatientUpdates,
+    approvePatientUpdate,
+    rejectPatientUpdate,
     updatePatient,
     addDish,
     updateDish,

@@ -575,10 +575,14 @@ const selectedTemplate = ref(null);
 
 const dietTypeOptions = [
   'Normal Diet (Regular Diet)',
-  'Soft Diet (Mechanical Soft Diet)',
+  'Light Diet',
+  'Clear Liquid Diet',
   'Full Liquid Diet',
+  'Pureed Diet',
+  'Soft Diet (Mechanical Soft Diet)',
   'Bland Diet',
   'DM (Diabetic Mellitus) Diet',
+  'Renal Diet',
   'Low Salt/Low Fat',
   'Low Purine',
   'Carbohydrate-Controlled Diet',

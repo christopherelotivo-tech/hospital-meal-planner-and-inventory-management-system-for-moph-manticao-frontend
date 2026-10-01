@@ -32,25 +32,17 @@
       <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
         <div class="flex items-center space-x-2 mb-1">
           <CheckCircle2 :size="14" class="text-green-600" />
-          <span class="text-xs font-semibold text-green-600 uppercase tracking-wide">Perfect Match</span>
+          <span class="text-xs font-semibold text-green-600 uppercase tracking-wide">Fully Served</span>
         </div>
-        <p class="text-3xl font-bold text-gray-900">{{ perfectMatchCount }}</p>
+        <p class="text-3xl font-bold text-gray-900">{{ fullyServedCount }}</p>
       </div>
 
       <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
         <div class="flex items-center space-x-2 mb-1">
-          <AlertCircle :size="14" class="text-yellow-600" />
-          <span class="text-xs font-semibold text-yellow-600 uppercase tracking-wide">Partial</span>
+          <AlertCircle :size="14" class="text-blue-600" />
+          <span class="text-xs font-semibold text-blue-600 uppercase tracking-wide">In Progress</span>
         </div>
-        <p class="text-3xl font-bold text-gray-900">{{ partialCount }}</p>
-      </div>
-
-      <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-        <div class="flex items-center space-x-2 mb-1">
-          <XCircle :size="14" class="text-red-500" />
-          <span class="text-xs font-semibold text-red-500 uppercase tracking-wide">Mismatch</span>
-        </div>
-        <p class="text-3xl font-bold text-gray-900">{{ mismatchCount }}</p>
+        <p class="text-3xl font-bold text-gray-900">{{ inProgressCount }}</p>
       </div>
     </div>
 
@@ -90,15 +82,14 @@
           <input v-if="dateRange === 'custom'" v-model="customDate" type="date" class="mt-2 w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-600 outline-none text-sm" />
         </div>
 
-        <!-- Match Status -->
+        <!-- Service Progress -->
         <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Match Status</label>
-          <select v-model="matchStatusFilter" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm bg-white">
+          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Service Progress</label>
+          <select v-model="progressFilter" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm bg-white">
             <option value="">All Status</option>
-            <option value="perfect">Perfect Match</option>
-            <option value="partial">Partial</option>
-            <option value="mismatch">Mismatch</option>
-            <option value="unverified">Not Yet Verified</option>
+            <option value="3">All Meals Served (3/3)</option>
+            <option value="2">2/3 Meals Complete</option>
+            <option value="1">1/3 Meals Complete</option>
           </select>
         </div>
 
@@ -126,7 +117,7 @@
               <th class="px-6 py-3">🌅 Breakfast</th>
               <th class="px-6 py-3">☀️ Lunch</th>
               <th class="px-6 py-3">🌙 Dinner</th>
-              <th class="px-6 py-3">Match Status</th>
+              <th class="px-6 py-3">Service Progress</th>
               <th class="px-6 py-3">Total Cost</th>
               <th class="px-6 py-3">Assigned By</th>
             </tr>
@@ -146,30 +137,30 @@
                 </div>
               </td>
               <td class="px-6 py-4">
-                <div v-if="item.breakfast && (!mealTypeFilter || mealTypeFilter === 'breakfast')">
+                <div v-if="item.breakfastStatus === 'served' && item.breakfast && (!mealTypeFilter || mealTypeFilter === 'breakfast')">
                   <p class="text-sm font-medium text-gray-800">{{ item.breakfast }}</p>
                   <p class="text-xs text-gray-400">₱{{ item.breakfastCost.toFixed(2) }}</p>
                 </div>
-                <span v-else class="text-xs text-gray-400 italic">N/A</span>
+                <span v-else class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-500 uppercase">Pending</span>
               </td>
               <td class="px-6 py-4">
-                <div v-if="item.lunch && (!mealTypeFilter || mealTypeFilter === 'lunch')">
+                <div v-if="item.lunchStatus === 'served' && item.lunch && (!mealTypeFilter || mealTypeFilter === 'lunch')">
                   <p class="text-sm font-medium text-gray-800">{{ item.lunch }}</p>
                   <p class="text-xs text-gray-400">₱{{ item.lunchCost.toFixed(2) }}</p>
                 </div>
-                <span v-else class="text-xs text-gray-400 italic">N/A</span>
+                <span v-else class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-500 uppercase">Pending</span>
               </td>
               <td class="px-6 py-4">
-                <div v-if="item.dinner && (!mealTypeFilter || mealTypeFilter === 'dinner')">
+                <div v-if="item.dinnerStatus === 'served' && item.dinner && (!mealTypeFilter || mealTypeFilter === 'dinner')">
                   <p class="text-sm font-medium text-gray-800">{{ item.dinner }}</p>
                   <p class="text-xs text-gray-400">₱{{ item.dinnerCost.toFixed(2) }}</p>
                 </div>
-                <span v-else class="text-xs text-gray-400 italic">N/A</span>
+                <span v-else class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-500 uppercase">Pending</span>
               </td>
               <td class="px-6 py-4">
-                <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold" :class="getMatchBadgeClass(getMatchStatus(item))">
-                  <component :is="getMatchIcon(getMatchStatus(item))" :size="11" />
-                  <span>{{ getMatchLabel(getMatchStatus(item)) }}</span>
+                <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold" :class="getProgressBadgeClass(getServiceProgress(item))">
+                  <component :is="getProgressIcon(getServiceProgress(item))" :size="12" />
+                  <span>{{ getProgressLabel(getServiceProgress(item)) }}</span>
                 </span>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
@@ -211,6 +202,7 @@ import {
   TrendingUp,
   CheckCircle2,
   AlertCircle,
+  Clock,
   XCircle,
   Filter } from
 'lucide-vue-next';
@@ -224,7 +216,7 @@ onMounted(async () => {
 const searchQuery = ref('');
 const dateRange = ref('today');
 const customDate = ref('');
-const matchStatusFilter = ref('');
+const progressFilter = ref('');
 const mealTypeFilter = ref('');
 
 const today = new Date().toISOString().split('T')[0];
@@ -234,44 +226,32 @@ function getPatientRoom(patientId) {
   return p && p.ward ? `Room ${p.ward}` : 'Room Not Assigned';
 }
 
-// Determine match status based on whether assigned meals match what the doctor prescribed
-function getMatchStatus(item) {
-  const prescription = dataStore.prescriptions.find((rx) => rx.patientId === item.patientId && rx.status === 'Active');
-  if (!prescription) return 'unverified';
-  const mealsAssigned = [item.breakfast, item.lunch, item.dinner].filter(Boolean).length;
-  if (mealsAssigned === 3) return 'perfect';
-  if (mealsAssigned >= 1) return 'partial';
-  return 'mismatch';
+// Determine service progress based on actual served meals
+function getServiceProgress(item) {
+  let count = 0;
+  if (item.breakfastStatus === 'served') count++;
+  if (item.lunchStatus === 'served') count++;
+  if (item.dinnerStatus === 'served') count++;
+  return count;
 }
 
-function getMatchBadgeClass(status) {
-  const map = {
-    perfect: 'bg-green-100 text-green-800',
-    partial: 'bg-yellow-100 text-yellow-800',
-    mismatch: 'bg-red-100 text-red-700',
-    unverified: 'bg-gray-100 text-gray-600'
-  };
-  return map[status] || 'bg-gray-100 text-gray-600';
+function getProgressBadgeClass(count) {
+  if (count === 3) return 'bg-green-100 text-green-800 border border-green-200';
+  if (count === 2) return 'bg-blue-100 text-blue-800 border border-blue-200';
+  if (count === 1) return 'bg-yellow-100 text-yellow-800 border border-yellow-200';
+  return 'bg-gray-100 text-gray-600';
 }
 
-function getMatchLabel(status) {
-  const map = {
-    perfect: 'Perfect Match',
-    partial: 'Partial',
-    mismatch: 'Mismatch',
-    unverified: 'Not Verified'
-  };
-  return map[status] || status;
+function getProgressLabel(count) {
+  if (count === 3) return 'All Meals Served';
+  if (count === 2) return '2/3 Meals Complete';
+  if (count === 1) return '1/3 Meals Complete';
+  return 'Not Served';
 }
 
-function getMatchIcon(status) {
-  const map = {
-    perfect: CheckCircle2,
-    partial: AlertCircle,
-    mismatch: XCircle,
-    unverified: AlertCircle
-  };
-  return map[status] || AlertCircle;
+function getProgressIcon(count) {
+  if (count === 3) return CheckCircle2;
+  return Clock;
 }
 
 const filteredAssignments = computed(() => {
@@ -306,9 +286,9 @@ const filteredAssignments = computed(() => {
     );
   }
 
-  // Match status filter
-  if (matchStatusFilter.value) {
-    items = items.filter((a) => getMatchStatus(a) === matchStatusFilter.value);
+  // Progress status filter
+  if (progressFilter.value) {
+    items = items.filter((a) => getServiceProgress(a) === parseInt(progressFilter.value));
   }
 
   // Meal type filter (only show records where that specific shift was served)
@@ -325,9 +305,11 @@ const allAssignments = computed(() => dataStore.allMealAssignments.filter(a =>
 ));
 const totalServed = computed(() => allAssignments.value.length);
 const todayCount = computed(() => allAssignments.value.filter((a) => a.date.startsWith(today)).length);
-const perfectMatchCount = computed(() => allAssignments.value.filter((a) => getMatchStatus(a) === 'perfect').length);
-const partialCount = computed(() => allAssignments.value.filter((a) => getMatchStatus(a) === 'partial').length);
-const mismatchCount = computed(() => allAssignments.value.filter((a) => getMatchStatus(a) === 'mismatch').length);
+const fullyServedCount = computed(() => allAssignments.value.filter((a) => getServiceProgress(a) === 3).length);
+const inProgressCount = computed(() => allAssignments.value.filter((a) => {
+  const count = getServiceProgress(a);
+  return count === 1 || count === 2;
+}).length);
 
 const totalCost = computed(() => filteredAssignments.value.reduce((s, a) => s + a.totalCost, 0));
 const averageCost = computed(() => filteredAssignments.value.length === 0 ? 0 : totalCost.value / filteredAssignments.value.length);
