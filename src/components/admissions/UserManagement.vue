@@ -32,7 +32,7 @@
               {{ getInitials(user.name) }}
             </div>
             <div>
-              <h3 class="text-[15px] font-bold text-gray-800">{{ user.name }}</h3>
+              <h3 class="text-[15px] font-bold text-gray-800">{{ user.name }} <span v-if="user.username" class="text-xs font-normal text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded ml-1">@{{ user.username }}</span></h3>
               <p class="text-[13px] text-gray-500 mt-0.5">{{ user.role }} • {{ user.email }}</p>
             </div>
           </div>

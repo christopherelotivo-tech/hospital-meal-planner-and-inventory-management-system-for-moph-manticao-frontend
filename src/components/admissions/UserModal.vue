@@ -112,6 +112,10 @@
                 Account Credentials
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Username <span class="text-red-500">*</span></label>
+                  <input v-model="form.username" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. ana.lopez" />
+                </div>
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Email Address <span class="text-red-500">*</span></label>
                   <input v-model="form.email" type="email" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="email@moph.gov.ph" />
@@ -120,7 +124,7 @@
                 <div v-if="!userToEdit" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1.5">Temporary Password <span class="text-red-500">*</span></label>
-                    <input v-model="form.password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢" />
+                    <input v-model="form.password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="••••••••" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1.5">Retype Password <span class="text-red-500">*</span></label>
@@ -191,6 +195,7 @@ const form = ref({
   department: '',
   contactNumber: '',
   email: '',
+  username: '',
   password: '',
   confirmPassword: '',
   photo: ''
@@ -212,6 +217,7 @@ watch(() => props.userToEdit, (newVal) => {
       department: newVal.department || '',
       contactNumber: newVal.contactNumber || '',
       email: newVal.email || '',
+      username: newVal.username || '',
       password: '',
       confirmPassword: '',
       photo: newVal.photo || ''
@@ -223,6 +229,7 @@ watch(() => props.userToEdit, (newVal) => {
       department: '',
       contactNumber: '',
       email: '',
+      username: '',
       password: '',
       confirmPassword: '',
       photo: ''
@@ -231,7 +238,7 @@ watch(() => props.userToEdit, (newVal) => {
 }, { immediate: true });
 
 async function handleSubmit() {
-  if (!form.value.name || !form.value.role || !form.value.email) return;
+  if (!form.value.name || !form.value.role || !form.value.email || !form.value.username) return;
 
   // Block submission if passwords mismatch when creating a new user
   if (!props.userToEdit && passwordMismatch.value) return;
@@ -245,6 +252,7 @@ async function handleSubmit() {
     department: form.value.department,
     contactNumber: form.value.contactNumber,
     email: form.value.email,
+    username: form.value.username,
     photo: form.value.photo,
     password: form.value.password
   };
