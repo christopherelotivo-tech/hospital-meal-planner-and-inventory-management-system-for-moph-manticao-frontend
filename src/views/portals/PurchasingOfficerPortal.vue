@@ -95,7 +95,11 @@
               </div>
             </div>
             <div class="p-2">
-              <button @click="handleLogout" class="w-full text-left px-3 py-2.5 text-sm text-red-600 hover:bg-red-50 rounded-lg flex items-center space-x-2 transition-colors font-medium">
+              <button @click="showProfileModal = true; profileMenuOpen = false" class="w-full text-left px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg flex items-center space-x-2 transition-colors font-medium mb-1">
+                  <User :size="18" />
+                  <span>My Profile</span>
+                </button>
+                <button @click="handleLogout" class="w-full text-left px-3 py-2.5 text-sm text-red-600 hover:bg-red-50 rounded-lg flex items-center space-x-2 transition-colors font-medium">
                 <LogOut :size="18" />
                 <span>Logout</span>
               </button>
@@ -145,6 +149,9 @@
       </div>
     </div>
 
+    <!-- My Profile Modal -->
+    <MyProfileModal :show="showProfileModal" @close="showProfileModal = false" />
+
   </BasePortalLayout>
 </template>
 
@@ -153,7 +160,8 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { LayoutDashboard, Package, Receipt, LogOut, ChevronDown } from 'lucide-vue-next';
+import { User, LayoutDashboard, Package, Receipt, LogOut, ChevronDown } from 'lucide-vue-next';
+import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import PurchasingOfficerDashboard from '@/components/purchasingOfficer/PurchasingOfficerDashboard.vue';
@@ -167,6 +175,7 @@ const layoutRef = ref(null);
 
 const currentModule = ref('dashboard');
 const profileMenuOpen = ref(false);
+const showProfileModal = ref(false);
 
 function getInitials(name) {
   if (!name) return 'PO';

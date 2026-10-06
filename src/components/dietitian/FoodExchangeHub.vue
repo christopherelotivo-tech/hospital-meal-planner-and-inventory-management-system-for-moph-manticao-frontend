@@ -77,23 +77,23 @@
           <tbody class="divide-y divide-gray-100 text-sm">
             <tr v-for="(item, idx) in exchangeList" :key="idx" class="hover:bg-gray-50" :class="{ 'bg-emerald-50/30': item.isBold }">
               <td class="p-4" :class="{ 'font-bold text-gray-900': item.isBold, 'font-medium text-gray-900': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.group" type="text" class="w-full px-2 py-1 border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model="item.group" @input="item.group = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-full px-2 py-1 border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.group }}</span>
               </td>
               <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.cho" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model="item.cho" @input="item.cho = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.cho }}</span>
               </td>
               <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.pro" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model="item.pro" @input="item.pro = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.pro }}</span>
               </td>
               <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.fat" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model="item.fat" @input="item.fat = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.fat }}</span>
               </td>
               <td class="p-4 text-center" :class="{ 'font-bold text-emerald-700': item.isBold, 'font-semibold text-emerald-600': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.energy" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model="item.energy" @input="item.energy = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.energy }}</span>
               </td>
             </tr>
@@ -164,7 +164,7 @@
       <div class="p-4 bg-white border-t border-gray-100 shrink-0">
         <form @submit.prevent="sendMessage" class="relative flex items-center">
           <input 
-            v-model="newMessage" 
+            v-model="newMessage" @input="newMessage = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" 
             type="text" 
             placeholder="E.g., Generate a 1500 kcal diabetic menu using Filipino foods..." 
             class="w-full pl-5 pr-14 py-4 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none transition-all font-dm-sans text-sm"
@@ -479,6 +479,11 @@ const printAIResponse = (content) => {
   `);
   printWindow.document.close();
 };
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
 </script>
 
 <style scoped>

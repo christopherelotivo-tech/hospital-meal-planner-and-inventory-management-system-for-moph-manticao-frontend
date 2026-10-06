@@ -334,7 +334,7 @@
         <form @submit.prevent="handleEditIngredientSubmit" class="p-6 space-y-4">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Ingredient Name</label>
-            <input type="text" v-model="editIngredientForm.name" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm shadow-sm" />
+            <input type="text" v-model="editIngredientForm.name" @input="editIngredientForm.name = toTitleCase($event.target.value)" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm shadow-sm" />
           </div>
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Report Category *</label>
@@ -443,7 +443,7 @@
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Select Ingredient / Consumable *</label>
             <!-- Standard browser datalist for autocomplete, or just a text input for simplicity -->
-            <input type="text" v-model="bulkForm.name" required list="inventory-list" placeholder="Search or type new ingredient..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm" />
+            <input type="text" v-model="bulkForm.name" @input="bulkForm.name = toTitleCase($event.target.value)" required list="inventory-list" placeholder="Search or type new ingredient..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm" />
             <datalist id="inventory-list">
               <option v-for="ing in dataStore.inventory" :key="ing.id" :value="ing.name"></option>
             </datalist>
@@ -508,7 +508,7 @@
 
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Ingredient Name *</label>
-            <input type="text" v-model="unplannedForm.name" required placeholder="e.g. Pork Belly" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-sm shadow-sm" />
+            <input type="text" v-model="unplannedForm.name" @input="unplannedForm.name = toTitleCase($event.target.value)" required placeholder="e.g. Pork Belly" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-sm shadow-sm" />
           </div>
 
           <div>
@@ -545,7 +545,7 @@
             </div>
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1">Reason *</label>
-              <input type="text" v-model="unplannedForm.reason" required placeholder="e.g. Price adj." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-sm shadow-sm" />
+              <input type="text" v-model="unplannedForm.reason" @input="unplannedForm.reason = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" required placeholder="e.g. Price adj." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-sm shadow-sm" />
             </div>
           </div>
 
@@ -961,6 +961,11 @@ async function handleEditIngredientSubmit() {
   } finally {
     isSavingIngredient.value = false;
   }
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

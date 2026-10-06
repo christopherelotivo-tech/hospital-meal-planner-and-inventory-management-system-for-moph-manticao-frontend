@@ -56,7 +56,7 @@
               <td class="px-6 py-4 text-sm text-gray-600 font-medium">
                 {{ patient.physician }}
               </td>
-              <td class="px-6 py-4 text-sm text-gray-600">
+              <td class="px-6 py-4 text-base font-bold text-gray-900">
                 {{ patient.condition }}
               </td>
               <td class="px-6 py-4 text-sm text-gray-600">

@@ -77,7 +77,11 @@
           </button>
           
           <div v-if="profileMenuOpen" class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 z-50">
-            <button @click="handleLogout" class="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center space-x-2 font-medium rounded-xl">
+            <button @click="showProfileModal = true; profileMenuOpen = false" class="w-full text-left px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg flex items-center space-x-2 transition-colors font-medium mb-1">
+                  <User :size="18" />
+                  <span>My Profile</span>
+                </button>
+                <button @click="handleLogout" class="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center space-x-2 font-medium rounded-xl">
               <LogOut :size="18" />
               <span>Logout</span>
             </button>
@@ -116,6 +120,9 @@
         </button>
       </div>
     </div>
+    <!-- My Profile Modal -->
+    <MyProfileModal :show="showProfileModal" @close="showProfileModal = false" />
+
   </BasePortalLayout>
 </template>
 
@@ -124,7 +131,8 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { List, Smartphone, LogOut, ChevronDown } from 'lucide-vue-next';
+import { User, List, Smartphone, LogOut, ChevronDown } from 'lucide-vue-next';
+import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import DistributionList from '@/components/foodServer/DistributionList.vue';
@@ -135,6 +143,7 @@ const authStore = useAuthStore();
 const dataStore = useDataStore();
 const layoutRef = ref(null);
 const profileMenuOpen = ref(false);
+const showProfileModal = ref(false);
 
 const currentModule = ref('list');
 

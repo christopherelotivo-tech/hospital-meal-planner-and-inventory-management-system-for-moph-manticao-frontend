@@ -127,8 +127,49 @@
                 <input v-model="modalForm.date" type="date" required class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:border-green-600 outline-none text-sm" />
               </div>
 
-              <div v-if="modalPrescription" class="flex items-center space-x-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-xs text-green-800">
-                <CheckCircle :size="13" /><span>Diet: <strong>{{ modalPrescription.dietType }}</strong></span>
+              <!-- Doctor's Prescription & Allergy Alerts -->
+              <div v-if="modalPrescription" class="space-y-2">
+                <div class="flex items-center justify-between px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 shadow-xs">
+                  <div class="flex items-center space-x-2">
+                    <CheckCircle :size="15" class="text-emerald-600 shrink-0" />
+                    <span>Prescribed Diet: <strong class="text-emerald-950 font-bold">{{ modalPrescription.dietType }}</strong></span>
+                  </div>
+                  <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Doctor Prescribed</span>
+                </div>
+
+                <!-- Hard Allergen Warning Banner -->
+                <div v-if="modalPrescription.allergies && modalPrescription.allergies.length > 0" class="p-3 bg-red-50 border-2 border-red-300 rounded-xl text-xs text-red-900 shadow-xs">
+                  <div class="flex items-center space-x-1.5 font-bold text-red-800 mb-1.5">
+                    <AlertTriangle :size="15" class="text-red-600 shrink-0" />
+                    <span>Patient Allergies (Dishes Strictly Blocked):</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <span 
+                      v-for="allergy in modalPrescription.allergies" 
+                      :key="allergy" 
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300 shadow-2xs"
+                    >
+                      🚫 {{ allergy }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Dietary Restrictions Banner -->
+                <div v-if="modalPrescription.restrictions && modalPrescription.restrictions.length > 0" class="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 shadow-xs">
+                  <div class="flex items-center space-x-1.5 font-bold text-amber-800 mb-1">
+                    <AlertCircle :size="15" class="text-amber-600 shrink-0" />
+                    <span>Dietary Restrictions:</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <span 
+                      v-for="restriction in modalPrescription.restrictions" 
+                      :key="restriction" 
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-900 border border-amber-200"
+                    >
+                      ⚠️ {{ restriction }}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <div v-if="editingMeal && mealWarningMessage" class="flex items-start space-x-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 font-medium">
@@ -203,7 +244,7 @@
                   <span>From prescription: <em>{{ modalPrescription.feedingInstructions }}</em></span>
                 </div>
                 <textarea
-                  v-model="modalForm.feedingInstructions"
+                  v-model="modalForm.feedingInstructions" @input="modalForm.feedingInstructions = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                   rows="3"
                   placeholder="e.g. Small frequent meals, monitor blood glucose, no added salt..."
                   class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm resize-none transition-all"
@@ -357,16 +398,60 @@ const filteredTableData = computed(() => {
   );
 });
 
+// Helper to detect allergen conflicts (case-insensitive & matches custom allergens like 'Mangoes')
+function isDishAllergenConflict(dish, allergies) {
+  if (!dish || !allergies || allergies.length === 0) return null;
+  const normAllergies = allergies.map(a => a.toLowerCase().trim()).filter(Boolean);
+  if (normAllergies.length === 0) return null;
+
+  // 1. Check dish.allergens
+  const dishAllergens = (dish.allergens || []).map(a => a.toLowerCase().trim());
+  for (const a of normAllergies) {
+    if (dishAllergens.includes(a)) return a;
+  }
+
+  // 2. Check dish name for keyword (e.g. "Mango" matches "Mangoes")
+  const dishName = (dish.name || '').toLowerCase();
+  for (const a of normAllergies) {
+    if (a.length >= 3) {
+      const baseA = a.endsWith('s') && a.length > 4 ? a.slice(0, -1) : a;
+      if (dishName.includes(a) || dishName.includes(baseA)) return a;
+    }
+  }
+
+  // 3. Check ingredients list if available
+  if (Array.isArray(dish.ingredients)) {
+    for (const ing of dish.ingredients) {
+      const ingName = (ing.name || '').toLowerCase();
+      for (const a of normAllergies) {
+        if (a.length >= 3) {
+          const baseA = a.endsWith('s') && a.length > 4 ? a.slice(0, -1) : a;
+          if (ingName.includes(a) || ingName.includes(baseA)) return a;
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
 function getComponentOptions(opts, componentType) {
   let filteredOpts = opts.filter(o => o.componentType === componentType);
   
-  // Hard block: filter out dishes containing allergens the patient is allergic to
-  if (modalPrescription.value && modalPrescription.value.allergies.length > 0) {
-    const patientAllergies = modalPrescription.value.allergies;
-    filteredOpts = filteredOpts.filter(dish => {
-      const hasAllergen = dish.allergens.some(a => patientAllergies.includes(a));
-      return !hasAllergen;
-    });
+  // Hard block: filter out dishes containing allergens the patient is allergic to (including custom ones)
+  if (modalPrescription.value && modalPrescription.value.allergies && modalPrescription.value.allergies.length > 0) {
+    filteredOpts = filteredOpts.filter(dish => !isDishAllergenConflict(dish, modalPrescription.value.allergies));
+  }
+
+  // Filter or prioritize by prescribed diet if matching dishes exist
+  if (modalPrescription.value && modalPrescription.value.dietType) {
+    const prescribedDiets = modalPrescription.value.dietType.split(', ').map(d => d.trim().toLowerCase()).filter(Boolean);
+    const dietFiltered = filteredOpts.filter(dish => 
+      (dish.dietCategories || []).some(cat => prescribedDiets.includes(cat.toLowerCase().trim()))
+    );
+    if (dietFiltered.length > 0) {
+      filteredOpts = dietFiltered;
+    }
   }
   
   return filteredOpts;
@@ -517,21 +602,22 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
       .filter(Boolean);
 
     for (const dish of selectedDishes) {
-      // 🚨 Allergen Rule - Though we already hard block in the dropdown, we keep validation just in case
-      if (rx.allergies.length > 0) {
-        const conflict = dish.allergens.find((a) => rx.allergies.includes(a));
+      // 🚨 Allergen Rule - Hard block validation (case-insensitive & custom keywords)
+      if (rx.allergies && rx.allergies.length > 0) {
+        const conflict = isDishAllergenConflict(dish, rx.allergies);
         if (conflict) {
-          return `🚨 Safety Check Failed: "${dish.name}" contains ${conflict}, which patient is allergic to!`;
+          return `🚨 Safety Check Failed: "${dish.name}" conflicts with patient's allergy to "${conflict.charAt(0).toUpperCase() + conflict.slice(1)}"! Please choose another dish.`;
         }
       }
       // 🍽️ Prescription Rule (Dietary Category Match)
-      const prescribedDiets = rx.dietType.split(', ').map((d) => d.trim()).filter(Boolean);
-
-      if (prescribedDiets.length > 0) {
-        const hasMatch = prescribedDiets.some((diet) => dish.dietCategories.includes(diet));
-
-        if (!hasMatch) {
-          return `🍽️ Safety Check Failed: "${dish.name}" is categorized for [${dish.dietCategories.join(', ')}], which does not match the patient's prescribed ${rx.dietType}!`;
+      if (rx.dietType) {
+        const prescribedDiets = rx.dietType.split(', ').map((d) => d.trim().toLowerCase()).filter(Boolean);
+        if (prescribedDiets.length > 0) {
+          const dishCats = (dish.dietCategories || []).map(c => c.trim().toLowerCase());
+          const hasMatch = prescribedDiets.some(diet => dishCats.includes(diet));
+          if (!hasMatch) {
+            return `🍽️ Safety Check Failed: "${dish.name}" is categorized for [${dish.dietCategories.join(', ')}], which does not match the patient's prescribed ${rx.dietType}!`;
+          }
         }
       }
     }
@@ -611,6 +697,11 @@ function handleModalSubmit() {
   }
   modalSuccess.value = true;
   setTimeout(() => {modalSuccess.value = false;closeModal();}, 1800);
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

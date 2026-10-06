@@ -43,7 +43,7 @@
               <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Full Name <span class="text-red-500">*</span></label>
-                  <input v-model="form.name" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Juan Dela Cruz" />
+                  <input v-model="form.name" @input="form.name = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Juan Dela Cruz" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Date of Birth</label>
@@ -63,11 +63,11 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Number</label>
-                  <input v-model="form.contactNumber" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="+63 912 345 6789" />
+                  <input v-model="form.contactNumber" @input="form.contactNumber = form.contactNumber.replace(/[^0-9+\s-]/g, '')" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="+63 912 345 6789" />
                 </div>
                 <div class="md:col-span-3">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Complete Address</label>
-                  <textarea v-model="form.address" rows="2" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="123 Street Name, Barangay, City, Province"></textarea>
+                  <textarea v-model="form.address" @input="form.address = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" rows="2" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="123 Street Name, Barangay, City, Province"></textarea>
                 </div>
               </div>
             </section>
@@ -89,8 +89,16 @@
                   </select>
                 </div>
                 <div class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Diagnosis / Primary Condition <span class="text-red-500">*</span></label>
-                  <input v-model="form.condition" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Hypertension" />
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Chief Complaint (Symptoms) <span class="text-red-500">*</span></label>
+                  <input v-model="form.chiefComplaint" @input="form.chiefComplaint = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Severe headache, Fever" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Primary Admitting Diagnosis <span class="text-red-500">*</span></label>
+                  <input v-model="form.condition" @input="form.condition = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dengue Fever" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Co-morbidities (Underlying Conditions)</label>
+                  <input v-model="form.comorbidities" @input="form.comorbidities = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Hypertension, Type 2 Diabetes" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Height (cm)</label>
@@ -127,7 +135,7 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Date & Time <span class="text-red-500">*</span></label>
-                  <input v-model="form.admissionDate" type="datetime-local" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
+                  <input v-model="form.admissionDate" type="datetime-local" :min="patientToEdit ? null : localISOTime" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Ward / Section <span class="text-red-500">*</span></label>
@@ -143,7 +151,9 @@
                     <option value="Male surgical Ward">Male Surgical Ward</option>
                     <option value="Female Surgical Ward">Female Surgical Ward</option>
                     <option value="OB ward">OB Ward</option>
+                    <option value="Other">Other Ward</option>
                   </select>
+                  <input v-if="form.ward === 'Other'" v-model="form.customWard" @input="form.customWard = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" required placeholder="Type Custom Ward Name" class="w-full mt-2 px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
                 </div>
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Type</label>
@@ -166,15 +176,15 @@
               <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Name <span class="text-red-500">*</span></label>
-                  <input v-model="form.emergencyContactName" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="Full Name" />
+                  <input v-model="form.emergencyContactName" @input="form.emergencyContactName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="Full Name" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Relationship <span class="text-red-500">*</span></label>
-                  <input v-model="form.emergencyContactRel" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Spouse, Parent" />
+                  <input v-model="form.emergencyContactRel" @input="form.emergencyContactRel = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Spouse, Parent" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Number <span class="text-red-500">*</span></label>
-                  <input v-model="form.emergencyContactNumber" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="+63 912 345 6789" />
+                  <input v-model="form.emergencyContactNumber" @input="form.emergencyContactNumber = form.emergencyContactNumber.replace(/[^0-9+\s-]/g, '')" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="+63 912 345 6789" />
                 </div>
               </div>
             </section>
@@ -269,12 +279,15 @@ watch(() => props.patientToEdit, (newVal) => {
       contactNumber: newVal.contactNumber || '',
       address: newVal.address || '',
       physician: newVal.physician || '',
+      chiefComplaint: newVal.chiefComplaint || '',
       condition: newVal.condition || '',
+      comorbidities: newVal.comorbidities || '',
       height: newVal.height || null,
       weight: newVal.weight || null,
       bloodType: newVal.bloodType || '',
       allergies: newVal.allergies ? newVal.allergies.split(',').map(s => s.trim()).filter(s => s !== '') : [],
-      ward: newVal.ward || '',
+      ward: (newVal.ward && !['Emergency', 'Male Ward', 'Female Ward', 'Pedia Respi Ward', 'Pedia Gastro Ward', 'Male Dengue Ward', 'Female Dengue Ward', 'Male Surgical Ward', 'Female Surgical Ward', 'OB Ward'].includes(newVal.ward)) ? 'Other' : (newVal.ward || ''),
+      customWard: (newVal.ward && !['Emergency', 'Male Ward', 'Female Ward', 'Pedia Respi Ward', 'Pedia Gastro Ward', 'Male Dengue Ward', 'Female Dengue Ward', 'Male Surgical Ward', 'Female Surgical Ward', 'OB Ward'].includes(newVal.ward)) ? newVal.ward : '',
       admissionDate: newVal.admissionDate || localISOTime,
       admissionType: newVal.admissionType || 'Emergency',
       emergencyContactName: newVal.emergencyContactName || '',
@@ -307,6 +320,7 @@ async function handleSubmit() {
   try {
     const patientData = {
       ...form.value,
+      ward: form.value.ward === 'Other' ? `Other (${form.value.customWard})` : form.value.ward,
       allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
       age: form.value.age || 0,
       height: form.value.height || undefined,
@@ -356,6 +370,11 @@ function resetForm() {
     emergencyContactRel: '',
     emergencyContactNumber: ''
   };
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

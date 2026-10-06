@@ -45,7 +45,9 @@ export const useDataStore = defineStore('data', () => {
           contactNumber: p.contact_number || '',
           address: p.address || '',
           physician: p.physician || '',
-          condition: p.condition || '',
+          chiefComplaint: p.chief_complaint || '',
+            condition: p.condition || '',
+            comorbidities: p.comorbidities || '',
           height: p.height ? parseFloat(p.height) : null,
           weight: p.weight ? parseFloat(p.weight) : null,
           bloodType: p.blood_type || '',
@@ -422,7 +424,9 @@ export const useDataStore = defineStore('data', () => {
         contact_number: patient.contactNumber || null,
         address: patient.address || null,
         physician: patient.physician || null,
+        chief_complaint: patient.chiefComplaint || null,
         condition: patient.condition || null,
+        comorbidities: patient.comorbidities || null,
         height: patient.height || null,
         weight: patient.weight || null,
         blood_type: patient.bloodType || null,
@@ -460,6 +464,8 @@ export const useDataStore = defineStore('data', () => {
       if (updates.address !== undefined) payload.address = updates.address || null;
       if (updates.physician !== undefined) payload.physician = updates.physician || null;
       if (updates.condition !== undefined) payload.condition = updates.condition || null;
+      if (updates.chiefComplaint !== undefined) payload.chief_complaint = updates.chiefComplaint || null;
+      if (updates.comorbidities !== undefined) payload.comorbidities = updates.comorbidities || null;
       if (updates.height !== undefined) payload.height = updates.height || null;
       if (updates.weight !== undefined) payload.weight = updates.weight || null;
       if (updates.bloodType !== undefined) payload.blood_type = updates.bloodType || null;
@@ -728,9 +734,10 @@ export const useDataStore = defineStore('data', () => {
       const response = await api.get('/users');
       users.value = response.data.map(user => ({
         id: user.id,
-        name: user.name,
-        role: user.role,
-        email: user.email,
+          name: user.name,
+          username: user.username || '',
+          role: user.role,
+          email: user.email,
         department: user.department || '',
         contactNumber: user.contact_number || '',
         photo: user.photo || '',
@@ -745,6 +752,7 @@ export const useDataStore = defineStore('data', () => {
     try {
       const payload = {
         name: userData.name,
+        username: userData.username,
         role: userData.role,
         email: userData.email,
         password: userData.password,
@@ -775,6 +783,7 @@ export const useDataStore = defineStore('data', () => {
     try {
       const payload = {
         name: updates.name,
+        username: updates.username,
         role: updates.role,
         email: updates.email,
         department: updates.department,

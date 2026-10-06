@@ -18,28 +18,16 @@
       <div class="px-6 pb-6">
         <form @submit.prevent="handleSubmit" class="space-y-4">
           <div>
-            <div class="relative group">
-              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 group-focus-within:text-amber-500 transition-colors">
-                <Lock :size="16" />
+            <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 flex flex-col space-y-3">
+              <p class="text-xs font-semibold text-blue-800 flex items-center gap-2">
+                <KeyRound :size="14" />
+                Auto-Generated Secure Password
+              </p>
+              <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-lg border border-blue-100 opacity-70">
+                <span class="font-mono text-sm tracking-wider font-bold text-gray-800">••••••••••••</span>
               </div>
-              <input
-                v-model="password"
-                :type="showPassword ? 'text' : 'password'"
-                required
-                minlength="6"
-                class="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-500/10 outline-none text-sm transition-all text-gray-800 placeholder-gray-400 font-medium"
-                placeholder="New temporary password"
-              />
-              <button
-                type="button"
-                @click="showPassword = !showPassword"
-                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-amber-500 focus:outline-none transition-colors"
-              >
-                <Eye v-if="!showPassword" :size="16" />
-                <EyeOff v-else :size="16" />
-              </button>
+              <p class="text-[10px] text-blue-600">A new password will be generated automatically. The credentials will print after you click 'Reset Password'.</p>
             </div>
-            <p class="text-[10px] text-gray-500 mt-1.5 ml-1">Must be at least 6 characters long.</p>
           </div>
 
           <transition enter-active-class="transition duration-200 ease-out" enter-from-class="transform -translate-y-1 opacity-0" enter-to-class="transform translate-y-0 opacity-100" leave-active-class="transition duration-150 ease-in" leave-from-class="transform translate-y-0 opacity-100" leave-to-class="transform -translate-y-1 opacity-0">
@@ -59,7 +47,7 @@
             </button>
             <button
               type="submit"
-              :disabled="loading || !password || password.length < 6"
+              :disabled="loading"
               class="flex-1 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition-colors flex justify-center items-center gap-2 shadow-sm shadow-amber-500/30"
             >
               <Loader2 v-if="loading" :size="16" class="animate-spin" />
@@ -74,7 +62,6 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
 import { Lock, Eye, EyeOff, KeyRound, AlertCircle, Loader2 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -86,19 +73,17 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'confirm']);
 
-const password = ref('');
-const showPassword = ref(false);
-
-// Reset password field when modal opens
-watch(() => props.show, (newVal) => {
-  if (newVal) {
-    password.value = '';
-    showPassword.value = false;
+function generatePassword(length = 12) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let pass = "";
+  for(let i = 0; i < length; i++) {
+    pass += chars.charAt(Math.floor(Math.random() * chars.length));
   }
-});
+  return pass;
+}
 
 function handleSubmit() {
-  if (password.value.length < 6) return;
-  emit('confirm', password.value);
+  const newPassword = generatePassword();
+  emit('confirm', newPassword);
 }
 </script>

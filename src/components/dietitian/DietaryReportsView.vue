@@ -7,7 +7,7 @@
           <h1 class="text-2xl font-bold text-gray-800">Dietary Service Reports</h1>
           <input 
             type="month" 
-            v-model="reportPeriod" 
+            v-model="reportPeriod" @input="reportPeriod = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" 
             class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 bg-white outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -464,6 +464,11 @@ onMounted(() => {
   if (activeTab.value === 'doh') fetchDohData();
   else fetchProvincialData();
 });
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
 </script>
 
 <style scoped>

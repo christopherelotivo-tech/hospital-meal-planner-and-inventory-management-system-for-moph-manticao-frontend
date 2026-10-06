@@ -183,7 +183,7 @@
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Full Name</label>
                     <input
-                      v-model="patientForm.name"
+                      v-model="patientForm.name" @input="patientForm.name = toTitleCase($event.target.value)"
                       type="text"
                       required
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all"
@@ -228,7 +228,7 @@
                   <div class="sm:col-span-3">
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Complete Address</label>
                     <textarea
-                      v-model="patientForm.address"
+                      v-model="patientForm.address" @input="patientForm.address = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       rows="2"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all"
                     ></textarea>
@@ -246,7 +246,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Attending Physician</label>
                     <input
-                      v-model="patientForm.physician"
+                      v-model="patientForm.physician" @input="patientForm.physician = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       required
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all"
@@ -255,7 +255,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Clinical Diagnosis</label>
                     <input
-                      v-model="patientForm.condition"
+                      v-model="patientForm.condition" @input="patientForm.condition = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       required
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all"
@@ -327,7 +327,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Ward</label>
                     <input
-                      v-model="patientForm.ward"
+                      v-model="patientForm.ward" @input="patientForm.ward = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       required
                       placeholder="e.g. Male Ward"
@@ -371,7 +371,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Name</label>
                     <input
-                      v-model="patientForm.emergencyContactName"
+                      v-model="patientForm.emergencyContactName" @input="patientForm.emergencyContactName = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all"
                     />
@@ -379,7 +379,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Relationship</label>
                     <input
-                      v-model="patientForm.emergencyContactRel"
+                      v-model="patientForm.emergencyContactRel" @input="patientForm.emergencyContactRel = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       placeholder="e.g. Spouse, Parent"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-green-500 outline-none text-sm transition-all"
@@ -641,6 +641,8 @@ function openDetailsModal(patient) {
     ward: patient.ward || '',
     room: patient.room || '',
     condition: patient.condition || '',
+      chiefComplaint: patient.chiefComplaint || '',
+      comorbidities: patient.comorbidities || '',
     physician: patient.physician || '',
     height: patient.height,
     weight: patient.weight,
@@ -693,6 +695,11 @@ function formatDateTime(dateStr) {
   const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const formattedTime = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   return `${formattedDate} • ${formattedTime}`;
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

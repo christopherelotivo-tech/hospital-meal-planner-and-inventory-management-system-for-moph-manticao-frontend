@@ -80,7 +80,7 @@
 
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Full Name <span class="text-red-500">*</span></label>
-                  <input v-model="form.name" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dr. Ana Lopez" />
+                  <input v-model="form.name" @input="form.name = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dr. Ana Lopez" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Role <span class="text-red-500">*</span></label>
@@ -96,11 +96,11 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Department</label>
-                  <input v-model="form.department" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dietary" />
+                  <input v-model="form.department" @input="form.department = toTitleCase($event.target.value)" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dietary" />
                 </div>
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Number</label>
-                  <input v-model="form.contactNumber" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="+63 912 345 6789" />
+                  <input v-model="form.contactNumber" @input="form.contactNumber = $event.target.value.replace(/[^0-9]/g, '')" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="09123456789" />
                 </div>
               </div>
             </section>
@@ -121,28 +121,20 @@
                   <input v-model="form.email" type="email" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="email@moph.gov.ph" />
                 </div>
                 
-                <div v-if="!userToEdit" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Temporary Password <span class="text-red-500">*</span></label>
-                    <input v-model="form.password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="••••••••" />
-                  </div>
-                  <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Confirm Password <span class="text-red-500">*</span></label>
-                    <input v-model="form.confirmPassword" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="••••••••" />
-                  </div>
-                  <div v-if="passwordMismatch" class="md:col-span-2 text-xs text-red-500 font-semibold mt-1">
-                    ⚠️ Passwords do not match. Please retype correctly.
+                <div v-if="!userToEdit" class="md:col-span-2">
+                  <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 flex flex-col space-y-3">
+                    <p class="text-xs font-semibold text-blue-800 flex items-center gap-2">
+                      <KeyRound :size="14" />
+                      Auto-Generated Secure Password
+                    </p>
+                    <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-lg border border-blue-100 opacity-70">
+                      <span class="font-mono text-sm tracking-wider font-bold text-gray-800">••••••••••••</span>
+                    </div>
+                    <p class="text-[10px] text-blue-600">A secure password will be generated. The credentials will automatically print after you click 'Create User'.</p>
                   </div>
                 </div>
 
-                <div v-if="userToEdit" class="md:col-span-2">
-                  <button type="button" @click="resetPassword" class="text-[#00a67e] hover:text-[#008a61] text-sm font-bold flex items-center gap-2 px-4 py-2 bg-[#e6f4f1] rounded-lg transition-colors">
-                    <KeyRound :size="16" />
-                    <span>Send Password Reset Link</span>
-                  </button>
-                  <p v-if="passwordResetSent" class="text-xs text-green-600 mt-2 font-medium">Password reset email sent to {{ form.email }}!</p>
                 </div>
-              </div>
             </section>
           </form>
         </div>
@@ -169,7 +161,7 @@
 
 import { ref, watch, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
-import { UserPlus, X, Save, KeyRound, Camera } from 'lucide-vue-next';
+import { UserPlus, X, Save, KeyRound, Camera, Printer } from 'lucide-vue-next';
 
 const props = defineProps({
   show: {
@@ -196,16 +188,61 @@ const form = ref({
   department: '',
   contactNumber: '',
   email: '',
-  username: '',
-  password: '',
-  confirmPassword: '',
+  password: generatePassword(),
   photo: ''
 });
 
-// Check if passwords match when creating a user
-const passwordMismatch = computed(() => {
-  if (props.userToEdit) return false;
-  return form.value.password && form.value.confirmPassword && form.value.password !== form.value.confirmPassword;
+const copied = ref(false);
+const showResetPassword = ref(false);
+
+function generatePassword(length = 12) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let pass = "";
+  for(let i = 0; i < length; i++) {
+    pass += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return pass;
+}
+
+function copyPassword() {
+  navigator.clipboard.writeText(form.value.password);
+  copied.value = true;
+  setTimeout(() => copied.value = false, 2000);
+}
+
+function printCredentials(data) {
+  const printWindow = window.open('', '', 'height=600,width=800');
+  if (!printWindow) {
+    alert("Popup blocked! Please allow popups to print credentials.");
+    return;
+  }
+  printWindow.document.write('<html><head><title>User Credentials</title>');
+  printWindow.document.write('<style>body{font-family:sans-serif;padding:40px;color:#333;} .card{border:2px dashed #ccc;padding:30px;border-radius:12px;max-width:500px;margin:0 auto;} .row{margin-bottom:12px;font-size:14px;} .label{font-weight:bold;display:inline-block;width:120px;color:#666;} h2{text-align:center;color:#00a67e;margin-top:0;}</style>');
+  printWindow.document.write('</head><body>');
+  printWindow.document.write('<div class="card">');
+  printWindow.document.write('<h2>Hospital Meal Planner</h2>');
+  printWindow.document.write('<p style="text-align:center;font-weight:bold;margin-bottom:30px;">User Account Credentials</p>');
+  printWindow.document.write('<div class="row"><span class="label">Name:</span> ' + (data.name || 'Not provided') + '</div>');
+  printWindow.document.write('<div class="row"><span class="label">Role:</span> ' + (data.role || 'Not provided') + '</div>');
+  printWindow.document.write('<div class="row"><span class="label">Department:</span> ' + (data.department || 'N/A') + '</div>');
+  printWindow.document.write('<hr style="border:0;border-top:1px solid #eee;margin:20px 0;"/>');
+  printWindow.document.write('<div class="row"><span class="label">Email:</span> ' + (data.email || 'Not provided') + '</div>');
+  printWindow.document.write('<div class="row"><span class="label">Username:</span> ' + (data.username || data.email || 'Not provided') + '</div>');
+  printWindow.document.write('<div class="row"><span class="label">Password:</span> <strong style="font-family:monospace;font-size:16px;background:#f5f5f5;padding:2px 6px;border-radius:4px;">' + data.password + '</strong></div>');
+  printWindow.document.write('<p style="margin-top:30px;font-size:11px;color:#888;text-align:center;">Please keep these credentials secure and do not share them with anyone.</p>');
+  printWindow.document.write('</div></body></html>');
+  printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => {
+    printWindow.print();
+    printWindow.close();
+  }, 250);
+}
+
+watch(() => props.show, (isShowing) => {
+  if (isShowing && !props.userToEdit) {
+    form.value.password = generatePassword();
+  }
 });
 
 watch(() => props.userToEdit, (newVal) => {
@@ -219,22 +256,18 @@ watch(() => props.userToEdit, (newVal) => {
       department: newVal.department || '',
       contactNumber: newVal.contactNumber || '',
       email: newVal.email || '',
-      username: newVal.username || '',
       password: '',
-      confirmPassword: '',
       photo: newVal.photo || ''
     };
   } else {
     form.value = {
       name: '',
-  username: '',
+      username: '',
       role: '',
       department: '',
       contactNumber: '',
       email: '',
-      username: '',
-      password: '',
-      confirmPassword: '',
+      password: generatePassword(),
       photo: ''
     };
   }
@@ -244,7 +277,7 @@ async function handleSubmit() {
   if (!form.value.name || !form.value.role || !form.value.email || !form.value.username) return;
 
   // Block submission if passwords mismatch when creating a new user
-  if (!props.userToEdit && passwordMismatch.value) return;
+  if (false) return; // Removed passwordMismatch check
 
   loading.value = true;
   errorMessage.value = '';
@@ -265,9 +298,11 @@ async function handleSubmit() {
     if (props.userToEdit) {
       await dataStore.updateUser(props.userToEdit.id, userData);
       emit('saved', { ...props.userToEdit, ...userData });
+      
     } else {
       const newUser = await dataStore.addUser(userData);
       emit('saved', newUser);
+      printCredentials(userData);
     }
     emit('close');
   } catch (e) {
@@ -330,6 +365,11 @@ function handlePhotoUpload(event) {
 
 function removePhoto() {
   form.value.photo = '';
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

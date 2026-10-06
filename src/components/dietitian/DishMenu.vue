@@ -243,7 +243,7 @@
               <!-- Dish Name -->
               <div class="col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Dish Name <span class="text-red-500">*</span></label>
-                <input v-model="form.name" type="text" required placeholder="e.g. Tinolang Manok with Rice" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none text-sm transition-all" />
+                <input v-model="form.name" @input="form.name = toTitleCase($event.target.value)" type="text" required placeholder="e.g. Tinolang Manok with Rice" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none text-sm transition-all" />
               </div>
 
               <!-- Meal Type -->
@@ -370,7 +370,7 @@
                         class="grid grid-cols-[1fr_80px_80px_32px] gap-2 items-center"
                       >
                         <input
-                          v-model="ing.name"
+                          v-model="ing.name" @input="ing.name = toTitleCase($event.target.value)"
                           type="text"
                           :list="'inv-list-' + idx"
                           placeholder="Type ingredient name..."
@@ -426,7 +426,7 @@
               <!-- Description -->
               <div class="col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Description</label>
-                <textarea v-model="form.description" rows="2" placeholder="Brief description of the dish..." class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 outline-none text-sm resize-none transition-all"></textarea>
+                <textarea v-model="form.description" @input="form.description = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" rows="2" placeholder="Brief description of the dish..." class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 outline-none text-sm resize-none transition-all"></textarea>
               </div>
 
               <!-- Allergens -->
@@ -957,6 +957,11 @@ function handleSubmit() {
 
 function deleteDish(id) {
   dataStore.deleteDish(id);
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

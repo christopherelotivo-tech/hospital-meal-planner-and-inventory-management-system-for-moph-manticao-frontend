@@ -187,26 +187,28 @@
               <!-- Diet Type Multi-Select Chips -->
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                  Dietary Prescriptions <span class="text-red-500">*</span>
-                  <span class="text-xs text-gray-400 font-normal ml-1">(Select multiple)</span>
+                  Primary Diet Prescription <span class="text-red-500">*</span>
+                  <span class="text-xs text-gray-400 font-normal ml-1">(Select exactly one)</span>
                 </label>
-                <div class="border-2 border-gray-200 rounded-lg p-3 focus-within:border-blue-600 transition-all">
+                <div class="border-2 rounded-lg p-3 transition-all" :class="prescriptionForm.dietTypes.length === 0 ? 'border-gray-200' : 'border-blue-500'">
                   <div class="flex flex-wrap gap-2">
                     <button
                       v-for="diet in dietTypeOptions"
                       :key="diet"
                       type="button"
-                      @click="toggleDietType(diet)"
+                      @click="selectDietType(diet)"
                       class="px-3 py-1.5 rounded-full text-sm font-medium border transition-all"
-                      :class="prescriptionForm.dietTypes.includes(diet)
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                      :class="prescriptionForm.dietTypes[0] === diet
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm ring-2 ring-blue-200'
                         : 'bg-gray-50 text-gray-600 border-gray-200 hover:border-blue-300 hover:bg-blue-50'"
                     >
+                      <span v-if="prescriptionForm.dietTypes[0] === diet" class="mr-1">✓</span>
                       {{ diet }}
                     </button>
                   </div>
                 </div>
-                <p v-if="prescriptionForm.dietTypes.length === 0" class="text-xs text-red-500 mt-1">Please select at least one dietary prescription.</p>
+                <p v-if="prescriptionForm.dietTypes.length === 0" class="text-xs text-red-500 mt-1">⚠ Please select exactly one primary diet for this prescription.</p>
+                <p v-else class="text-xs text-green-600 mt-1">✓ Selected: <strong>{{ prescriptionForm.dietTypes[0] }}</strong></p>
               </div>
 
               <!-- Allergies -->
@@ -216,7 +218,7 @@
                 </label>
                 <select
                   v-model="allergyInput"
-                  @change="addAllergy"
+                  @change="allergyInput !== 'Others' && addAllergy()"
                   class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white"
                 >
                   <option value="" disabled>Select an allergen to add</option>
@@ -230,7 +232,27 @@
                   <option value="Soy">Soy</option>
                   <option value="Tree Nuts">Tree Nuts</option>
                   <option value="Wheat">Wheat</option>
+                  <option value="Others">Others (specify below)</option>
                 </select>
+                <!-- Custom allergy input shown when 'Others' is selected -->
+                <div v-if="allergyInput === 'Others'" class="mt-2 flex gap-2">
+                  <input
+                    v-model="customAllergyInput"
+                    @input="customAllergyInput = customAllergyInput.charAt(0).toUpperCase() + customAllergyInput.slice(1)"
+                    type="text"
+                    @keydown.enter.prevent="addCustomAllergy"
+                    class="flex-1 px-4 py-2 border-2 border-blue-300 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm"
+                    placeholder="e.g. Mangoes, Durian..."
+                    autofocus
+                  />
+                  <button
+                    type="button"
+                    @click="addCustomAllergy"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors"
+                  >
+                    Add
+                  </button>
+                </div>
                 <div v-if="prescriptionForm.allergies.length > 0" class="flex flex-wrap gap-2 mt-2">
                   <span
                     v-for="(allergy, index) in prescriptionForm.allergies"
@@ -251,7 +273,7 @@
                   Dietary Restrictions
                 </label>
                 <input
-                  v-model="restrictionInput"
+                  v-model="restrictionInput" @input="restrictionInput = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                   type="text"
                   @keydown.enter.prevent="addRestriction"
                   class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
@@ -277,7 +299,7 @@
                   Medical Orders <span class="text-red-500">*</span>
                 </label>
                 <textarea
-                  v-model="prescriptionForm.medicalOrders"
+                  v-model="prescriptionForm.medicalOrders" @input="prescriptionForm.medicalOrders = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                   required
                   rows="3"
                   class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
@@ -291,7 +313,7 @@
                   Feeding Instructions <span class="text-red-500">*</span>
                 </label>
                 <textarea
-                  v-model="prescriptionForm.feedingInstructions"
+                  v-model="prescriptionForm.feedingInstructions" @input="prescriptionForm.feedingInstructions = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                   required
                   rows="2"
                   class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
@@ -358,7 +380,7 @@
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Full Name</label>
                     <input
-                      v-model="patientForm.name"
+                      v-model="patientForm.name" @input="patientForm.name = toTitleCase($event.target.value)"
                       type="text"
                       required
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
@@ -403,7 +425,7 @@
                   <div class="sm:col-span-3">
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Complete Address</label>
                     <textarea
-                      v-model="patientForm.address"
+                      v-model="patientForm.address" @input="patientForm.address = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       rows="2"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
                     ></textarea>
@@ -421,7 +443,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Attending Physician</label>
                     <input
-                      v-model="patientForm.physician"
+                      v-model="patientForm.physician" @input="patientForm.physician = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       required
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm bg-gray-50 text-gray-500"
@@ -431,7 +453,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Clinical Diagnosis</label>
                     <input
-                      v-model="patientForm.condition"
+                      v-model="patientForm.condition" @input="patientForm.condition = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       required
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
@@ -476,7 +498,7 @@
                     <div>
                       <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Known Allergies</label>
                       <input
-                        v-model="patientForm.allergies"
+                        v-model="patientForm.allergies" @input="patientForm.allergies = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                         type="text"
                         placeholder="e.g. Peanuts, Seafood"
                         class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
@@ -496,7 +518,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Ward/Room</label>
                     <input
-                      v-model="patientForm.ward"
+                      v-model="patientForm.ward" @input="patientForm.ward = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       required
                       placeholder="e.g. 101-A"
@@ -540,7 +562,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Name</label>
                     <input
-                      v-model="patientForm.emergencyContactName"
+                      v-model="patientForm.emergencyContactName" @input="patientForm.emergencyContactName = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
                     />
@@ -548,7 +570,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Relationship</label>
                     <input
-                      v-model="patientForm.emergencyContactRel"
+                      v-model="patientForm.emergencyContactRel" @input="patientForm.emergencyContactRel = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       placeholder="e.g. Spouse, Parent"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
@@ -891,6 +913,7 @@ const isEditingPatient = ref(false);
 const selectedPatient = ref(null);
 const editingPrescription = ref(null);
 const allergyInput = ref('');
+const customAllergyInput = ref('');
 const restrictionInput = ref('');
 
 const patientForm = ref({
@@ -1007,15 +1030,21 @@ const dietTypeOptions = [
 ];
 
 
-function toggleDietType(diet) {
-  const idx = prescriptionForm.value.dietTypes.indexOf(diet);
-  if (idx === -1) {
-    prescriptionForm.value.dietTypes.push(diet);
+// Single-select: replaces any previously selected diet
+function selectDietType(diet) {
+  // If already selected, deselect (allow clearing the selection)
+  if (prescriptionForm.value.dietTypes[0] === diet) {
+    prescriptionForm.value.dietTypes = [];
+    prescriptionForm.value.dietType = '';
   } else {
-    prescriptionForm.value.dietTypes.splice(idx, 1);
+    prescriptionForm.value.dietTypes = [diet];
+    prescriptionForm.value.dietType = diet;
   }
-  // Keep dietType in sync as a joined string for backward compatibility
-  prescriptionForm.value.dietType = prescriptionForm.value.dietTypes.join(', ');
+}
+
+// Keep old toggleDietType for backward compat but redirect to single-select
+function toggleDietType(diet) {
+  selectDietType(diet);
 }
 
 // Prescription Modal Logic
@@ -1024,11 +1053,12 @@ function openPrescriptionModal(patient, prescription) {
 
   if (prescription) {
     editingPrescription.value = prescription;
+    // Only load the FIRST diet type (single-select enforcement)
     const existingDietTypes = prescription.dietType ?
-    prescription.dietType.split(', ').filter((d) => dietTypeOptions.includes(d)) :
+    [prescription.dietType.split(', ').filter((d) => dietTypeOptions.includes(d))[0]].filter(Boolean) :
     [];
     prescriptionForm.value = {
-      dietType: prescription.dietType,
+      dietType: existingDietTypes[0] || prescription.dietType,
       dietTypes: existingDietTypes,
       allergies: [...prescription.allergies],
       restrictions: [...prescription.restrictions],
@@ -1090,9 +1120,20 @@ function closeMealModal() {
 // Form Arrays Handling
 function addAllergy() {
   const newAllergy = allergyInput.value.trim();
-  if (newAllergy && !prescriptionForm.value.allergies.includes(newAllergy)) {
+  if (newAllergy && newAllergy !== 'Others' && !prescriptionForm.value.allergies.includes(newAllergy)) {
     prescriptionForm.value.allergies.push(newAllergy);
   }
+  if (newAllergy !== 'Others') {
+    allergyInput.value = '';
+  }
+}
+
+function addCustomAllergy() {
+  const val = customAllergyInput.value.trim();
+  if (val && !prescriptionForm.value.allergies.includes(val)) {
+    prescriptionForm.value.allergies.push(val);
+  }
+  customAllergyInput.value = '';
   allergyInput.value = '';
 }
 
@@ -1114,6 +1155,11 @@ function removeRestriction(index) {
 // Submission
 async function handleSubmit() {
   if (!selectedPatient.value) return;
+
+  // Add any pending custom allergy that the user typed but didn't press Add for
+  if (customAllergyInput.value && customAllergyInput.value.trim() !== '') {
+    addCustomAllergy();
+  }
 
   // Add any pending restriction input that the user typed but didn't press Enter for
   if (restrictionInput.value && restrictionInput.value.trim() !== '') {
@@ -1195,6 +1241,11 @@ function resetForm() {
   };
   allergyInput.value = '';
   restrictionInput.value = '';
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

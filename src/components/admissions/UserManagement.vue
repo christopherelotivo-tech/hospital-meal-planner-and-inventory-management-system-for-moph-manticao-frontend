@@ -175,6 +175,35 @@ function handleConfirmDelete() {
   closeDeleteConfirm();
 }
 
+function printCredentials(user, password) {
+  const printWindow = window.open('', '', 'height=600,width=800');
+  if (!printWindow) {
+    alert("Popup blocked! Please allow popups to print credentials.");
+    return;
+  }
+  printWindow.document.write('<html><head><title>User Credentials</title>');
+  printWindow.document.write('<style>body{font-family:sans-serif;padding:40px;color:#333;} .card{border:2px dashed #ccc;padding:30px;border-radius:12px;max-width:500px;margin:0 auto;} .row{margin-bottom:12px;font-size:14px;} .label{font-weight:bold;display:inline-block;width:120px;color:#666;} h2{text-align:center;color:#00a67e;margin-top:0;}</style>');
+  printWindow.document.write('</head><body>');
+  printWindow.document.write('<div class="card">');
+  printWindow.document.write('<h2>Hospital Meal Planner</h2>');
+  printWindow.document.write('<p style="text-align:center;font-weight:bold;margin-bottom:30px;">New User Password</p>');
+  printWindow.document.write('<div class="row"><span class="label">Name:</span> ' + (user.name || 'Not provided') + '</div>');
+  printWindow.document.write('<div class="row"><span class="label">Role:</span> ' + (user.role || 'Not provided') + '</div>');
+  printWindow.document.write('<div class="row"><span class="label">Department:</span> ' + (user.department || 'N/A') + '</div>');
+  printWindow.document.write('<hr style="border:0;border-top:1px solid #eee;margin:20px 0;"/>');
+  printWindow.document.write('<div class="row"><span class="label">Email:</span> ' + (user.email || 'Not provided') + '</div>');
+  printWindow.document.write('<div class="row"><span class="label">Username:</span> ' + (user.username || user.email || 'Not provided') + '</div>');
+  printWindow.document.write('<div class="row"><span class="label">Password:</span> <strong style="font-family:monospace;font-size:16px;background:#f5f5f5;padding:2px 6px;border-radius:4px;">' + password + '</strong></div>');
+  printWindow.document.write('<p style="margin-top:30px;font-size:11px;color:#888;text-align:center;">Please keep these credentials secure and do not share them with anyone.</p>');
+  printWindow.document.write('</div></body></html>');
+  printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => {
+    printWindow.print();
+    printWindow.close();
+  }, 250);
+}
+
 // Reset Password Flow
 const showResetModal = ref(false);
 const resetUserTarget = ref(null);
@@ -200,11 +229,17 @@ async function handleResetPassword(newPassword) {
   
   try {
     await dataStore.updateUser(resetUserTarget.value.id, { password: newPassword });
-    closeResetModal();
+      printCredentials(resetUserTarget.value, newPassword);
+      closeResetModal();
   } catch (e) {
     resetPasswordError.value = 'Failed to update password. Please try again.';
   } finally {
     resettingPassword.value = false;
   }
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
