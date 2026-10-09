@@ -382,8 +382,10 @@ const dietGroups = computed(() => {
       .filter(p => p.patientId === patient.id && p.status === 'Active')
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
     
-    const dietType = rx ? rx.dietType : 'Normal Diet (Regular Diet)';
+    // Strict Clinical Guard: Only group patients who have an active doctor prescription!
+    if (!rx) return;
     
+    const dietType = rx.dietType;
     if (!groups[dietType]) {
       groups[dietType] = { dietType, patients: [] };
     }

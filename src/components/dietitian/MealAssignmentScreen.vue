@@ -47,7 +47,17 @@
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr v-for="item in filteredTableData" :key="item.patient.id" class="hover:bg-gray-50/50 transition-colors">
-              <td class="px-6 py-4 font-medium text-gray-900 text-sm">{{ item.patient.name }}</td>
+              <td class="px-6 py-4 align-top">
+                <button 
+                  @click="openPatientProfile(item.patient)"
+                  class="font-bold text-gray-900 hover:text-green-700 hover:underline text-left text-sm transition-colors inline-flex items-center group focus:outline-none"
+                  title="View full medical profile & physician history"
+                >
+                  <span>{{ item.patient.name }}</span>
+                  <Eye :size="13" class="ml-1.5 opacity-60 group-hover:opacity-100 text-emerald-600 transition-opacity" />
+                </button>
+                <div class="text-[10px] text-gray-400 mt-0.5">ID: {{ item.patient.id }}</div>
+              </td>
               <td class="px-6 py-4 text-sm text-gray-600">{{ item.patient.ward || item.patient.room || 'N/A' }}</td>
               <td class="px-6 py-4 text-sm text-blue-600 font-medium">{{ item.patient.condition }}</td>
               <td class="px-6 py-4">
@@ -87,9 +97,21 @@
                 <span v-else class="text-xs text-gray-400 italic">Not assigned</span>
               </td>
               <td class="px-6 py-4 text-right">
-                <button @click="openAssignModal(item.patient, item.todayMeal)"
+                <button 
+                  v-if="!item.prescription"
+                  disabled
+                  class="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed shadow-none"
+                  title="Cannot assign meal: Attending doctor has not prescribed a diet for this patient yet."
+                >
+                  <Lock :size="13" class="text-gray-400" />
+                  <span>Prescription Required</span>
+                </button>
+                <button 
+                  v-else
+                  @click="openAssignModal(item.patient, item.todayMeal)"
                   class="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg text-sm font-bold text-white shadow-sm transition-colors"
-                  :class="item.todayMeal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'">
+                  :class="item.todayMeal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'"
+                >
                   <Pencil v-if="item.todayMeal" :size="14" />
                   <span>{{ item.todayMeal ? 'Edit Meals' : 'Assign Meals' }}</span>
                   <ChevronRight :size="14" />
@@ -110,8 +132,19 @@
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" @click.stop>
           <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
             <div>
-              <h2 class="text-lg font-bold text-gray-900">{{ editingMeal ? 'Edit Meals' : 'Assign Meals' }}</h2>
-              <p class="text-sm text-gray-500">{{ modalPatient?.name }} — {{ modalPatient?.ward || modalPatient?.room }}</p>
+              <div class="flex items-center space-x-2.5">
+                <h2 class="text-lg font-bold text-gray-900">{{ editingMeal ? 'Edit Meals' : 'Assign Meals' }}</h2>
+                <button 
+                  type="button"
+                  @click="openPatientProfile(modalPatient)"
+                  class="inline-flex items-center space-x-1 px-2.5 py-1 bg-white hover:bg-gray-100 border border-gray-200 text-emerald-800 text-xs font-bold rounded-lg shadow-2xs transition-colors"
+                  title="View full medical profile & physician history"
+                >
+                  <Eye :size="13" class="text-emerald-600" />
+                  <span>View Medical Profile (Read-Only)</span>
+                </button>
+              </div>
+              <p class="text-xs text-gray-500 mt-0.5">{{ modalPatient?.name }} — {{ modalPatient?.ward || modalPatient?.room }} • Attending: {{ modalPatient?.physician || 'Doctor' }}</p>
             </div>
             <div class="flex items-center space-x-3">
               <span v-if="editingMeal && isMealLocked" class="px-2.5 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-lg border border-red-200 uppercase tracking-wider flex items-center"><AlertTriangle :size="14" class="mr-1"/> Locked (Already Produced)</span>
@@ -127,27 +160,35 @@
                 <input v-model="modalForm.date" type="date" required class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:border-green-600 outline-none text-sm" />
               </div>
 
-              <!-- Doctor's Prescription & Allergy Alerts -->
+              <!-- Doctor's Prescription & Allergy Alerts (Prominent & Read-Only) -->
               <div v-if="modalPrescription" class="space-y-2">
-                <div class="flex items-center justify-between px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 shadow-xs">
+                <!-- Diet Order Banner -->
+                <div class="flex items-center justify-between px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 shadow-2xs">
                   <div class="flex items-center space-x-2">
                     <CheckCircle :size="15" class="text-emerald-600 shrink-0" />
-                    <span>Prescribed Diet: <strong class="text-emerald-950 font-bold">{{ modalPrescription.dietType }}</strong></span>
+                    <span>Prescribed Diet: <strong class="text-emerald-950 font-black text-sm">{{ modalPrescription.dietType }}</strong></span>
                   </div>
-                  <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Doctor Prescribed</span>
+                  <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <Lock :size="10" class="mr-1" /> Doctor Prescribed (Read-Only)
+                  </span>
                 </div>
 
                 <!-- Hard Allergen Warning Banner -->
-                <div v-if="modalPrescription.allergies && modalPrescription.allergies.length > 0" class="p-3 bg-red-50 border-2 border-red-300 rounded-xl text-xs text-red-900 shadow-xs">
-                  <div class="flex items-center space-x-1.5 font-bold text-red-800 mb-1.5">
-                    <AlertTriangle :size="15" class="text-red-600 shrink-0" />
-                    <span>Patient Allergies (Dishes Strictly Blocked):</span>
+                <div v-if="modalPrescription.allergies && modalPrescription.allergies.length > 0" class="p-3 bg-red-50 border-2 border-red-300 rounded-xl text-xs text-red-900 shadow-2xs">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="flex items-center space-x-1.5 font-bold text-red-800">
+                      <AlertTriangle :size="15" class="text-red-600 shrink-0" />
+                      <span>Patient Allergies (Dishes Strictly Blocked):</span>
+                    </span>
+                    <span class="text-[10px] font-bold bg-red-100 text-red-800 px-1.5 py-0.5 rounded">
+                      {{ modalPrescription.allergies.length }} Allergens
+                    </span>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     <span 
                       v-for="allergy in modalPrescription.allergies" 
                       :key="allergy" 
-                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300 shadow-2xs"
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-red-100 text-red-800 border border-red-300 shadow-2xs"
                     >
                       🚫 {{ allergy }}
                     </span>
@@ -155,20 +196,38 @@
                 </div>
 
                 <!-- Dietary Restrictions Banner -->
-                <div v-if="modalPrescription.restrictions && modalPrescription.restrictions.length > 0" class="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 shadow-xs">
+                <div v-if="modalPrescription.restrictions && modalPrescription.restrictions.length > 0" class="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 shadow-2xs">
                   <div class="flex items-center space-x-1.5 font-bold text-amber-800 mb-1">
                     <AlertCircle :size="15" class="text-amber-600 shrink-0" />
-                    <span>Dietary Restrictions:</span>
+                    <span>Dietary Restrictions (Read-Only Directive):</span>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     <span 
                       v-for="restriction in modalPrescription.restrictions" 
                       :key="restriction" 
-                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-900 border border-amber-200"
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200"
                     >
                       ⚠️ {{ restriction }}
                     </span>
                   </div>
+                </div>
+
+                <!-- Physician Medical Orders (Read-Only) -->
+                <div v-if="modalPrescription.medicalOrders" class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl text-xs text-blue-900 shadow-2xs">
+                  <div class="flex items-center space-x-1.5 font-bold text-blue-800 mb-0.5">
+                    <ClipboardList :size="14" class="text-blue-600 shrink-0" />
+                    <span>Doctor's Medical Orders:</span>
+                  </div>
+                  <p class="text-xs text-blue-950 italic pl-5 leading-relaxed">{{ modalPrescription.medicalOrders }}</p>
+                </div>
+              </div>
+
+              <!-- Case when patient has no active prescription -->
+              <div v-else class="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 shadow-2xs flex items-start space-x-2">
+                <AlertTriangle :size="16" class="text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p class="font-bold">No Active Diet Prescription</p>
+                  <p class="text-[11px] text-amber-800 mt-0.5">The physician has not submitted an official diet order. (Read-Only: Dietary staff cannot author prescriptions). Meals will default to Normal/Regular Diet.</p>
                 </div>
               </div>
 
@@ -176,7 +235,7 @@
                 <AlertTriangle :size="14" class="shrink-0 mt-0.5" /><span>{{ mealWarningMessage }}</span>
               </div>
 
-              <div v-for="slot in modalSlots" :key="slot.key" class="rounded-xl p-4 border" :class="[slot.bg, isMealLocked ? 'opacity-60 pointer-events-none' : '']">
+              <div v-for="slot in modalSlots" :key="slot.key" class="rounded-xl p-4 border" :class="[slot.bg, (isMealLocked || !modalPrescription) ? 'opacity-60 pointer-events-none' : '']">
                 <label class="block text-xs font-bold uppercase tracking-wide mb-3" :class="slot.label">{{ slot.emoji }} {{ slot.name }}</label>
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -325,6 +384,210 @@
         </div>
       </div>
     </transition>
+
+    <!-- Patient Medical Profile Modal (STRICTLY READ-ONLY) -->
+    <transition name="fade">
+      <div v-if="isProfileModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col" @click.stop>
+          
+          <!-- Header -->
+          <div class="px-6 py-5 border-b border-gray-150 flex justify-between items-center bg-gray-50 shrink-0">
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                <User :size="20" />
+              </div>
+              <div>
+                <div class="flex items-center space-x-2">
+                  <h2 class="text-xl font-bold text-gray-900">Patient Medical Profile</h2>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                    <Lock :size="10" class="mr-1" /> Read-Only
+                  </span>
+                </div>
+                <p class="text-xs text-gray-500 mt-0.5 font-semibold">
+                  {{ viewingPatient?.name }} • ID: {{ viewingPatient?.id }} • {{ viewingPatient?.ward || viewingPatient?.room }}
+                </p>
+              </div>
+            </div>
+            <button @click="closePatientProfile" class="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100">
+              <X :size="22" />
+            </button>
+          </div>
+
+          <!-- Body -->
+          <div class="px-6 py-6 overflow-y-auto flex-1 bg-gray-50/40 space-y-6">
+            
+            <!-- Doctor's Orders (PROMINENT) -->
+            <section class="bg-white rounded-2xl p-5 border-2 border-emerald-400/80 shadow-xs space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-gray-150">
+                <div class="flex items-center space-x-2">
+                  <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <Stethoscope :size="16" />
+                  </div>
+                  <div>
+                    <h3 class="text-xs font-black text-gray-900 uppercase tracking-wider">
+                      Doctor's Dietary Prescription & Orders
+                    </h3>
+                    <p class="text-[10px] text-gray-500 font-medium">Licensed Physician Clinical Directives (Read-Only Access)</p>
+                  </div>
+                </div>
+                <span v-if="viewingPrescription" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                  ✓ Active Physician Order
+                </span>
+                <span v-else class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                  ⚠ Pending Doctor Prescription
+                </span>
+              </div>
+
+              <div v-if="viewingPrescription" class="space-y-4">
+                <div class="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl">
+                  <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wide">Primary Diet Prescription</span>
+                  <h4 class="text-lg font-black text-emerald-950 mt-0.5">
+                    {{ viewingPrescription.dietType }}
+                  </h4>
+                  <div class="mt-2 pt-2 border-t border-emerald-100 flex items-center justify-between text-[11px] text-emerald-800">
+                    <span>Attending: <strong>Dr. {{ viewingPrescription.doctorName || viewingPatient?.physician }}</strong></span>
+                    <span class="font-semibold text-emerald-700 flex items-center">
+                      <Lock :size="11" class="mr-1" /> Read-Only
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Allergies -->
+                <div class="p-4 bg-red-50 border-2 border-red-200 rounded-xl">
+                  <span class="text-xs font-bold text-red-800 flex items-center mb-2">
+                    <AlertTriangle :size="14" class="mr-1.5 text-red-600" />
+                    Patient Allergies (Dishes Strictly Blocked):
+                  </span>
+                  <div v-if="viewingPrescription.allergies?.length > 0" class="flex flex-wrap gap-2">
+                    <span 
+                      v-for="allergy in viewingPrescription.allergies" 
+                      :key="allergy" 
+                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-800 border border-red-300 shadow-2xs"
+                    >
+                      🚫 {{ allergy }}
+                    </span>
+                  </div>
+                  <p v-else class="text-xs text-gray-500 italic">No specific food allergies reported.</p>
+                </div>
+
+                <!-- Dietary Restrictions -->
+                <div class="p-4 bg-amber-50/80 border border-amber-200 rounded-xl">
+                  <span class="text-xs font-bold text-amber-900 flex items-center mb-2">
+                    <AlertCircle :size="14" class="mr-1.5 text-amber-600" />
+                    Dietary Restrictions:
+                  </span>
+                  <div v-if="viewingPrescription.restrictions?.length > 0" class="flex flex-wrap gap-2">
+                    <span 
+                      v-for="restriction in viewingPrescription.restrictions" 
+                      :key="restriction" 
+                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300"
+                    >
+                      ⚠️ {{ restriction }}
+                    </span>
+                  </div>
+                  <p v-else class="text-xs text-gray-500 italic">No dietary restrictions specified.</p>
+                </div>
+
+                <!-- Medical Orders & Feeding Instructions -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">Physician Medical Orders</span>
+                    <p class="text-xs font-medium text-gray-800 italic leading-relaxed">{{ viewingPrescription.medicalOrders || 'None recorded.' }}</p>
+                  </div>
+                  <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">Feeding Instructions</span>
+                    <p class="text-xs font-medium text-gray-800 italic leading-relaxed">{{ viewingPrescription.feedingInstructions || 'Standard portion sizes.' }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div v-else class="p-4 bg-amber-50 border border-amber-300 rounded-xl text-amber-900">
+                <p class="text-xs font-bold">No active diet prescription ordered yet by the physician.</p>
+                <p class="text-[11px] text-amber-800 mt-1 italic">Dietary staff only have read-only access. Defaulting to Regular Diet until physician orders.</p>
+              </div>
+            </section>
+
+            <!-- Clinical & Anthropometric Data -->
+            <section class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
+              <h3 class="text-xs font-black text-gray-800 uppercase tracking-wider flex items-center">
+                <span class="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
+                Clinical & Anthropometric Data
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Attending Physician</span>
+                  <p class="font-bold text-gray-900 mt-0.5">{{ viewingPatient?.physician || 'Not assigned' }}</p>
+                </div>
+                <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Clinical Diagnosis</span>
+                  <p class="font-bold text-emerald-800 mt-0.5">{{ viewingPatient?.condition || 'Under observation' }}</p>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Height</span>
+                  <p class="font-bold text-gray-800 mt-0.5">{{ viewingPatient?.height ? viewingPatient.height + ' cm' : 'Not recorded' }}</p>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Weight</span>
+                  <p class="font-bold text-gray-800 mt-0.5">{{ viewingPatient?.weight ? viewingPatient.weight + ' kg' : 'Not recorded' }}</p>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Calculated BMI</span>
+                  <div v-if="calculateBMI(viewingPatient?.height, viewingPatient?.weight)" class="flex items-center space-x-1.5 mt-0.5">
+                    <span class="font-black text-gray-900">{{ calculateBMI(viewingPatient?.height, viewingPatient?.weight).value }}</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.2 rounded" :class="calculateBMI(viewingPatient?.height, viewingPatient?.weight).colorClass">
+                      {{ calculateBMI(viewingPatient?.height, viewingPatient?.weight).label }}
+                    </span>
+                  </div>
+                  <p v-else class="text-xs text-gray-400 italic mt-0.5">N/A</p>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Blood Type</span>
+                  <p class="font-bold text-red-700 mt-0.5">{{ viewingPatient?.bloodType || 'N/A' }}</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Ward & Admission Record -->
+            <section class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
+              <h3 class="text-xs font-black text-gray-800 uppercase tracking-wider flex items-center">
+                <span class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
+                Ward & Admission Record
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Ward / Room</span>
+                  <p class="font-bold text-green-700 mt-0.5">{{ viewingPatient?.ward || viewingPatient?.room || 'N/A' }}</p>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Date & Time Admitted</span>
+                  <p class="font-bold text-gray-800 mt-0.5">{{ viewingPatient ? formatDate(viewingPatient.admissionDate) : '' }}</p>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Status</span>
+                  <p class="font-semibold text-gray-800 mt-0.5">{{ viewingPatient?.admissionType || 'Regular' }} ({{ viewingPatient?.status }})</p>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Footer -->
+          <div class="p-4 border-t border-gray-150 bg-white flex justify-between items-center shrink-0">
+            <div class="flex items-center space-x-2 text-xs text-gray-500">
+              <ShieldCheck :size="16" class="text-emerald-600 shrink-0" />
+              <span><strong>Read-Only Clinical View:</strong> Dietitians cannot alter physician prescriptions or medical diagnoses.</span>
+            </div>
+            <button
+              type="button"
+              @click="closePatientProfile"
+              class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors"
+            >
+              Close View
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -334,7 +597,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { 
-  Utensils, Calendar, ChevronRight, X, UserX, AlertCircle, Link as LinkIcon, AlertTriangle, UserPlus, CheckCircle, Pencil, Search, ClipboardList, Save
+  Utensils, Calendar, ChevronRight, X, UserX, AlertCircle, Link as LinkIcon, AlertTriangle, UserPlus, CheckCircle, Pencil, Search, ClipboardList, Save, Eye, Lock, Stethoscope, ShieldCheck, User
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
 
@@ -345,6 +608,41 @@ const searchQuery = ref('');
 const isModalOpen = ref(false);
 const modalSuccess = ref(false);
 const modalError = ref('');
+const viewingPatient = ref(null);
+const isProfileModalOpen = ref(false);
+
+function openPatientProfile(patient) {
+  viewingPatient.value = patient;
+  isProfileModalOpen.value = true;
+}
+
+function closePatientProfile() {
+  isProfileModalOpen.value = false;
+  setTimeout(() => { viewingPatient.value = null; }, 200);
+}
+
+const viewingPrescription = computed(() => {
+  if (!viewingPatient.value) return null;
+  return getPrescription(viewingPatient.value.id);
+});
+
+function calculateBMI(heightCm, weightKg) {
+  if (!heightCm || !weightKg || heightCm <= 0 || weightKg <= 0) return null;
+  const hM = heightCm / 100;
+  const bmiVal = (weightKg / (hM * hM)).toFixed(1);
+  const num = parseFloat(bmiVal);
+
+  if (num < 18.5) {
+    return { value: `${bmiVal} kg/m²`, label: 'Underweight', colorClass: 'bg-blue-100 text-blue-800' };
+  } else if (num < 25) {
+    return { value: `${bmiVal} kg/m²`, label: 'Normal', colorClass: 'bg-emerald-100 text-emerald-800' };
+  } else if (num < 30) {
+    return { value: `${bmiVal} kg/m²`, label: 'Overweight', colorClass: 'bg-amber-100 text-amber-800' };
+  } else {
+    return { value: `${bmiVal} kg/m²`, label: 'Obese', colorClass: 'bg-red-100 text-red-800' };
+  }
+}
+
 const modalPatient = ref(null);
 const editingMeal = ref(null);
 
