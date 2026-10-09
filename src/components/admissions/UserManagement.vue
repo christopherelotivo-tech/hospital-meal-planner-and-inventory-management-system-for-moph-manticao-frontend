@@ -10,11 +10,58 @@
           <span>Create New User</span>
         </button>
       </div>
-      
+
+      <!-- Search and Role Filter Toolbar -->
+      <div class="bg-gray-50/70 border border-gray-100 rounded-xl p-4 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <!-- Left: Search and Role Filter -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 max-w-2xl">
+          <!-- Search input -->
+          <div class="relative flex-1">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search :size="16" class="text-gray-400" />
+            </div>
+            <input 
+              v-model="searchQuery" 
+              @input="searchQuery = toTitleCase($event.target.value)"
+              type="text" 
+              placeholder="Search user by name, username, or email..." 
+              class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] transition-colors bg-white shadow-sm"
+            />
+          </div>
+
+          <!-- Role Filter Dropdown -->
+          <div class="relative min-w-[210px]">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Filter :size="15" class="text-gray-400" />
+            </div>
+            <select 
+              v-model="selectedRoleFilter" 
+              class="w-full pl-9 pr-8 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] transition-colors bg-white text-gray-700 font-semibold cursor-pointer shadow-sm"
+            >
+              <option value="ALL">All Roles</option>
+              <option value="Admissions Admin">Admissions Admin</option>
+              <option value="Doctor">Doctor</option>
+              <option value="Dietitian">Dietitian</option>
+              <option value="Purchasing Officer">Purchasing Officer</option>
+              <option value="Kitchen Staff">Kitchen Staff</option>
+              <option value="Food Server">Food Server</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Right: Filter Status and Count -->
+        <div class="flex items-center space-x-2 text-xs text-gray-500 self-end md:self-center shrink-0">
+          <span>Showing <strong class="text-gray-800">{{ filteredUsers.length }}</strong> user{{ filteredUsers.length !== 1 ? 's' : '' }}</span>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#e6f4f1] text-[#00a67e] border border-[#b0dfd3]">
+            Sorted: Date Modified (Desc)
+          </span>
+        </div>
+      </div>
+
       <!-- User List -->
       <div class="space-y-4 flex-1">
         <div 
-          v-for="user in users" 
+          v-for="user in filteredUsers" 
           :key="user.id"
           @click="editUser(user)"
           class="border border-gray-100 rounded-xl p-5 hover:bg-gray-50 transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between shadow-sm"
@@ -32,8 +79,18 @@
               {{ getInitials(user.name) }}
             </div>
             <div>
-              <h3 class="text-[15px] font-bold text-gray-800">{{ user.name }} <span v-if="user.username" class="text-xs font-normal text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded ml-1">@{{ user.username }}</span></h3>
-              <p class="text-[13px] text-gray-500 mt-0.5">{{ user.role }} • {{ user.email }}</p>
+              <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                <h3 class="text-[15px] font-bold text-gray-800">{{ user.name }}</h3>
+                <span v-if="user.username" class="text-xs font-normal text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">@{{ user.username }}</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold" :class="getRoleBadgeClass(user.role)">
+                  {{ user.role }}
+                </span>
+              </div>
+              <p class="text-[13px] text-gray-500 mt-1 flex items-center space-x-2 flex-wrap">
+                <span>{{ user.email }}</span>
+                <span v-if="user.department">• Dept: {{ user.department }}</span>
+                <span v-if="user.updatedAt || user.createdAt" class="text-xs text-slate-400">• Modified: {{ formatModifiedDate(user.updatedAt || user.createdAt) }}</span>
+              </p>
             </div>
           </div>
           
@@ -51,8 +108,8 @@
           </div>
         </div>
 
-        <div v-if="users.length === 0" class="p-12 text-center border border-gray-100 rounded-xl bg-gray-50/50">
-          <p class="text-gray-500">No users found.</p>
+        <div v-if="filteredUsers.length === 0" class="p-12 text-center border border-gray-100 rounded-xl bg-gray-50/50">
+          <p class="text-gray-500">No users found matching the selected role or search filter.</p>
         </div>
       </div>
     </div>
@@ -91,19 +148,80 @@
 
 <script setup>
 
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
-import { Plus, Edit2, Trash2 } from 'lucide-vue-next';
+import { Plus, Edit2, Trash2, Search, Filter } from 'lucide-vue-next';
 import UserModal from './UserModal.vue';
 import ResetPasswordModal from '@/components/ResetPasswordModal.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 
 const dataStore = useDataStore();
 
-const users = computed(() => {
-  return dataStore.users;
+const selectedRoleFilter = ref('ALL');
+const searchQuery = ref('');
+
+onMounted(async () => {
+  await dataStore.fetchUsers();
 });
+
+const filteredUsers = computed(() => {
+  let list = [...(dataStore.users || [])];
+
+  // 1. Role Filter
+  if (selectedRoleFilter.value && selectedRoleFilter.value !== 'ALL') {
+    list = list.filter(u => u.role === selectedRoleFilter.value);
+  }
+
+  // 2. Search Query Filter
+  if (searchQuery.value && searchQuery.value.trim() !== '') {
+    const q = searchQuery.value.toLowerCase().trim();
+    list = list.filter(u => 
+      (u.name && u.name.toLowerCase().includes(q)) ||
+      (u.username && u.username.toLowerCase().includes(q)) ||
+      (u.email && u.email.toLowerCase().includes(q)) ||
+      (u.role && u.role.toLowerCase().includes(q))
+    );
+  }
+
+  // 3. Organized Sorting: Date Modified Descending (newest / most recently updated first)
+  list.sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
+    if (timeB !== timeA) {
+      return timeB - timeA;
+    }
+    return (a.name || '').localeCompare(b.name || '');
+  });
+
+  return list;
+});
+
+function formatModifiedDate(dateStr) {
+  if (!dateStr) return 'N/A';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return 'Recently';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+}
+
+function getRoleBadgeClass(role) {
+  switch (role) {
+    case 'Admissions Admin':
+      return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+    case 'Doctor':
+      return 'bg-blue-50 text-blue-700 border border-blue-200';
+    case 'Dietitian':
+      return 'bg-purple-50 text-purple-700 border border-purple-200';
+    case 'Purchasing Officer':
+      return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+    case 'Kitchen Staff':
+      return 'bg-rose-50 text-rose-700 border border-rose-200';
+    case 'Food Server':
+      return 'bg-amber-50 text-amber-700 border border-amber-200';
+    default:
+      return 'bg-slate-50 text-slate-700 border border-slate-200';
+  }
+}
 
 const showModal = ref(false);
 const selectedUser = ref(null);

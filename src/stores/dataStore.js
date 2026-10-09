@@ -747,7 +747,9 @@ export const useDataStore = defineStore('data', () => {
         department: user.department || '',
         contactNumber: user.contact_number || '',
         photo: user.photo || '',
-        status: 'Active'
+        status: 'Active',
+        createdAt: user.created_at || null,
+        updatedAt: user.updated_at || user.created_at || null
       }));
     } catch (e) {
       console.error('Error fetching users:', e);
