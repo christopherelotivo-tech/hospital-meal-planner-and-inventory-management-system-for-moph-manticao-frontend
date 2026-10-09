@@ -68,7 +68,11 @@ import PatientRegistration from './PatientRegistration.vue';
 const dataStore = useDataStore();
 
 const patients = computed(() => {
-  return dataStore.patients;
+  return [...dataStore.patients].sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
+    return timeB - timeA;
+  });
 });
 
 const showDetailsModal = ref(false);

@@ -74,9 +74,11 @@ export const useDataStore = defineStore('data', () => {
           return rxList.map(rx => ({
             ...rx,
             patientId: p.id,
-            patientName: `${p.first_name} ${p.last_name}`
+            patientName: `${p.first_name} ${p.last_name}`,
+            createdAt: rx.createdAt || rx.created_at || p.created_at,
+            updatedAt: rx.updatedAt || rx.updated_at || p.updated_at || p.created_at
           }));
-        });
+        }).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
     } catch (e) {
       console.error('Error fetching patients:', e);
     }
@@ -102,8 +104,10 @@ export const useDataStore = defineStore('data', () => {
         ingredients: (dish.ingredients || []).map(ing => ({
           ...ing,
           qty: ing.pivot ? parseFloat(ing.pivot.quantity_required) : 0
-        }))
-      }));
+        })),
+        createdAt: dish.created_at || null,
+        updatedAt: dish.updated_at || dish.created_at || null
+      })).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
     } catch (e) {
       console.error('Error fetching dishes:', e);
     }
@@ -194,8 +198,10 @@ export const useDataStore = defineStore('data', () => {
         protein: parseFloat(ing.protein_per_unit || 0),
         carbs: parseFloat(ing.carbs_per_unit || 0),
         fat: parseFloat(ing.fat_per_unit || 0),
-        sodium: parseFloat(ing.sodium_per_unit || 0)
-      }));
+        sodium: parseFloat(ing.sodium_per_unit || 0),
+        createdAt: ing.created_at || null,
+        updatedAt: ing.updated_at || ing.created_at || null
+      })).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
     } catch (e) {
       console.error('Error fetching ingredients:', e);
     }
@@ -367,8 +373,10 @@ export const useDataStore = defineStore('data', () => {
         unitPrice: 0,
         totalCost: 0,
         reference: log.notes || 'System',
-        performedBy: log.action === 'Stock In' ? 'Purchasing Officer' : 'System (Auto)'
-      }));
+        performedBy: log.action === 'Stock In' ? 'Purchasing Officer' : 'System (Auto)',
+        createdAt: log.created_at || null,
+        updatedAt: log.updated_at || log.created_at || null
+      })).sort((a, b) => new Date(b.updatedAt || b.timestamp || 0) - new Date(a.updatedAt || a.timestamp || 0));
     } catch (e) {
       console.error('Error fetching stock movements:', e);
     }
@@ -378,7 +386,11 @@ export const useDataStore = defineStore('data', () => {
   async function fetchPendingPatientUpdates() {
     try {
       const response = await api.get("/patient-updates");
-      pendingPatientUpdates.value = response.data;
+      pendingPatientUpdates.value = response.data.slice().sort((a, b) => {
+        const timeA = a.updated_at ? new Date(a.updated_at).getTime() : (a.created_at ? new Date(a.created_at).getTime() : 0);
+        const timeB = b.updated_at ? new Date(b.updated_at).getTime() : (b.created_at ? new Date(b.created_at).getTime() : 0);
+        return timeB - timeA;
+      });
     } catch (e) {
       console.error("Error fetching pending updates:", e);
     }
@@ -715,7 +727,11 @@ export const useDataStore = defineStore('data', () => {
   async function fetchBackflushHistory() {
     try {
       const response = await api.get('/backflush-history');
-      backflushHistory.value = response.data;
+      backflushHistory.value = response.data.map(b => ({
+        ...b,
+        createdAt: b.created_at || b.completedAt || null,
+        updatedAt: b.updated_at || b.created_at || b.completedAt || null
+      })).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
     } catch (e) {
       console.error('Error fetching backflush history:', e);
     }
@@ -897,8 +913,10 @@ export const useDataStore = defineStore('data', () => {
         action: log.details || log.action,
         name: log.patient_name || log.performed_by,
         time: log.created_at,
-        type: log.action
-      }));
+        type: log.action,
+        createdAt: log.created_at || null,
+        updatedAt: log.updated_at || log.created_at || null
+      })).sort((a, b) => new Date(b.updatedAt || b.time || 0) - new Date(a.updatedAt || a.time || 0));
     } catch (e) {
       console.error('Error fetching activity logs:', e);
     }

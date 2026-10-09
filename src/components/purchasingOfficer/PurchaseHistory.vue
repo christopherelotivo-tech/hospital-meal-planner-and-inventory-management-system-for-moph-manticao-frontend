@@ -170,7 +170,11 @@ const monthlyTotal = computed(function() {
 const monthlyTotalFormatted = computed(function() { return formatCurrency(monthlyTotal.value); });
 
 const filteredOrders = computed(function() {
-  var list = purchaseOrders.value.slice().sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+  var list = purchaseOrders.value.slice().sort(function(a, b) {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : new Date(a.date).getTime());
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : new Date(b.date).getTime());
+    return timeB - timeA;
+  });
   if (searchQuery.value) {
     var q = searchQuery.value.toLowerCase();
     list = list.filter(function(o) {

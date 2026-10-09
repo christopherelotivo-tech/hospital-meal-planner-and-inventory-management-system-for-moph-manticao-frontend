@@ -205,7 +205,11 @@ const tableData = computed(() => {
       patient,
       prescription
     };
-  }).sort((a, b) => new Date(b.patient.admissionDate).getTime() - new Date(a.patient.admissionDate).getTime());
+  }).sort((a, b) => {
+    const timeA = a.patient.updatedAt ? new Date(a.patient.updatedAt).getTime() : (a.patient.createdAt ? new Date(a.patient.createdAt).getTime() : new Date(a.patient.admissionDate).getTime());
+    const timeB = b.patient.updatedAt ? new Date(b.patient.updatedAt).getTime() : (b.patient.createdAt ? new Date(b.patient.createdAt).getTime() : new Date(b.patient.admissionDate).getTime());
+    return timeB - timeA;
+  });
 });
 
 // Filter based on search query

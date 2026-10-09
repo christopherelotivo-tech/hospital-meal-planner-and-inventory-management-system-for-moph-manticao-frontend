@@ -18,7 +18,7 @@
     </div>
 
     <div v-else class="grid gap-6">
-      <div v-for="request in dataStore.pendingPatientUpdates" :key="request.id" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div v-for="request in sortedRequests" :key="request.id" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="border-b border-gray-100 p-5 bg-gray-50 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h3 class="font-bold text-lg text-gray-800 flex items-center space-x-2">
@@ -69,6 +69,13 @@ import { useDataStore } from '@/stores/dataStore';
 import { RefreshCw, CheckCircle2, User, Clock, Check, X, ArrowRight } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
+const sortedRequests = computed(() => {
+  return [...dataStore.pendingPatientUpdates].sort((a, b) => {
+    const timeA = a.updated_at ? new Date(a.updated_at).getTime() : (a.created_at ? new Date(a.created_at).getTime() : 0);
+    const timeB = b.updated_at ? new Date(b.updated_at).getTime() : (b.created_at ? new Date(b.created_at).getTime() : 0);
+    return timeB - timeA;
+  });
+});
 
 onMounted(async () => {
   await dataStore.fetchPendingPatientUpdates();

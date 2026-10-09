@@ -361,7 +361,11 @@ const dietGroups = computed(() => {
   const groups = {};
   
   // Only include active patients
-  const activePatients = dataStore.patients.filter(p => p.status !== 'Discharged');
+  const activePatients = dataStore.patients.filter(p => p.status !== 'Discharged').sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
+    return timeB - timeA;
+  });
   
   // GAP 1 FIX: Exclude patients who already have individual meal assignments for selected date
   // This prevents double-counting patients who were assigned custom meals in MealAssignmentScreen

@@ -179,7 +179,13 @@ const roleBreakdown = computed(() => {
   });
 });
 
-const activityLogs = computed(() => dataStore.activityLogs || []);
+const activityLogs = computed(() => {
+  return [...(dataStore.activityLogs || [])].sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.time ? new Date(a.time).getTime() : 0);
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.time ? new Date(b.time).getTime() : 0);
+    return timeB - timeA;
+  });
+});
 
 function formatTime(timeStr) {
   if (!timeStr) return '';

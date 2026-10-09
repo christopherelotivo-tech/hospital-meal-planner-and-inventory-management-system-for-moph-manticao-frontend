@@ -140,7 +140,11 @@ const filteredLogs = computed(() => {
     });
   }
 
-  return logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+  return logs.sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : new Date(a.timestamp).getTime();
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : new Date(b.timestamp).getTime();
+    return timeB - timeA;
+  });
 });
 
 const stockInCount = computed(() => (dataStore.stockMovementLogs || []).filter(l => l.action === 'Stock In').length);

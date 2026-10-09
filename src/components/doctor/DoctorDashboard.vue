@@ -201,7 +201,11 @@ const recentPatients = computed(() => {
   const currentDoc = authStore.currentUser?.name || 'Dr. Santos';
   return dataStore.patients.
   filter((p) => p.status === 'Active' && p.physician === currentDoc).
-  sort((a, b) => new Date(b.admissionDate).getTime() - new Date(a.admissionDate).getTime()).
+  sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : new Date(a.admissionDate).getTime());
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : new Date(b.admissionDate).getTime());
+    return timeB - timeA;
+  }).
   slice(0, 3);
 });
 
@@ -214,7 +218,13 @@ onMounted(async () => {
   await dataStore.fetchActivityLogs();
 });
 
-const activityLogs = computed(() => dataStore.activityLogs || []);
+const activityLogs = computed(() => {
+  return [...(dataStore.activityLogs || [])].sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.time ? new Date(a.time).getTime() : 0);
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.time ? new Date(b.time).getTime() : 0);
+    return timeB - timeA;
+  });
+});
 
 function getActivityTypeColor(type) {
   switch (type) {

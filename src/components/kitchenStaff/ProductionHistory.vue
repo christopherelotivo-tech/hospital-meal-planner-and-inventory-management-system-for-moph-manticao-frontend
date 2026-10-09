@@ -160,6 +160,10 @@ const filteredHistory = computed(() => {
     }
 
     return matchMeal && matchDate && matchStatus;
+  }).sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.completedAt ? new Date(a.completedAt).getTime() : 0);
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.completedAt ? new Date(b.completedAt).getTime() : 0);
+    return timeB - timeA;
   });
 });
 

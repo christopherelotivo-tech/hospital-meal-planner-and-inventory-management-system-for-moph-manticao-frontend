@@ -684,14 +684,21 @@ const tableData = computed(() => {
 });
 
 const filteredTableData = computed(() => {
+  let list = tableData.value;
   const q = searchQuery.value.toLowerCase();
-  if (!q) return tableData.value;
-  return tableData.value.filter((item) =>
-  item.patient.name.toLowerCase().includes(q) ||
-  (item.patient.ward || item.patient.room || '').toLowerCase().includes(q) ||
-  item.patient.condition.toLowerCase().includes(q) ||
-  (item.prescription?.dietType ?? '').toLowerCase().includes(q)
-  );
+  if (q) {
+    list = list.filter((item) =>
+      item.patient.name.toLowerCase().includes(q) ||
+      (item.patient.ward || item.patient.room || '').toLowerCase().includes(q) ||
+      item.patient.condition.toLowerCase().includes(q) ||
+      (item.prescription?.dietType ?? '').toLowerCase().includes(q)
+    );
+  }
+  return [...list].sort((a, b) => {
+    const timeA = a.patient.updatedAt ? new Date(a.patient.updatedAt).getTime() : (a.patient.createdAt ? new Date(a.patient.createdAt).getTime() : 0);
+    const timeB = b.patient.updatedAt ? new Date(b.patient.updatedAt).getTime() : (b.patient.createdAt ? new Date(b.patient.createdAt).getTime() : 0);
+    return timeB - timeA;
+  });
 });
 
 // Helper to detect allergen conflicts (case-insensitive & matches custom allergens like 'Mangoes')

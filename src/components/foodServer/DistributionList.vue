@@ -181,7 +181,11 @@ const counts = computed(() => ({
 
 const currentList = computed(() => {
   const key = selectedTab.value;
-  return meals[key].value;
+  return [...meals[key].value].sort((a, b) => {
+    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+    return timeB - timeA;
+  });
 });
 
 const totalMeals = computed(() => currentList.value.length);
