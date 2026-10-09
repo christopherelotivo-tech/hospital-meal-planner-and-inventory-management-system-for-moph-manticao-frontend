@@ -147,6 +147,79 @@
             <div class="flex items-center space-x-3">
               <span v-if="editingMeal && isMealLocked" class="px-2.5 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-lg border border-red-200 uppercase tracking-wider flex items-center"><AlertTriangle :size="14" class="mr-1"/> Locked (Already Produced)</span>
               <button @click="closeModal" class="text-gray-400 hover:text-gray-600"><X :size="22" /></button>
+                      </div>
+          </div>
+
+          <!-- CONSTANT VISIBILITY RESTRICTIONS & ALLERGIES BAR (Sticky & Persistent at Top) -->
+          <div class="bg-gradient-to-r from-red-50 via-amber-50/60 to-orange-50/80 border-b-2 border-red-200 px-6 py-3.5 shrink-0 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+                  <ShieldAlert :size="18" />
+                </div>
+                <div>
+                  <div class="flex items-center space-x-2">
+                    <span class="text-xs font-black text-red-900 uppercase tracking-wider">Patient Dietary Safety Guard</span>
+                    <span v-if="modalPrescription" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
+                      {{ modalPrescription.dietType }}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-gray-600 font-medium">Constant visibility: strictly observed while selecting meals</p>
+                </div>
+              </div>
+
+              <!-- Quick Badges Count -->
+              <div class="flex items-center gap-2 text-xs">
+                <span v-if="patientAllergiesList.length > 0" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-800 font-black border border-red-300 flex items-center gap-1 shadow-2xs">
+                  <span>🚫</span>
+                  <span>{{ patientAllergiesList.length }} Allergies Blocked</span>
+                </span>
+                <span v-if="patientRestrictionsList.length > 0 || forbiddenFoodsList.length > 0" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-black border border-amber-300 flex items-center gap-1 shadow-2xs">
+                  <span>⚠️</span>
+                  <span>{{ patientRestrictionsList.length + forbiddenFoodsList.length }} Restricted/Forbidden</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Chips Display: Constant Visibility of Allergies & Forbidden Foods -->
+            <div class="mt-2.5 pt-2 border-t border-red-200/60 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <!-- Allergies (Blocked) -->
+              <div class="flex items-start gap-2">
+                <span class="text-[11px] font-black text-red-700 uppercase tracking-wide shrink-0 mt-0.5">🚫 Allergies (Blocked):</span>
+                <div v-if="patientAllergiesList.length > 0" class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="allergy in patientAllergiesList"
+                    :key="allergy"
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black bg-red-600 text-white shadow-2xs tracking-wide"
+                  >
+                    🚫 {{ allergy }}
+                  </span>
+                </div>
+                <span v-else class="text-[11px] text-gray-500 italic mt-0.5">No specific food allergies recorded</span>
+              </div>
+
+              <!-- Forbidden Foods & Restrictions -->
+              <div class="flex items-start gap-2">
+                <span class="text-[11px] font-black text-amber-900 uppercase tracking-wide shrink-0 mt-0.5">⚠️ Forbidden / Restricted:</span>
+                <div v-if="patientRestrictionsList.length > 0 || forbiddenFoodsList.length > 0" class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="restriction in patientRestrictionsList"
+                    :key="'r-' + restriction"
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs"
+                  >
+                    ⚠️ {{ restriction }}
+                  </span>
+                  <span
+                    v-for="forbidden in forbiddenFoodsList"
+                    :key="'f-' + forbidden"
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-950 border border-orange-300 shadow-2xs"
+                    title="Contraindicated for this prescribed diet"
+                  >
+                    ⛔ {{ forbidden }}
+                  </span>
+                </div>
+                <span v-else class="text-[11px] text-gray-500 italic mt-0.5">No specific forbidden foods</span>
+              </div>
             </div>
           </div>
 
@@ -309,8 +382,25 @@
               </div>
             </div>
 
-            <!-- Right Side: Sticky Calorie Ring -->
-            <div class="md:w-1/3 bg-gray-50 p-6 flex flex-col items-center shrink-0 overflow-y-auto">
+            <!-- Right Side: Sticky Calorie Ring & Safety Box -->
+            <div class="md:w-1/3 bg-gray-50 p-6 flex flex-col items-center shrink-0 overflow-y-auto space-y-5">
+              <!-- Sticky Safety Box on Right Panel -->
+              <div class="w-full bg-red-50/70 border border-red-200 rounded-xl p-3.5 shadow-2xs text-xs">
+                <div class="flex items-center space-x-1.5 font-bold text-red-900 mb-2">
+                  <ShieldAlert :size="15" class="text-red-600 shrink-0" />
+                  <span class="uppercase tracking-wider text-[11px]">Safety Checklist</span>
+                </div>
+                <div class="space-y-2 text-[11px]">
+                  <div>
+                    <span class="text-red-700 font-black block">Blocked Allergens:</span>
+                    <span class="font-bold text-red-950">{{ patientAllergiesList.join(', ') || 'None reported' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-amber-800 font-black block">Forbidden / Rules:</span>
+                    <span class="font-bold text-gray-800">{{ [...patientRestrictionsList, ...forbiddenFoodsList].join(', ') || 'None' }}</span>
+                  </div>
+                </div>
+              </div>
               <h3 class="text-sm font-bold text-gray-700 w-full mb-6 text-center uppercase tracking-wider">Daily Calorie Target</h3>
               
               <div class="relative w-40 h-40 mb-8">
@@ -603,6 +693,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { 
+  ShieldAlert,
   Utensils, Calendar, ChevronRight, X, UserX, AlertCircle, Link as LinkIcon, AlertTriangle, UserPlus, CheckCircle, Pencil, Search, ClipboardList, Save, Eye, Lock, Stethoscope, ShieldCheck, User
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
@@ -676,6 +767,52 @@ const activePatients = computed(() => dataStore.patients.filter((p) => p.status 
 function getPrescription(patientId) {
   return dataStore.prescriptions.find((rx) => rx.patientId === patientId && rx.status === 'Active');
 }
+
+
+const dietForbiddenFoodsMap = {
+  'DM (Diabetic Mellitus) Diet': ['Refined Sugars & Syrups', 'Sweetened Drinks / Soda', 'High Glycemic Pastries & Candies'],
+  'Low Salt/Low Fat': ['Patis, Soy Sauce & Bagoong', 'Canned Goods & Processed Meats', 'Deep-Fried Dishes & Chicharon'],
+  'Renal Diet': ['High Potassium Fruits (Banana, Orange)', 'Instant Noodles & Canned Soups', 'High Sodium Seasonings'],
+  'Low Purine': ['Organ Meats (Liver, Kidney, Isaw)', 'Sardines & Anchovies', 'Beer/Alcohol & Shellfish'],
+  'Clear Liquid Diet': ['All Solid Foods', 'Dairy & Milk Products', 'Opaque Soups & Fiber Juices'],
+  'Full Liquid Diet': ['All Solid Foods', 'Raw Vegetables & Meats', 'Fibrous Food Chunks'],
+  'Pureed Diet': ['Solid/Hard Food Pieces', 'Nuts, Seeds & Husks', 'Stringy/Fibrous Vegetables'],
+  'Soft Diet (Mechanical Soft Diet)': ['Tough/Chewy Meats', 'Hard Crunchy Foods', 'Raw Fibrous Vegetables'],
+  'Bland Diet': ['Spicy Peppers & Chili', 'Highly Acidic Citruses', 'Caffeinated Beverages', 'Heavy Greasy Foods'],
+  'Carbohydrate-Controlled Diet': ['White Sugar & Sweetened Drinks', 'Heavy Pastries & Desserts'],
+  'High Protein Diet': ['Low Nutritional Value Fillers', 'Excessive Sugar'],
+  'High Fiber Diet': ['Refined White Flour Products', 'Processed Fast Foods']
+};
+
+const patientAllergiesList = computed(() => {
+  const list = new Set();
+  if (modalPrescription.value?.allergies) {
+    modalPrescription.value.allergies.forEach(a => a && list.add(a.trim()));
+  }
+  if (modalPatient.value?.allergies && modalPatient.value.allergies !== 'None') {
+    modalPatient.value.allergies.split(',').forEach(a => a && list.add(a.trim()));
+  }
+  return Array.from(list);
+});
+
+const patientRestrictionsList = computed(() => {
+  const list = new Set();
+  if (modalPrescription.value?.restrictions) {
+    modalPrescription.value.restrictions.forEach(r => r && list.add(r.trim()));
+  }
+  return Array.from(list);
+});
+
+const forbiddenFoodsList = computed(() => {
+  const list = new Set();
+  const diet = modalPrescription.value?.dietType || '';
+  Object.keys(dietForbiddenFoodsMap).forEach(key => {
+    if (diet.toLowerCase().includes(key.toLowerCase()) || key.toLowerCase().includes(diet.toLowerCase())) {
+      dietForbiddenFoodsMap[key].forEach(f => list.add(f));
+    }
+  });
+  return Array.from(list);
+});
 
 const modalPrescription = computed(() => {
   if (!modalPatient.value) return null;
