@@ -435,6 +435,9 @@ const complianceInputs = ref({
 const fetchProvincialData = async () => {
   try {
     const res = await api.get('/reports/provincial', { params: { period: reportPeriod.value } });
+    if (res.data && Array.isArray(res.data.logs)) {
+      res.data.logs.sort((a, b) => new Date(b.updated_at || b.updatedAt || b.date || 0) - new Date(a.updated_at || a.updatedAt || a.date || 0));
+    }
     provincialData.value = res.data;
   } catch (error) {
     console.error('Failed to fetch Provincial report data:', error);

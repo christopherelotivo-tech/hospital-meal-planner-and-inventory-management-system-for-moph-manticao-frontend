@@ -244,7 +244,7 @@ const addForm = ref({
 });
 
 const filteredDishCatalog = computed(() => {
-  return dataStore.dishes.filter((d) => d.mealType === addForm.value.mealType || d.mealType.toLowerCase() === 'all meals');
+  return dataStore.dishes.filter((d) => d.mealType === addForm.value.mealType || d.mealType.toLowerCase() === 'all meals').sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
 });
 
 const monthName = computed(() => new Date(currentYear.value, currentMonth.value, 1).toLocaleString('en-US', { month: 'long' }));
@@ -266,7 +266,7 @@ function isToday(day) {
 
 function getMenuForDay(day) {
   const dateStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  return dataStore.menuCalendar.filter((m) => m.date === dateStr);
+  return dataStore.menuCalendar.filter((m) => m.date === dateStr).sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
 }
 
 function openDayModal(day) {

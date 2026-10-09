@@ -298,6 +298,8 @@ function processScan(decodedText) {
     })
   );
 
+  wardPatients.sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
+
   if (wardPatients.length === 0) {
     alert(`No pending meals found for ${selectedWard}.`);
     // Need to temporarily pause and resume so it doesn't just infinitely spam the alert

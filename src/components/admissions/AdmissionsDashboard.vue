@@ -185,9 +185,11 @@ const newAdmissionsThisWeek = computed(() => {
 
 const activityLogs = computed(() => {
   if (dataStore.activityLogs && dataStore.activityLogs.length > 0) {
-    return dataStore.activityLogs.slice(0, 5).map(l => ({
+    return [...dataStore.activityLogs]
+      .sort((a, b) => new Date(b.updatedAt || b.time || b.createdAt || 0) - new Date(a.updatedAt || a.time || a.createdAt || 0))
+      .slice(0, 5).map(l => ({
       id: l.id,
-      time: l.time,
+      time: l.time || l.updatedAt || l.createdAt,
       name: l.name || 'Patient',
       action: l.action || 'Activity recorded',
       type: l.type || 'admission'
