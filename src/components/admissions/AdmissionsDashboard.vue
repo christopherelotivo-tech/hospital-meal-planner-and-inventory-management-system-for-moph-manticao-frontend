@@ -81,7 +81,7 @@
     <div class="mt-6 bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <h3 class="font-bold text-slate-800">Recent Activity Log</h3>
-        <button @click="$emit('navigate', 'records')" class="text-green-600 text-sm font-medium hover:underline">View All</button>
+        <button @click="$emit('navigate', 'reports')" class="text-green-600 text-sm font-medium hover:underline">View All</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
@@ -99,8 +99,8 @@
               <td class="py-3 px-5 text-sm font-medium text-slate-800">{{ log.name }}</td>
               <td class="py-3 px-5 text-sm text-slate-600">{{ log.action }}</td>
               <td class="py-3 px-5 text-sm">
-                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium" :class="log.type === 'admission' ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-800'">
-                  {{ log.type === 'admission' ? 'Admitted' : 'Discharged' }}
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium" :class="getBadgeClass(log.type)">
+                  {{ getBadgeLabel(log.type) }}
                 </span>
               </td>
             </tr>
@@ -156,21 +156,30 @@ const newAdmissionsToday = computed(() => {
 });
 
 const activityLogs = computed(() => {
+  if (dataStore.activityLogs && dataStore.activityLogs.length > 0) {
+    return dataStore.activityLogs.slice(0, 5).map(l => ({
+      id: l.id,
+      time: l.time,
+      name: l.name || 'Patient',
+      action: l.action || 'Activity recorded',
+      type: l.type || 'admission'
+    }));
+  }
+
   const logs = [];
-  
   dataStore.patients.forEach(p => {
-    // Discharge log
     if (p.status === 'Discharged') {
       logs.push({
-        time: p.updatedAt || p.createdAt,
+        id: 'dis-' + p.id,
+        time: p.updatedAt || p.createdAt || p.admissionDate,
         name: p.name,
         action: 'Patient discharged',
         type: 'discharge'
       });
     } else {
-      // Admission log
       logs.push({
-        time: p.createdAt,
+        id: 'adm-' + p.id,
+        time: p.createdAt || p.admissionDate,
         name: p.name,
         action: 'New patient registered',
         type: 'admission'
@@ -178,11 +187,58 @@ const activityLogs = computed(() => {
     }
   });
 
-  return logs.sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 5);
+  return logs
+    .filter(l => l.time)
+    .sort((a, b) => new Date(b.time) - new Date(a.time))
+    .slice(0, 5);
 });
 
 function formatLogTime(dateString) {
+  if (!dateString) return 'Recent';
   const date = new Date(dateString);
-  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  if (isNaN(date.getTime())) return 'Recent';
+
+  const now = new Date();
+  const isToday = date.toDateString() === now.toDateString();
+  const timeStr = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+  if (isToday) {
+    return `Today, ${timeStr}`;
+  }
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + timeStr;
+}
+
+function getBadgeClass(type) {
+  switch (type) {
+    case 'admission':
+      return 'bg-green-100 text-green-800';
+    case 'discharge':
+      return 'bg-slate-100 text-slate-800';
+    case 'diet_prescribed':
+    case 'diet_changed':
+      return 'bg-blue-100 text-blue-800';
+    case 'meal_assigned':
+      return 'bg-purple-100 text-purple-800';
+    default:
+      return 'bg-slate-100 text-slate-800';
+  }
+}
+
+function getBadgeLabel(type) {
+  switch (type) {
+    case 'admission':
+      return 'Admitted';
+    case 'discharge':
+      return 'Discharged';
+    case 'diet_prescribed':
+      return 'Diet Prescribed';
+    case 'diet_changed':
+      return 'Diet Updated';
+    case 'meal_assigned':
+      return 'Meal Assigned';
+    default:
+      if (!type) return 'Logged';
+      return type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, ' ');
+  }
 }
 </script>

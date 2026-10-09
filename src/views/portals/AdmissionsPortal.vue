@@ -162,7 +162,8 @@ onMounted(async () => {
   document.addEventListener('click', closeDropdown);
   await Promise.all([
     dataStore.fetchPatients(),
-    dataStore.fetchUsers()
+    dataStore.fetchUsers(),
+    dataStore.fetchActivityLogs()
   ]);
 });
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
@@ -184,10 +185,14 @@ function selectModule(moduleId) {
 }
 
 function handleNavigate(target) {
-  if (target === 'register' || target === 'patients') {
+  if (target === 'register' || target === 'patients' || target === 'discharge') {
     selectModule('patients');
-  } else if (target === 'discharge') {
-    selectModule('patients'); // Patients list — staff can filter & process discharges there
+  } else if (target === 'reports' || target === 'activity' || target === 'activity-logs') {
+    selectModule('reports');
+  } else if (target === 'records') {
+    selectModule('records');
+  } else {
+    selectModule(target);
   }
 }
 

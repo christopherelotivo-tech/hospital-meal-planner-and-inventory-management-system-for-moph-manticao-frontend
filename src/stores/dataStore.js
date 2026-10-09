@@ -59,7 +59,9 @@ export const useDataStore = defineStore('data', () => {
           emergencyContactName: p.emergency_contact_name || '',
           emergencyContactRel: p.emergency_contact_rel || '',
           emergencyContactNumber: p.emergency_contact_number || '',
-          status: frontendStatus
+          status: frontendStatus,
+          createdAt: p.created_at || p.admission_date || new Date().toISOString(),
+          updatedAt: p.updated_at || p.created_at || new Date().toISOString()
         };
       });
 
