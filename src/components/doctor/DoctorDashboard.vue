@@ -116,11 +116,41 @@
 
     </div>
 
+    <!-- Zone 5: Recent Activity Log -->
+    <div class="mt-6 bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="p-5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800 flex items-center space-x-2">
+          <Activity :size="18" class="text-blue-600" />
+          <span>Recent Activity Log</span>
+        </h3>
+        <span class="text-xs font-semibold text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-full">{{ activityLogs.length }} entries</span>
+      </div>
+      <div class="divide-y divide-slate-50 max-h-80 overflow-y-auto">
+        <div v-for="log in activityLogs.slice(0, 20)" :key="log.id" class="flex items-center space-x-4 px-5 py-3 hover:bg-slate-50 transition-colors">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" :class="getActivityTypeColor(log.type)">
+            <UserCheck v-if="log.type === 'admission'" :size="14" />
+            <LogOut v-else-if="log.type === 'discharge'" :size="14" />
+            <FileText v-else-if="log.type === 'diet_changed'" :size="14" />
+            <ClipboardCheck v-else-if="log.type === 'profile_updated'" :size="14" />
+            <RefreshCw v-else :size="14" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-slate-800 truncate">{{ log.name }}</p>
+            <p class="text-xs text-slate-500">{{ log.action }}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span v-if="log.performedBy" class="text-[11px] font-medium text-slate-500 block">by {{ log.performedBy }}</span>
+            <span class="text-xs text-slate-400">{{ formatLogTime(log.time) }}</span>
+          </div>
+        </div>
+        <div v-if="activityLogs.length === 0" class="py-8 text-center text-sm text-slate-400">No activity recorded yet.</div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -131,7 +161,12 @@ import {
   TrendingUp,
   FileText,
   AlertCircle,
-  Search } from 'lucide-vue-next';
+  Search,
+  Activity,
+  UserCheck,
+  LogOut,
+  ClipboardCheck,
+  RefreshCw } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
@@ -174,4 +209,27 @@ function formatDate(dateString) {
   const date = new Date(dateString);
   return date.toISOString().split('T')[0];
 }
+
+onMounted(async () => {
+  await dataStore.fetchActivityLogs();
+});
+
+const activityLogs = computed(() => dataStore.activityLogs || []);
+
+function getActivityTypeColor(type) {
+  switch (type) {
+    case 'admission': return 'bg-green-100 text-green-600';
+    case 'discharge': return 'bg-slate-100 text-slate-600';
+    case 'diet_changed': return 'bg-blue-100 text-blue-600';
+    case 'profile_updated': return 'bg-purple-100 text-purple-600';
+    default: return 'bg-blue-100 text-blue-600';
+  }
+}
+
+function formatLogTime(timeStr) {
+  if (!timeStr) return '';
+  const d = new Date(timeStr);
+  return d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+}
+
 </script>

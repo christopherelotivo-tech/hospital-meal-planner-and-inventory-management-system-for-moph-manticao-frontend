@@ -116,7 +116,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -132,6 +132,10 @@ import {
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
+
+onMounted(async () => {
+  await dataStore.fetchActivityLogs();
+});
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 
 const activePatients = computed(() => {

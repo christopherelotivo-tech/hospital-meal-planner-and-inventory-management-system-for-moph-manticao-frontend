@@ -117,7 +117,7 @@
       </div>
       <div class="divide-y divide-slate-50 max-h-80 overflow-y-auto">
         <div v-for="log in activityLogs.slice(0, 20)" :key="log.id" class="flex items-center space-x-4 px-5 py-3 hover:bg-slate-50 transition-colors">
-          <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" :class="log.type === 'admission' ? 'bg-green-100 text-green-600' : log.type === 'discharge' ? 'bg-slate-100 text-slate-600' : 'bg-blue-100 text-blue-600'">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" :class="log.type === 'admission' ? 'bg-green-100 text-green-600' : log.type === 'discharge' ? 'bg-slate-100 text-slate-600' : log.type === 'diet_changed' ? 'bg-blue-100 text-blue-600' : 'bg-purple-100 text-purple-600'">
             <UserCheck v-if="log.type === 'admission'" :size="14" />
             <LogOut v-else-if="log.type === 'discharge'" :size="14" />
             <RefreshCw v-else :size="14" />

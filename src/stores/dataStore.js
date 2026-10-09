@@ -387,6 +387,7 @@ export const useDataStore = defineStore('data', () => {
       await api.post(`/patient-updates/${id}/approve`);
       await fetchPendingPatientUpdates();
       await fetchPatients();
+      await fetchActivityLogs();
     } catch (e) {
       console.error("Error approving update:", e);
       throw e;
@@ -442,6 +443,7 @@ export const useDataStore = defineStore('data', () => {
 
       await api.post('/patients', payload);
       await fetchPatients();
+      await fetchActivityLogs();
     } catch (e) {
       console.error('Error adding patient:', e);
     }
@@ -497,6 +499,7 @@ export const useDataStore = defineStore('data', () => {
       }
       
       await fetchPatients();
+      await fetchActivityLogs();
       return response.data;
     } catch (e) {
       console.error('Error updating patient:', e);
@@ -528,6 +531,7 @@ export const useDataStore = defineStore('data', () => {
       };
       await api.put(`/patients/${prescription.patientId}`, payload);
       await fetchPatients();
+      await fetchActivityLogs();
     } catch (e) {
       console.error('Error adding prescription:', e);
     }
