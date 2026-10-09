@@ -16,16 +16,11 @@
     <!-- Patient Census Cards -->
     <div>
       <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Patient Census</h3>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 border-l-4 border-l-[#00a67e]">
           <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Active</p>
           <h3 class="text-3xl font-bold text-[#00a67e]">{{ activePatients }}</h3>
           <p class="text-xs text-slate-400 mt-1">Currently admitted</p>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 border-l-4 border-l-amber-400">
-          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Pending</p>
-          <h3 class="text-3xl font-bold text-amber-500">{{ pendingPatients }}</h3>
-          <p class="text-xs text-slate-400 mt-1">Pending discharge</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 border-l-4 border-l-slate-400">
           <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Discharged</p>
@@ -149,7 +144,6 @@ onMounted(async () => {
 
 const totalPatients = computed(() => dataStore.patients.length);
 const activePatients = computed(() => dataStore.patients.filter(function(p) { return p.status === 'Active'; }).length);
-const pendingPatients = computed(() => dataStore.patients.filter(function(p) { return p.status === 'Pending'; }).length);
 const dischargedPatients = computed(() => dataStore.patients.filter(function(p) { return p.status === 'Discharged'; }).length);
 
 const activePatientsIds = computed(() => dataStore.patients.filter(function(p) { return p.status === 'Active'; }).map(function(p) { return p.id; }));

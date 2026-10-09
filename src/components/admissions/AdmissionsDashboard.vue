@@ -13,7 +13,7 @@
     </div>
 
     <!-- Zone 2: KPI & Census Metric Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
       
       <!-- Card 1: Logistical Occupancy Census -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-green-500">
@@ -24,25 +24,13 @@
         </div>
       </div>
 
-      <!-- Card 2: Pending Discharges -->
+      <!-- Card 2: Total Patients -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Pending Discharges</p>
-            <h3 class="text-3xl font-bold text-slate-800">{{ pendingDischarges }}</h3>
-          </div>
-          <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600">
-            <Clock :size="24" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Card 3: Total Patients Today -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Total Patients Today</p>
+            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Total Patients</p>
             <h3 class="text-3xl font-bold text-slate-800">{{ totalPatients }}</h3>
+            <p class="text-xs text-slate-400 mt-1">All-time registered patients</p>
           </div>
           <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600">
             <ClipboardList :size="24" />
@@ -50,12 +38,16 @@
         </div>
       </div>
 
-      <!-- Card 4: New Admissions Today -->
+      <!-- Card 3: New Admissions (Weekly: Monday - Sunday, Resets on Monday) -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">New Admissions</p>
-            <h3 class="text-3xl font-bold text-slate-800">{{ newAdmissionsToday }}</h3>
+            <div class="flex items-center space-x-1.5 mb-2">
+              <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">New Admissions</p>
+              <span class="text-[10px] font-bold text-green-700 bg-green-100 px-1.5 py-0.5 rounded">This Week</span>
+            </div>
+            <h3 class="text-3xl font-bold text-slate-800">{{ newAdmissionsThisWeek }}</h3>
+            <p class="text-xs text-slate-400 mt-1">{{ currentWeekLabel }} · Resets on Mon</p>
           </div>
           <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600">
             <TrendingUp :size="24" />
@@ -146,13 +138,49 @@ const totalPatients = computed(() => {
   return dataStore.patients.length;
 });
 
-const pendingDischarges = computed(() => {
-  return dataStore.patients.filter((p) => p.status === 'Pending').length;
+// Weekly cycle (Monday 00:00:00 to Sunday 23:59:59, resets every Monday)
+function getWeekRange(date = new Date()) {
+  const d = new Date(date);
+  const day = d.getDay(); // 0 is Sunday, 1 is Monday, ..., 6 is Saturday
+  const diffToMonday = (day === 0 ? -6 : 1) - day;
+
+  const monday = new Date(d);
+  monday.setDate(d.getDate() + diffToMonday);
+  monday.setHours(0, 0, 0, 0);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+
+  return { monday, sunday };
+}
+
+const currentWeekLabel = computed(() => {
+  const { monday, sunday } = getWeekRange();
+  const monStr = monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const sunStr = sunday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `${monStr} – ${sunStr}`;
 });
 
-const newAdmissionsToday = computed(() => {
-  const today = new Date().toISOString().split('T')[0];
-  return dataStore.patients.filter((p) => p.admissionDate === today).length;
+function parsePatientDate(dateVal) {
+  if (!dateVal) return null;
+  if (dateVal instanceof Date) return isNaN(dateVal.getTime()) ? null : dateVal;
+  const str = String(dateVal).trim();
+  const isoStr = str.includes(' ') && !str.includes('T') ? str.replace(' ', 'T') : str;
+  const d = new Date(isoStr);
+  if (!isNaN(d.getTime())) return d;
+  const fallback = new Date(str);
+  return isNaN(fallback.getTime()) ? null : fallback;
+}
+
+const newAdmissionsThisWeek = computed(() => {
+  const { monday, sunday } = getWeekRange();
+
+  return dataStore.patients.filter((p) => {
+    const admDate = parsePatientDate(p.admissionDate) || parsePatientDate(p.createdAt);
+    if (!admDate) return false;
+    return admDate >= monday && admDate <= sunday;
+  }).length;
 });
 
 const activityLogs = computed(() => {
