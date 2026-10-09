@@ -75,7 +75,15 @@
           <!-- Patient Header -->
           <div class="bg-teal-600 text-white p-4">
             <h3 class="text-xl font-bold">{{ patient.patientName }}</h3>
-            <p class="text-teal-100 text-sm mt-1 font-semibold">🛏️ {{ patient.diagnosis }}</p>
+            <p class="text-teal-100 text-sm mt-1 font-semibold">Diagnosis: {{ patient.diagnosis }}</p>
+            <div class="mt-2.5 pt-2 border-t border-teal-500/60 flex flex-wrap gap-2 text-xs">
+              <span v-if="patient.chiefComplaint" class="inline-flex items-center px-2 py-0.5 rounded-md bg-teal-700/80 text-amber-200 border border-teal-500 font-medium">
+                Symptoms: {{ patient.chiefComplaint }}
+              </span>
+              <span v-if="patient.comorbidities" class="inline-flex items-center px-2 py-0.5 rounded-md bg-teal-700/80 text-teal-100 border border-teal-500 font-medium">
+                Co-morbidities: {{ patient.comorbidities }}
+              </span>
+            </div>
           </div>
 
           <!-- Patient Details -->
@@ -319,6 +327,8 @@ function processScan(decodedText) {
       id: patient.id,
       patientName: patient.name,
       diagnosis: patient.condition || 'Not specified',
+      chiefComplaint: patient.chiefComplaint || '',
+      comorbidities: patient.comorbidities || '',
       diet: rx ? rx.dietType : 'Normal Diet (Regular Diet)',
       allergies: patient.allergies ? patient.allergies : (rx && rx.allergies.length > 0 ? rx.allergies.join(', ') : 'No known allergies')
     };

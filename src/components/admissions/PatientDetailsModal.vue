@@ -74,13 +74,27 @@
               Medical Information
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
-              <div>
+              <div class="sm:col-span-2">
                 <span class="block text-xs font-semibold text-gray-500 mb-1">Attending Physician</span>
-                <span class="text-sm font-bold text-gray-800">{{ patient.physician }}</span>
+                <span class="text-sm font-bold text-gray-800">{{ patient.physician || 'Not Assigned' }}</span>
               </div>
-              <div>
-                <span class="block text-xs font-semibold text-gray-500 mb-1">Diagnosis / Primary Condition</span>
-                <span class="text-sm font-bold text-[#00a67e]">{{ patient.condition }}</span>
+              <div class="sm:col-span-2">
+                <span class="block text-xs font-semibold text-gray-700 mb-1">Chief Complaint (Symptoms) <span class="text-red-500">*</span></span>
+                <div class="text-sm font-bold text-amber-900 bg-amber-50/70 p-3 rounded-xl border border-amber-200">
+                  {{ patient.chiefComplaint || 'None Reported' }}
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="block text-xs font-semibold text-gray-700 mb-1">Primary Admitting Diagnosis <span class="text-red-500">*</span></span>
+                <div class="text-sm font-bold text-[#00a67e] bg-emerald-50/70 p-3 rounded-xl border border-emerald-200">
+                  {{ patient.condition || 'None Specified' }}
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="block text-xs font-semibold text-gray-700 mb-1">Co-morbidities (Underlying Conditions)</span>
+                <div class="text-sm font-bold text-gray-800 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                  {{ patient.comorbidities || 'None Reported' }}
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-4">
                 <div>
@@ -95,7 +109,7 @@
               <div class="grid grid-cols-2 gap-4">
                 <div>
                   <span class="block text-xs font-semibold text-gray-500 mb-1">Blood Type</span>
-                  <span class="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold bg-red-50 text-red-600">{{ patient.bloodType || 'N/A' }}</span>
+                  <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded text-xs font-bold bg-red-50 text-red-600 border border-red-200">{{ patient.bloodType || 'N/A' }}</span>
                 </div>
                 <div>
                   <span class="block text-xs font-semibold text-gray-500 mb-1">Known Allergies</span>

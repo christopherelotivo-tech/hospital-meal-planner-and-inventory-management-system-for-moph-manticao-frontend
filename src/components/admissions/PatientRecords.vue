@@ -13,7 +13,11 @@
           <div class="space-y-1">
             <h3 class="text-[15px] font-bold text-gray-800">{{ patient.name }}</h3>
             <p class="text-[13px] text-gray-500">{{ patient.age }} years old • {{ patient.gender }} • Room {{ patient.room }}</p>
-            <p class="text-[13px] text-gray-500">Diagnosis: {{ patient.condition }}</p>
+            <div class="mt-2 space-y-1 text-xs">
+              <p class="text-gray-700 font-medium">Chief Complaint: <span class="font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">{{ patient.chiefComplaint || 'None Reported' }}</span></p>
+              <p class="text-gray-700 font-medium">Primary Diagnosis: <span class="font-bold text-[#00a67e] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">{{ patient.condition || 'None Specified' }}</span></p>
+              <p v-if="patient.comorbidities" class="text-gray-600 font-medium">Co-morbidities: <span class="font-semibold text-gray-800 bg-gray-50 px-2 py-0.5 rounded border border-gray-200">{{ patient.comorbidities }}</span></p>
+            </div>
             <p class="text-[11px] text-gray-400 mt-1">
               Admitted: {{ formatDateTime(patient.admissionDate) }}
               <span v-if="patient.status === 'Discharged'"> • Discharged: {{ formatDateTime(new Date().toISOString()) }}</span>

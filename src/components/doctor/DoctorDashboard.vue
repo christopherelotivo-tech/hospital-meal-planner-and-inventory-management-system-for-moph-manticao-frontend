@@ -80,7 +80,11 @@
           <div v-for="patient in recentPatients" :key="patient.id" class="flex items-center justify-between">
             <div>
               <h4 class="font-bold text-slate-800 text-sm">{{ patient.name }}</h4>
-              <p class="text-xs text-slate-500 mt-0.5">{{ patient.ward || patient.room || 'N/A' }} - {{ patient.condition }}</p>
+              <p class="text-xs text-slate-500 mt-0.5">
+                <span class="font-semibold text-slate-700">{{ patient.ward || patient.room || 'N/A' }}</span>
+                <span v-if="patient.chiefComplaint"> • Symptoms: <strong class="text-amber-800">{{ patient.chiefComplaint }}</strong></span>
+                <span> • Diagnosis: <strong class="text-blue-700">{{ patient.condition }}</strong></span>
+              </p>
             </div>
             <button @click="$emit('navigate', 'patients')" class="text-blue-600 text-xs font-semibold hover:underline bg-blue-50 px-3 py-1.5 rounded-md">
               + Prescription
@@ -102,7 +106,11 @@
           <div v-for="patient in pendingPatients" :key="patient.id" class="p-4 bg-slate-50 border border-slate-100 rounded-lg flex items-center justify-between">
             <div>
               <h4 class="font-bold text-slate-800 text-sm">{{ patient.name }}</h4>
-              <p class="text-xs text-slate-500 mt-0.5">{{ patient.ward || patient.room || 'N/A' }} - {{ patient.condition }}</p>
+              <p class="text-xs text-slate-500 mt-0.5">
+                <span class="font-semibold text-slate-700">{{ patient.ward || patient.room || 'N/A' }}</span>
+                <span v-if="patient.chiefComplaint"> • Symptoms: <strong class="text-amber-800">{{ patient.chiefComplaint }}</strong></span>
+                <span> • Diagnosis: <strong class="text-blue-700">{{ patient.condition }}</strong></span>
+              </p>
             </div>
             <div class="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-1 rounded">
               Needs Order

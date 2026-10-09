@@ -347,10 +347,22 @@
                   <p class="font-bold text-gray-900 mt-0.5">{{ selectedPatient?.physician || 'Not assigned' }}</p>
                 </div>
 
-                <!-- Diagnosis -->
-                <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-100">
-                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Clinical Diagnosis</span>
-                  <p class="font-bold text-emerald-800 mt-0.5">{{ selectedPatient?.condition || 'Under observation' }}</p>
+                <!-- Chief Complaint -->
+                <div class="sm:col-span-2 p-3 bg-amber-50/70 rounded-xl border border-amber-200">
+                  <span class="block text-[10px] font-bold text-amber-700 uppercase tracking-wide">Chief Complaint (Symptoms) *</span>
+                  <p class="font-bold text-amber-950 mt-0.5">{{ selectedPatient?.chiefComplaint || 'None Reported' }}</p>
+                </div>
+
+                <!-- Primary Admitting Diagnosis -->
+                <div class="sm:col-span-2 p-3 bg-emerald-50/70 rounded-xl border border-emerald-200">
+                  <span class="block text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Primary Admitting Diagnosis *</span>
+                  <p class="font-bold text-emerald-950 mt-0.5">{{ selectedPatient?.condition || 'Under observation' }}</p>
+                </div>
+
+                <!-- Co-morbidities -->
+                <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Co-morbidities (Underlying Conditions)</span>
+                  <p class="font-bold text-gray-900 mt-0.5">{{ selectedPatient?.comorbidities || 'None Reported' }}</p>
                 </div>
 
                 <!-- Height -->

@@ -102,6 +102,33 @@
         <!-- Dropdown Details Panel (Accordion Content) -->
         <transition name="slide">
           <div v-if="expandedId === prescription.id" class="border-t border-gray-150/60 bg-gray-50/40 p-6 space-y-6">
+            <!-- Patient Medical Information -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-2xs">
+              <h4 class="text-xs font-bold text-gray-700 uppercase tracking-wider mb-3 flex items-center">
+                <span class="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
+                Patient Medical Information
+              </h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span class="block text-[10px] font-bold text-amber-700 uppercase">Chief Complaint (Symptoms) *</span>
+                  <p class="font-bold text-amber-950 bg-amber-50 p-2.5 rounded-xl border border-amber-200 mt-1">
+                    {{ getPatient(prescription.patientId)?.chiefComplaint || 'None Reported' }}
+                  </p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-blue-700 uppercase">Primary Admitting Diagnosis *</span>
+                  <p class="font-bold text-blue-950 bg-blue-50 p-2.5 rounded-xl border border-blue-200 mt-1">
+                    {{ getPatient(prescription.patientId)?.condition || 'None Specified' }}
+                  </p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Co-morbidities (Underlying Conditions)</span>
+                  <p class="font-bold text-gray-800 bg-gray-50 p-2.5 rounded-xl border border-gray-200 mt-1">
+                    {{ getPatient(prescription.patientId)?.comorbidities || 'None Reported' }}
+                  </p>
+                </div>
+              </div>
+            </div>
             <!-- Details Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <!-- Allergies -->
@@ -206,6 +233,10 @@ const dataStore = useDataStore();
 const searchQuery = ref('');
 const dietTypeFilter = ref('all');
 const expandedId = ref(null);
+
+function getPatient(patientId) {
+  return dataStore.patients.find(p => p.id === patientId);
+}
 
 // Complete master list of all hospital diet types
 const standardDietTypes = [

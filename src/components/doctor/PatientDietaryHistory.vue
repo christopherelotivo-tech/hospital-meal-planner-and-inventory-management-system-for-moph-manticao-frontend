@@ -119,6 +119,42 @@
           
           <!-- Timeline Content -->
           <div class="p-6 overflow-y-auto bg-white flex-1">
+            <!-- Clinical & Medical Profile -->
+            <div class="mb-6 p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+              <h4 class="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center">
+                <span class="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
+                Clinical & Medical Information
+              </h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Chief Complaint (Symptoms) *</span>
+                  <p class="font-bold text-amber-900 bg-amber-50/70 p-2 rounded-lg border border-amber-200 mt-1">
+                    {{ selectedPatient?.chiefComplaint || 'None Reported' }}
+                  </p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Primary Admitting Diagnosis *</span>
+                  <p class="font-bold text-blue-800 bg-blue-50/70 p-2 rounded-lg border border-blue-200 mt-1">
+                    {{ selectedPatient?.condition || 'None Specified' }}
+                  </p>
+                </div>
+                <div class="sm:col-span-2">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Co-morbidities (Underlying Conditions)</span>
+                  <p class="font-bold text-gray-800 bg-white p-2 rounded-lg border border-gray-200 mt-1">
+                    {{ selectedPatient?.comorbidities || 'None Reported' }}
+                  </p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Attending Physician</span>
+                  <p class="font-semibold text-gray-800 mt-0.5">{{ selectedPatient?.physician || 'Not assigned' }}</p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Known Allergies</span>
+                  <p class="font-semibold text-red-650 mt-0.5">{{ selectedPatient?.allergies || 'None' }}</p>
+                </div>
+              </div>
+            </div>
+
             <h3 class="text-lg font-bold text-gray-900 mb-6">Complete Dietary Timeline</h3>
 
             <div v-if="patientHistory.length === 0" class="text-center py-10">

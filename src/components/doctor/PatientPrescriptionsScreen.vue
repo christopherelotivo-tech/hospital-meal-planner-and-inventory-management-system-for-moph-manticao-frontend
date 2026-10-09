@@ -181,6 +181,24 @@
           </div>
           
           <div class="p-6 overflow-y-auto">
+            <!-- Patient Medical Summary -->
+            <div class="mb-5 p-3.5 bg-blue-50/50 rounded-xl border border-blue-100 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <span class="block text-[10px] font-bold text-amber-700 uppercase">Chief Complaint (Symptoms) *</span>
+                  <p class="font-bold text-amber-950 mt-0.5">{{ selectedPatient?.chiefComplaint || 'None Reported' }}</p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-blue-700 uppercase">Primary Admitting Diagnosis *</span>
+                  <p class="font-bold text-blue-950 mt-0.5">{{ selectedPatient?.condition || 'None Specified' }}</p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Co-morbidities</span>
+                  <p class="font-bold text-gray-800 mt-0.5">{{ selectedPatient?.comorbidities || 'None Reported' }}</p>
+                </div>
+              </div>
+            </div>
+
             <form @submit.prevent="handleSubmit" class="space-y-5">
               <!-- Diet Type Multi-Select Chips -->
               <div>
@@ -436,7 +454,7 @@
                   Clinical & Medical Details
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white p-5 rounded-xl border border-gray-150 shadow-sm">
-                  <div>
+                  <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Attending Physician</label>
                     <input
                       v-model="patientForm.physician" @input="patientForm.physician = toTitleCase($event.target.value)"
@@ -446,12 +464,32 @@
                       disabled
                     />
                   </div>
-                  <div>
-                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Clinical Diagnosis</label>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Chief Complaint (Symptoms) <span class="text-red-500">*</span></label>
+                    <input
+                      v-model="patientForm.chiefComplaint" @input="patientForm.chiefComplaint = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                      type="text"
+                      required
+                      placeholder="e.g. Severe headache, Fever"
+                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                    />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Primary Admitting Diagnosis <span class="text-red-500">*</span></label>
                     <input
                       v-model="patientForm.condition" @input="patientForm.condition = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
                       type="text"
                       required
+                      placeholder="e.g. Dengue Fever"
+                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                    />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Co-morbidities (Underlying Conditions)</label>
+                    <input
+                      v-model="patientForm.comorbidities" @input="patientForm.comorbidities = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                      type="text"
+                      placeholder="e.g. Hypertension, Type 2 Diabetes"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
                     />
                   </div>
@@ -639,13 +677,27 @@
                   Medical Information
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white p-5 rounded-xl border border-gray-100 shadow-sm text-sm">
-                  <div>
+                  <div class="sm:col-span-2">
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Attending Physician</span>
-                    <p class="font-bold text-gray-800 mt-0.5">{{ selectedPatient?.physician }}</p>
+                    <p class="font-bold text-gray-800 mt-0.5">{{ selectedPatient?.physician || 'Not assigned' }}</p>
                   </div>
-                  <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Clinical Diagnosis</span>
-                    <p class="font-bold text-blue-700 mt-0.5">{{ selectedPatient?.condition }}</p>
+                  <div class="sm:col-span-2">
+                    <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Chief Complaint (Symptoms) <span class="text-red-500">*</span></span>
+                    <div class="font-bold text-amber-900 bg-amber-50/70 p-3 rounded-xl border border-amber-200 mt-1">
+                      {{ selectedPatient?.chiefComplaint || 'None Reported' }}
+                    </div>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Primary Admitting Diagnosis <span class="text-red-500">*</span></span>
+                    <div class="font-bold text-blue-700 bg-blue-50/70 p-3 rounded-xl border border-blue-200 mt-1">
+                      {{ selectedPatient?.condition || 'None Specified' }}
+                    </div>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Co-morbidities (Underlying Conditions)</span>
+                    <div class="font-bold text-gray-800 bg-gray-50 p-3 rounded-xl border border-gray-200 mt-1">
+                      {{ selectedPatient?.comorbidities || 'None Reported' }}
+                    </div>
                   </div>
                   <div class="grid grid-cols-2 gap-3 border-t border-gray-50 pt-2">
                     <div>
@@ -919,7 +971,9 @@ const patientForm = ref({
   address: '',
   ward: '',
   room: '',
+  chiefComplaint: '',
   condition: '',
+  comorbidities: '',
   physician: '',
   height: undefined,
   weight: undefined,
@@ -1203,7 +1257,9 @@ function openPatientDetailsModal(patient) {
     address: patient.address || '',
     ward: patient.ward || '',
     room: patient.room || '',
+    chiefComplaint: patient.chiefComplaint || '',
     condition: patient.condition || '',
+    comorbidities: patient.comorbidities || '',
     physician: patient.physician || '',
     height: patient.height,
     weight: patient.weight,
