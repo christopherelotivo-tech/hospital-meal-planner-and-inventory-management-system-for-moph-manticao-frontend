@@ -120,14 +120,14 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { User, LayoutDashboard, Users, History, LogOut, ChevronDown, ClipboardCheck } from 'lucide-vue-next';
+import { User, LayoutDashboard, Users, History, LogOut, ChevronDown } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import DoctorDashboard from '@/components/doctor/DoctorDashboard.vue';
 import PatientPrescriptionsScreen from '@/components/doctor/PatientPrescriptionsScreen.vue';
 import PatientDietaryHistory from '@/components/doctor/PatientDietaryHistory.vue';
-import PatientUpdateApprovals from '@/components/doctor/PatientUpdateApprovals.vue';
+
 
 
 const router = useRouter();
@@ -167,11 +167,14 @@ onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'patients', label: 'Patient & Prescriptions', icon: Users },
-  { id: 'history', label: 'Dietary History', icon: History },
-  { id: 'approvals', label: 'Profile Approvals', icon: ClipboardCheck }
+  { id: 'history', label: 'Dietary History', icon: History }
 ];
 
 function selectModule(moduleId) {
+  if (moduleId === 'approvals') {
+    currentModule.value = 'dashboard';
+    return;
+  }
   currentModule.value = moduleId;
   if (layoutRef.value) {
     layoutRef.value.closeMobileMenu();
@@ -182,8 +185,7 @@ function getCurrentModuleComponent() {
   const components = {
     dashboard: DoctorDashboard,
     patients: PatientPrescriptionsScreen,
-    history: PatientDietaryHistory,
-    approvals: PatientUpdateApprovals
+    history: PatientDietaryHistory
   };
   return components[currentModule.value] || DoctorDashboard;
 }

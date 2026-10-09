@@ -64,7 +64,7 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue';
+import { onMounted, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { RefreshCw, CheckCircle2, User, Clock, Check, X, ArrowRight } from 'lucide-vue-next';
 

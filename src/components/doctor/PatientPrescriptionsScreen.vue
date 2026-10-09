@@ -124,7 +124,7 @@
               </td>
 
               <td class="px-6 py-4 align-top text-sm text-gray-700">
-                {{ item.prescription?.allergies.join(', ') || 'None' }}
+                {{ formatList(item.prescription?.allergies) }}
               </td>
 
               <td class="px-6 py-4 align-top">
@@ -791,11 +791,11 @@
                 <div class="space-y-2 text-sm pl-2">
                   <div v-if="rx.allergies.length > 0">
                     <span class="font-semibold text-gray-700">Allergies:</span>
-                    <span class="text-gray-600 ml-1">{{ rx.allergies.join(', ') }}</span>
+                    <span class="text-gray-600 ml-1">{{ formatList(rx.allergies) }}</span>
                   </div>
                   <div v-if="rx.restrictions.length > 0">
                     <span class="font-semibold text-gray-700">Restrictions:</span>
-                    <span class="text-gray-600 ml-1">{{ rx.restrictions.join(', ') }}</span>
+                    <span class="text-gray-600 ml-1">{{ formatList(rx.restrictions) }}</span>
                   </div>
                   <div>
                     <span class="font-semibold text-gray-700">Medical Orders:</span>
@@ -989,6 +989,12 @@ const patientHistory = computed(() => {
 
 
 // Formatting
+function formatList(val) {
+  if (!val) return 'None';
+  if (Array.isArray(val)) return val.length > 0 ? val.join(', ') : 'None';
+  return String(val);
+}
+
 function formatDateTime(dateString) {
   const date = new Date(dateString);
   return date.toLocaleString('en-US', {

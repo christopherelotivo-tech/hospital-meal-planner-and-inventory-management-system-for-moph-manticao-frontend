@@ -69,12 +69,18 @@ export const useDataStore = defineStore('data', () => {
       prescriptions.value = response.data
         .filter(p => p.diet_prescription)
         .flatMap(p => {
-          const rxData = typeof p.diet_prescription === 'string' ? JSON.parse(p.diet_prescription) : p.diet_prescription;
+          let rxData = p.diet_prescription;
+          if (typeof rxData === 'string') {
+            try { rxData = JSON.parse(rxData); } catch (err) { rxData = null; }
+          }
+          if (!rxData) return [];
           const rxList = Array.isArray(rxData) ? rxData : [rxData];
           return rxList.map(rx => ({
             ...rx,
             patientId: p.id,
             patientName: `${p.first_name} ${p.last_name}`,
+            allergies: Array.isArray(rx.allergies) ? rx.allergies : (typeof rx.allergies === 'string' && rx.allergies ? rx.allergies.split(',').map(s => s.trim()) : []),
+            restrictions: Array.isArray(rx.restrictions) ? rx.restrictions : (typeof rx.restrictions === 'string' && rx.restrictions ? rx.restrictions.split(',').map(s => s.trim()) : []),
             createdAt: rx.createdAt || rx.created_at || p.created_at,
             updatedAt: rx.updatedAt || rx.updated_at || p.updated_at || p.created_at
           }));
