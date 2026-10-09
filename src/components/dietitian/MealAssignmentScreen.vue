@@ -233,55 +233,7 @@
 
               <!-- Doctor's Prescription & Allergy Alerts (Prominent & Read-Only) -->
               <div v-if="modalPrescription" class="space-y-2">
-                <!-- Diet Order Banner -->
-                <div class="flex items-center justify-between px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 shadow-2xs">
-                  <div class="flex items-center space-x-2">
-                    <CheckCircle :size="15" class="text-emerald-600 shrink-0" />
-                    <span>Prescribed Diet: <strong class="text-emerald-950 font-black text-sm">{{ modalPrescription.dietType }}</strong></span>
-                  </div>
-                  <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    <Lock :size="10" class="mr-1" /> Doctor Prescribed (Read-Only)
-                  </span>
-                </div>
-
-                <!-- Hard Allergen Warning Banner -->
-                <div v-if="modalPrescription.allergies && modalPrescription.allergies.length > 0" class="p-3 bg-red-50 border-2 border-red-300 rounded-xl text-xs text-red-900 shadow-2xs">
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="flex items-center space-x-1.5 font-bold text-red-800">
-                      <AlertTriangle :size="15" class="text-red-600 shrink-0" />
-                      <span>Patient Allergies (Dishes Strictly Blocked):</span>
-                    </span>
-                    <span class="text-[10px] font-bold bg-red-100 text-red-800 px-1.5 py-0.5 rounded">
-                      {{ modalPrescription.allergies.length }} Allergens
-                    </span>
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    <span 
-                      v-for="allergy in modalPrescription.allergies" 
-                      :key="allergy" 
-                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-red-100 text-red-800 border border-red-300 shadow-2xs"
-                    >
-                      🚫 {{ allergy }}
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Dietary Restrictions Banner -->
-                <div v-if="modalPrescription.restrictions && modalPrescription.restrictions.length > 0" class="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 shadow-2xs">
-                  <div class="flex items-center space-x-1.5 font-bold text-amber-800 mb-1">
-                    <AlertCircle :size="15" class="text-amber-600 shrink-0" />
-                    <span>Dietary Restrictions (Read-Only Directive):</span>
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    <span 
-                      v-for="restriction in modalPrescription.restrictions" 
-                      :key="restriction" 
-                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200"
-                    >
-                      ⚠️ {{ restriction }}
-                    </span>
-                  </div>
-                </div>
+                
 
                 <!-- Physician Medical Orders (Read-Only) -->
                 <div v-if="modalPrescription.medicalOrders" class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl text-xs text-blue-900 shadow-2xs">
@@ -382,25 +334,8 @@
               </div>
             </div>
 
-            <!-- Right Side: Sticky Calorie Ring & Safety Box -->
-            <div class="md:w-1/3 bg-gray-50 p-6 flex flex-col items-center shrink-0 overflow-y-auto space-y-5">
-              <!-- Sticky Safety Box on Right Panel -->
-              <div class="w-full bg-red-50/70 border border-red-200 rounded-xl p-3.5 shadow-2xs text-xs">
-                <div class="flex items-center space-x-1.5 font-bold text-red-900 mb-2">
-                  <ShieldAlert :size="15" class="text-red-600 shrink-0" />
-                  <span class="uppercase tracking-wider text-[11px]">Safety Checklist</span>
-                </div>
-                <div class="space-y-2 text-[11px]">
-                  <div>
-                    <span class="text-red-700 font-black block">Blocked Allergens:</span>
-                    <span class="font-bold text-red-950">{{ patientAllergiesList.join(', ') || 'None reported' }}</span>
-                  </div>
-                  <div>
-                    <span class="text-amber-800 font-black block">Forbidden / Rules:</span>
-                    <span class="font-bold text-gray-800">{{ [...patientRestrictionsList, ...forbiddenFoodsList].join(', ') || 'None' }}</span>
-                  </div>
-                </div>
-              </div>
+            <!-- Right Side: Sticky Calorie Ring -->
+            <div class="md:w-1/3 bg-gray-50 p-6 flex flex-col items-center shrink-0 overflow-y-auto">
               <h3 class="text-sm font-bold text-gray-700 w-full mb-6 text-center uppercase tracking-wider">Daily Calorie Target</h3>
               
               <div class="relative w-40 h-40 mb-8">
