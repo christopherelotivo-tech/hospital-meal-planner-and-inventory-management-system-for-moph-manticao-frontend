@@ -410,7 +410,7 @@
 
     <!-- Patient Medical Profile Modal (STRICTLY READ-ONLY) -->
     <transition name="fade">
-      <div v-if="isProfileModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div v-if="isProfileModalOpen" @click="closePatientProfile" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col" @click.stop>
           
           <!-- Header -->
@@ -468,7 +468,7 @@
                     {{ viewingPrescription.dietType }}
                   </h4>
                   <div class="mt-2 pt-2 border-t border-emerald-100 flex items-center justify-between text-[11px] text-emerald-800">
-                    <span>Attending: <strong>Dr. {{ viewingPrescription.doctorName || viewingPatient?.physician }}</strong></span>
+                    <span>Attending: <strong>Dr. {{ viewingPrescription?.doctorName || viewingPatient?.physician || 'Not assigned' }}</strong></span>
                     <span class="font-semibold text-emerald-700 flex items-center">
                       <Lock :size="11" class="mr-1" /> Read-Only
                     </span>
@@ -481,9 +481,9 @@
                     <AlertTriangle :size="14" class="mr-1.5 text-red-600" />
                     Patient Allergies (Dishes Strictly Blocked):
                   </span>
-                  <div v-if="viewingPrescription.allergies?.length > 0" class="flex flex-wrap gap-2">
+                  <div v-if="viewingPrescriptionAllergies.length > 0" class="flex flex-wrap gap-2">
                     <span 
-                      v-for="allergy in viewingPrescription.allergies" 
+                      v-for="allergy in viewingPrescriptionAllergies" 
                       :key="allergy" 
                       class="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-800 border border-red-300 shadow-2xs"
                     >
@@ -499,9 +499,9 @@
                     <AlertCircle :size="14" class="mr-1.5 text-amber-600" />
                     Dietary Restrictions:
                   </span>
-                  <div v-if="viewingPrescription.restrictions?.length > 0" class="flex flex-wrap gap-2">
+                  <div v-if="viewingPrescriptionRestrictions.length > 0" class="flex flex-wrap gap-2">
                     <span 
-                      v-for="restriction in viewingPrescription.restrictions" 
+                      v-for="restriction in viewingPrescriptionRestrictions" 
                       :key="restriction" 
                       class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300"
                     >
@@ -644,6 +644,7 @@ const viewingPatient = ref(null);
 const isProfileModalOpen = ref(false);
 
 function openPatientProfile(patient) {
+  if (!patient) return;
   viewingPatient.value = patient;
   isProfileModalOpen.value = true;
 }
@@ -652,6 +653,57 @@ function closePatientProfile() {
   isProfileModalOpen.value = false;
   setTimeout(() => { viewingPatient.value = null; }, 200);
 }
+
+
+function formatDate(dateStr) {
+  if (!dateStr) return 'Not recorded';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  } catch (e) {
+    return dateStr || 'Not recorded';
+  }
+}
+
+function formatDateTime(dateStr) {
+  if (!dateStr) return 'Not recorded';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch (e) {
+    return dateStr || 'Not recorded';
+  }
+}
+
+const viewingPrescriptionAllergies = computed(() => {
+  if (!viewingPrescription.value?.allergies) return [];
+  if (Array.isArray(viewingPrescription.value.allergies)) return viewingPrescription.value.allergies;
+  if (typeof viewingPrescription.value.allergies === 'string') {
+    return viewingPrescription.value.allergies.split(',').map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+});
+
+const viewingPrescriptionRestrictions = computed(() => {
+  if (!viewingPrescription.value?.restrictions) return [];
+  if (Array.isArray(viewingPrescription.value.restrictions)) return viewingPrescription.value.restrictions;
+  if (typeof viewingPrescription.value.restrictions === 'string') {
+    return viewingPrescription.value.restrictions.split(',').map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+});
 
 const viewingPrescription = computed(() => {
   if (!viewingPatient.value) return null;
