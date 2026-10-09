@@ -430,12 +430,60 @@
               <!-- Allergens -->
               <div class="col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Allergens</label>
-                <div class="flex flex-wrap gap-2 mb-2">
-                  <label v-for="allergen in allergenOptions" :key="allergen" class="flex items-center space-x-1.5 cursor-pointer text-sm">
-                    <input type="checkbox" :value="allergen" v-model="form.allergens" class="rounded accent-orange-500" />
-                    <span class="text-gray-700">{{ allergen }}</span>
-                  </label>
+                <select
+                  v-model="allergenInput"
+                  @change="allergenInput !== 'Others' && addAllergen()"
+                  class="w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none transition-all text-sm bg-white"
+                >
+                  <option value="" disabled>Select an allergen to add</option>
+                  <option value="Dairy">Dairy</option>
+                  <option value="Eggs">Eggs</option>
+                  <option value="Fish">Fish</option>
+                  <option value="Gluten">Gluten</option>
+                  <option value="Peanuts">Peanuts</option>
+                  <option value="Seafood">Seafood</option>
+                  <option value="Shellfish">Shellfish</option>
+                  <option value="Soy">Soy</option>
+                  <option value="Tree Nuts">Tree Nuts</option>
+                  <option value="Wheat">Wheat</option>
+                  <option value="Pork">Pork</option>
+                  <option value="Others">Others (specify below)</option>
+                </select>
+
+                <!-- Custom allergy input shown when 'Others' is selected -->
+                <div v-if="allergenInput === 'Others'" class="mt-2.5 flex gap-2">
+                  <input
+                    v-model="customAllergenInput"
+                    @input="customAllergenInput = customAllergenInput.charAt(0).toUpperCase() + customAllergenInput.slice(1)"
+                    type="text"
+                    @keydown.enter.prevent="addCustomAllergen"
+                    class="flex-1 px-4 py-2 border-2 border-orange-300 rounded-xl focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none transition-all text-sm"
+                    placeholder="e.g. Mangoes, Durian, Chicken, Beef..."
+                    autofocus
+                  />
+                  <button
+                    type="button"
+                    @click="addCustomAllergen"
+                    class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-xl transition-colors shadow-sm"
+                  >
+                    Add
+                  </button>
                 </div>
+
+                <!-- Selected Allergens Tags -->
+                <div v-if="form.allergens.length > 0" class="flex flex-wrap gap-2 mt-3">
+                  <span
+                    v-for="(allergy, index) in form.allergens"
+                    :key="index"
+                    class="inline-flex items-center space-x-1.5 bg-red-50 text-red-700 border border-red-200 px-3 py-1 rounded-full text-xs font-semibold shadow-2xs"
+                  >
+                    <span>🚫 {{ allergy }}</span>
+                    <button type="button" @click="removeAllergen(index)" class="hover:text-red-900 transition-colors ml-1" title="Remove allergen">
+                      <X :size="13" />
+                    </button>
+                  </span>
+                </div>
+                <p v-else class="text-xs text-gray-400 italic mt-2">No allergens selected for this dish.</p>
               </div>
             </div>
 
@@ -552,6 +600,30 @@ import {
 const dataStore = useDataStore();
 
 const allergenOptions = ['Gluten', 'Dairy', 'Eggs', 'Shellfish', 'Nuts', 'Soy', 'Fish', 'Peanuts'];
+
+const allergenInput = ref('');
+const customAllergenInput = ref('');
+
+function addAllergen() {
+  if (allergenInput.value && allergenInput.value !== 'Others' && !form.value.allergens.includes(allergenInput.value)) {
+    form.value.allergens.push(allergenInput.value);
+  }
+  allergenInput.value = '';
+}
+
+function addCustomAllergen() {
+  const val = customAllergenInput.value.trim();
+  if (val && !form.value.allergens.includes(val)) {
+    form.value.allergens.push(val);
+  }
+  customAllergenInput.value = '';
+  allergenInput.value = '';
+}
+
+function removeAllergen(index) {
+  form.value.allergens.splice(index, 1);
+}
+
 
 const dishes = computed(() => dataStore.dishes);
 const inventoryItems = computed(() => dataStore.inventory);
