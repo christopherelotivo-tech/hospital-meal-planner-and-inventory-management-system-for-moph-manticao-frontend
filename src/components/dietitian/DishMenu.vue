@@ -58,9 +58,7 @@
         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
           <Search :size="15" class="text-gray-400" />
         </div>
-        <input
-          v-model="searchQuery"
-          type="text"
+        <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
           placeholder="Search dishes..."
           class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-sm transition-all"
         />
@@ -476,9 +474,7 @@
           <div class="p-4 border-b border-gray-100 shrink-0">
             <div class="relative">
               <Search :size="14" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                v-model="importSearch"
-                type="text"
+              <input v-model="importSearch" @input="importSearch = toTitleCase($event.target.value)" type="text"
                 placeholder="Search recipes (e.g. tinola, lugaw, adobo)..."
                 class="w-full pl-8 pr-4 py-2 border border-gray-200 rounded-xl focus:border-orange-400 outline-none text-sm"
               />

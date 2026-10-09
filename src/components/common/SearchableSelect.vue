@@ -6,10 +6,7 @@
       :class="{ 'ring-1 ring-emerald-500 border-emerald-500': isOpen }"
       @click="openDropdown"
     >
-      <input
-        type="text"
-        :placeholder="placeholder"
-        v-model="searchQuery"
+      <input type="text" :placeholder="placeholder" v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)"
         @focus="openDropdown"
         class="w-full px-3 py-2 text-xs outline-none bg-transparent text-gray-800"
       />
@@ -156,6 +153,11 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('mousedown', handleClickOutside);
 });
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
 </script>
 
 <style scoped>

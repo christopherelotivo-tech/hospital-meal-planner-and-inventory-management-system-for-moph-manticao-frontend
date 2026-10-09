@@ -23,9 +23,7 @@
           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <Search :size="16" class="text-gray-400" />
           </div>
-          <input
-            v-model="searchQuery"
-            type="text"
+          <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
             placeholder="Search patients..."
             class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm"
           />
@@ -347,6 +345,11 @@ function formatDateTime(dateString) {
     hour: '2-digit',
     minute: '2-digit'
   });
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

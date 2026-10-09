@@ -81,19 +81,19 @@
                 <span v-else>{{ item.group }}</span>
               </td>
               <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.cho" @input="item.cho = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model.number="item.cho" type="number" step="any" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.cho }}</span>
               </td>
               <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.pro" @input="item.pro = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model.number="item.pro" type="number" step="any" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.pro }}</span>
               </td>
               <td class="p-4 text-center" :class="{ 'font-bold text-gray-700': item.isBold, 'text-gray-600': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.fat" @input="item.fat = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model.number="item.fat" type="number" step="any" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.fat }}</span>
               </td>
               <td class="p-4 text-center" :class="{ 'font-bold text-emerald-700': item.isBold, 'font-semibold text-emerald-600': !item.isBold }">
-                <input v-if="isEditingTable" v-model="item.energy" @input="item.energy = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
+                <input v-if="isEditingTable" v-model.number="item.energy" type="number" step="any" class="w-16 mx-auto px-2 py-1 text-center border border-gray-200 rounded outline-none focus:border-emerald-500" />
                 <span v-else>{{ item.energy }}</span>
               </td>
             </tr>

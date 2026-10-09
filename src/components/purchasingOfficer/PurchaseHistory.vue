@@ -35,7 +35,7 @@
     <div class="flex flex-wrap gap-3 items-center">
       <div class="flex-1 min-w-[200px] relative">
         <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" :size="16" />
-        <input v-model="searchQuery" type="text" placeholder="Search records..." class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-200 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 outline-none text-sm bg-white shadow-sm" />
+        <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text" placeholder="Search records..." class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-200 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 outline-none text-sm bg-white shadow-sm" />
       </div>
     </div>
 
@@ -218,4 +218,9 @@ async function confirmVoid() {
 }
 
 
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
 </script>

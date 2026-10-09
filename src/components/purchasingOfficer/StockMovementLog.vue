@@ -41,7 +41,7 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
-          <input v-model="searchQuery" type="text" placeholder="Search by item name or reference" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+          <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text" placeholder="Search by item name or reference" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">Filter by Action</label>
@@ -146,6 +146,11 @@ const filteredLogs = computed(() => {
 const stockInCount = computed(() => (dataStore.stockMovementLogs || []).filter(l => l.action === 'Stock In').length);
 const deductionCount = computed(() => (dataStore.stockMovementLogs || []).filter(l => l.action === 'Deduction').length);
 const adjustmentCount = computed(() => (dataStore.stockMovementLogs || []).filter(l => l.action === 'Adjustment').length);
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
 </script>
 
 <style scoped>

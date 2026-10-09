@@ -37,9 +37,7 @@
         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
           <Search :size="18" />
         </div>
-        <input
-          v-model="searchQuery"
-          type="text"
+        <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
           placeholder="Search patients by name, ward, diagnosis, or diet..."
           class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-green-600 outline-none text-sm bg-white transition-all"
         />
@@ -630,6 +628,11 @@ function formatDateTime(dateStr) {
   const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const formattedTime = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   return `${formattedDate} • ${formattedTime}`;
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>
 

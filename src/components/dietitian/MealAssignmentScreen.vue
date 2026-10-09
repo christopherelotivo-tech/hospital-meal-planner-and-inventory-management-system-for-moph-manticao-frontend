@@ -24,9 +24,7 @@
           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <Search :size="15" class="text-gray-400" />
           </div>
-          <input
-            v-model="searchQuery"
-            type="text"
+          <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
             placeholder="Search patients..."
             class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none transition-all text-sm"
           />

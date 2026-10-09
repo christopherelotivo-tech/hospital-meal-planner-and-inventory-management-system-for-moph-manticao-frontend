@@ -60,9 +60,7 @@
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search :size="14" class="text-gray-400" />
             </div>
-            <input
-              v-model="searchQuery"
-              type="text"
+            <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
               placeholder="Patient, room, meal..."
               class="w-full pl-8 pr-4 py-2 border border-gray-200 rounded-lg focus:border-green-600 focus:ring-2 focus:ring-green-100 outline-none text-sm transition-all"
             />
@@ -316,5 +314,10 @@ const averageCost = computed(() => filteredAssignments.value.length === 0 ? 0 : 
 
 function formatDate(dateString) {
   return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function toTitleCase(str) {
+  if (!str) return '';
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 </script>

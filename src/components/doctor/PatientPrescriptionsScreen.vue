@@ -50,9 +50,7 @@
         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
           <Search :size="18" />
         </div>
-        <input
-          v-model="searchQuery"
-          type="text"
+        <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
           placeholder="Search patients by name, ward, or condition..."
           class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-blue-500 outline-none text-sm bg-white transition-all"
         />
@@ -416,9 +414,7 @@
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Number</label>
-                    <input
-                      v-model="patientForm.contactNumber"
-                      type="text"
+                    <input v-model="patientForm.contactNumber" @input="patientForm.contactNumber = patientForm.contactNumber.replace(/[^0-9+\s-]/g, '')" type="text"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
                     />
                   </div>
@@ -443,7 +439,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Attending Physician</label>
                     <input
-                      v-model="patientForm.physician" @input="patientForm.physician = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                      v-model="patientForm.physician" @input="patientForm.physician = toTitleCase($event.target.value)"
                       type="text"
                       required
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm bg-gray-50 text-gray-500"
@@ -562,7 +558,7 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Name</label>
                     <input
-                      v-model="patientForm.emergencyContactName" @input="patientForm.emergencyContactName = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                      v-model="patientForm.emergencyContactName" @input="patientForm.emergencyContactName = toTitleCase($event.target.value)"
                       type="text"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
                     />
@@ -578,9 +574,7 @@
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Contact Number</label>
-                    <input
-                      v-model="patientForm.emergencyContactNumber"
-                      type="text"
+                    <input v-model="patientForm.emergencyContactNumber" @input="patientForm.emergencyContactNumber = patientForm.emergencyContactNumber.replace(/[^0-9+\s-]/g, '')" type="text"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
                     />
                   </div>

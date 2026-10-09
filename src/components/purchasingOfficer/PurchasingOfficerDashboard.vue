@@ -62,7 +62,7 @@
     <div class="flex flex-wrap gap-4 mt-6 items-center justify-between">
       <div class="flex-1 min-w-[200px] relative max-w-md">
         <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" :size="18" />
-        <input type="text" v-model="searchQuery" placeholder="Search Market List..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none text-sm text-slate-700 shadow-sm transition-all bg-white" />
+        <input type="text" v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" placeholder="Search Market List..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none text-sm text-slate-700 shadow-sm transition-all bg-white" />
       </div>
       <div class="flex flex-wrap gap-2 md:space-x-3">
         <button @click="showBulkStockModal = true" class="px-4 md:px-6 py-2.5 rounded-lg text-emerald-700 font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center space-x-2">
