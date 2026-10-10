@@ -159,7 +159,7 @@
 
 <script setup>
 import { computed, ref, onMounted } from 'vue';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import {
   Users,
@@ -219,7 +219,7 @@ const recentPatients = computed(() => {
 
 function formatDate(dateString) {
   const date = new Date(dateString);
-  return date.toISOString().split('T')[0];
+  return getLocalDateStr(date);
 }
 
 onMounted(async () => {

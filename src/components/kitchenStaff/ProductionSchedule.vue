@@ -400,7 +400,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { CalendarClock, ChefHat, CheckCircle, Printer, X, AlertTriangle, Clock } from 'lucide-vue-next';
 
@@ -410,52 +410,100 @@ const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long'
 const isProcessing = ref(false);
 
 onMounted(async () => {
-  await dataStore.fetchMealAssignments();
-  await dataStore.fetchIngredients();
-  await dataStore.fetchDishes();
-  await dataStore.fetchStockMovementLogs();
+  await Promise.all([
+    dataStore.fetchMealAssignments(getLocalDateStr()),
+    dataStore.fetchIngredients(),
+    dataStore.fetchDishes(),
+    dataStore.fetchStockMovementLogs(),
+    dataStore.fetchPurchaseHistory()
+  ]);
 });
 
 // Active patients and assignments
 const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active'));
-const todayStr = new Date().toISOString().split('T')[0];
+const todayStr = getLocalDateStr();
 
 const breakfastCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.breakfast).length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.breakfast && m.breakfast !== 'None Assigned').length;
 });
 
 const lunchCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.lunch).length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.lunch && m.lunch !== 'None Assigned').length;
 });
 
 const dinnerCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.dinner).length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.dinner && m.dinner !== 'None Assigned').length;
 });
 
-// Dependency state
+// Dependency state: Purchasing is complete if:
+// 1. A Stock In was logged today (purchases arrived)
+// 2. OR a Purchase Order was logged today
+// 3. OR all ingredients required for today's menu are already in stock in inventory (sufficient quantity)
+// 4. OR there are no meal assignments today
 const purchasingComplete = computed(() => {
-  if (!dataStore.stockMovementLogs) return false;
-  return dataStore.stockMovementLogs.some(log => {
-    const logDate = new Date(log.timestamp).toISOString().split('T')[0];
+  if (todaysAssignments.value.length === 0) return true;
+
+  // 1. Stock In logged today
+  const hasStockInToday = (dataStore.stockMovementLogs || []).some(log => {
+    const logDate = getLocalDateStr(new Date(log.timestamp || log.createdAt));
     return logDate === todayStr && log.action === 'Stock In';
   });
+  if (hasStockInToday) return true;
+
+  // 2. Purchase Order logged today
+  const hasPurchaseToday = (dataStore.purchaseOrders || []).some(po => {
+    const poDate = getLocalDateStr(new Date(po.date || po.purchased_at));
+    return poDate === todayStr;
+  });
+  if (hasPurchaseToday) return true;
+
+  // 3. Check if all required ingredients are in stock in inventory
+  const requiredIngredientNames = new Set();
+  todaysAssignments.value.forEach(assignment => {
+    const dishes = [
+      assignment.breakfastCarb, assignment.breakfastProtein, assignment.breakfastSide,
+      assignment.lunchCarb, assignment.lunchProtein, assignment.lunchSide,
+      assignment.dinnerCarb, assignment.dinnerProtein, assignment.dinnerSide
+    ];
+    dishes.filter(Boolean).forEach(dishName => {
+      if (dishName === 'None' || dishName === 'None Assigned') return;
+      const dish = dataStore.dishes.find(d => d.name === dishName);
+      if (dish && dish.ingredients) {
+        dish.ingredients.forEach(ing => {
+          if (ing.name) requiredIngredientNames.add(ing.name.toLowerCase());
+        });
+      }
+    });
+  });
+
+  if (requiredIngredientNames.size === 0) return true;
+
+  if (dataStore.inventory && dataStore.inventory.length > 0) {
+    const hasOutOfStock = Array.from(requiredIngredientNames).some(name => {
+      const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === name);
+      return !invItem || invItem.quantity <= 0;
+    });
+    if (!hasOutOfStock) return true;
+  }
+
+  return false;
 });
 
 // Production states
 const breakfastCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.breakfast && m.breakfast !== 'None Assigned');
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.breakfast && m.breakfast !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.breakfastStatus === 'ready' || m.breakfastStatus === 'served');
 });
 const breakfastTime = ref('');
 
 const lunchCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.lunch && m.lunch !== 'None Assigned');
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.lunch && m.lunch !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.lunchStatus === 'ready' || m.lunchStatus === 'served');
 });
 const lunchTime = ref('');
 
 const dinnerCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.dinner && m.dinner !== 'None Assigned');
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.dinner && m.dinner !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.dinnerStatus === 'ready' || m.dinnerStatus === 'served');
 });
 const dinnerTime = ref('');
@@ -523,7 +571,7 @@ async function markBreakfastComplete() {
     
     try {
       const breakfastAssignments = dataStore.mealAssignments.filter(
-        m => m.date === todayStr && m.breakfast && m.breakfast !== 'None Assigned' && m.breakfastStatus !== 'ready' && m.breakfastStatus !== 'served'
+        m => m.date === todayStr && m.status !== 'pending' && m.breakfast && m.breakfast !== 'None Assigned' && m.breakfastStatus !== 'ready' && m.breakfastStatus !== 'served'
       );
     
       for (const assignment of breakfastAssignments) {
@@ -567,7 +615,7 @@ async function markLunchComplete() {
     
     try {
       const lunchAssignments = dataStore.mealAssignments.filter(
-        m => m.date === todayStr && m.lunch && m.lunch !== 'None Assigned' && m.lunchStatus !== 'ready' && m.lunchStatus !== 'served'
+        m => m.date === todayStr && m.status !== 'pending' && m.lunch && m.lunch !== 'None Assigned' && m.lunchStatus !== 'ready' && m.lunchStatus !== 'served'
       );
     
       for (const assignment of lunchAssignments) {
@@ -611,7 +659,7 @@ async function markDinnerComplete() {
   
   try {
     const dinnerAssignments = dataStore.mealAssignments.filter(
-      m => m.date === todayStr && m.dinner && m.dinner !== 'None Assigned' && m.dinnerStatus !== 'ready' && m.dinnerStatus !== 'served'
+      m => m.date === todayStr && m.status !== 'pending' && m.dinner && m.dinner !== 'None Assigned' && m.dinnerStatus !== 'ready' && m.dinnerStatus !== 'served'
     );
   
     for (const assignment of dinnerAssignments) {
@@ -651,8 +699,7 @@ async function markDinnerComplete() {
 const isPrepSheetModalOpen = ref(false);
 
 const todaysAssignments = computed(() => {
-  const todayStr = new Date().toISOString().split('T')[0];
-  return dataStore.mealAssignments.filter(m => m.date === todayStr);
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending');
 });
 
 const totalPatientsToPrep = computed(() => todaysAssignments.value.length);

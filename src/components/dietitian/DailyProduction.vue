@@ -1,7 +1,7 @@
-<template>
-  <div class="space-y-6 flex flex-col h-[calc(100vh-8rem)]">
+﻿<template>
+  <div class="space-y-6 flex flex-col" :class="props.hideHeader ? 'h-[calc(100vh-14.5rem)] min-h-[600px]' : 'h-[calc(100vh-8rem)]'">
     <!-- Header & Date Picker -->
-    <div class="flex items-center justify-between shrink-0">
+    <div v-if="!props.hideHeader" class="flex items-center justify-between shrink-0">
       <div class="flex items-center space-x-4">
         <div class="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
           <UtensilsCrossed :size="24" />
@@ -13,9 +13,24 @@
       </div>
       <div class="flex items-center space-x-3 bg-white p-2 rounded-xl border border-gray-200 shadow-sm">
         <label class="text-sm font-semibold text-gray-600 pl-2">Production Date:</label>
-        <input v-model="selectedDate" type="date" class="border-none bg-gray-50 rounded-lg px-3 py-1.5 text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-emerald-500 transition-shadow" />
+        <input v-model="selectedDate" type="date" :min="todayStr" class="border-none bg-gray-50 rounded-lg px-3 py-1.5 text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-emerald-500 transition-shadow" />
         <button @click="loadCycleMenu" class="ml-2 px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg text-sm font-bold flex items-center space-x-1 transition-colors">
           <CalendarCheck :size="16" />
+          <span>Load Cycle Menu</span>
+        </button>
+      </div>
+    </div>
+    <!-- Compact Control Bar when embedded -->
+    <div v-else class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 bg-white px-4 py-3 rounded-xl border border-gray-200 shadow-sm">
+      <div class="flex items-center space-x-2 text-sm text-gray-700 font-bold">
+        <UtensilsCrossed :size="16" class="text-emerald-600" />
+        <span>Group Meal Planning & Bulk Production</span>
+      </div>
+      <div class="flex items-center space-x-2.5">
+        <label class="text-xs font-bold text-gray-600 uppercase tracking-wide">Production Date:</label>
+        <input v-model="selectedDate" type="date" :min="todayStr" class="border border-gray-200 bg-gray-50 rounded-lg px-3 py-1 text-xs font-bold text-gray-800 outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button @click="loadCycleMenu" class="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg text-xs font-bold flex items-center space-x-1 transition-colors shadow-sm">
+          <CalendarCheck :size="14" />
           <span>Load Cycle Menu</span>
         </button>
       </div>
@@ -27,7 +42,7 @@
       <!-- Left Pane: Diet Groups -->
       <div 
         class="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden shrink-0 transition-all duration-300"
-        :class="isSidebarOpen ? 'w-[300px]' : 'w-[72px]'"
+        :class="isSidebarOpen ? 'w-[320px]' : 'w-[72px]'"
       >
         <div class="p-3 border-b border-gray-100 bg-gray-50 flex flex-col gap-2 shrink-0">
           <div class="flex justify-between items-center">
@@ -50,22 +65,128 @@
           <div 
             v-for="group in dietGroups" 
             :key="group.dietType"
-            @click="selectedGroup = group"
-            class="rounded-xl border-2 cursor-pointer transition-all group flex items-center justify-between"
+            class="rounded-xl border-2 transition-all flex flex-col overflow-hidden"
             :class="[
-              isSidebarOpen ? 'p-3' : 'p-2 justify-center',
+              isSidebarOpen ? 'p-3' : 'p-2 justify-center items-center',
               selectedGroup?.dietType === group.dietType 
-                ? 'border-emerald-500 bg-emerald-50 shadow-sm' 
+                ? 'border-emerald-500 bg-emerald-50/70 shadow-sm' 
                 : 'border-gray-100 hover:border-emerald-200 hover:bg-emerald-50/30'
             ]"
-            :title="group.dietType"
           >
-            <div v-if="isSidebarOpen" class="overflow-hidden mr-2">
-              <p class="font-semibold text-sm text-gray-900 truncate">{{ group.dietType }}</p>
-              <p class="text-xs text-gray-500 mt-0.5">{{ group.patients.length }} patients</p>
+            <!-- Diet Card Main Header Row (Click to select) -->
+            <div 
+              @click="selectedGroup = group"
+              class="w-full flex items-center justify-between cursor-pointer select-none"
+              :title="group.dietType"
+            >
+              <div v-if="isSidebarOpen" class="overflow-hidden mr-2">
+                <div class="flex items-center space-x-1.5">
+                  <p class="font-bold text-sm text-gray-900 truncate">{{ group.dietType }}</p>
+                  <span v-if="hasGroupAllergies(group)" title="Contains patients with allergy alerts" class="text-[10px] px-1.5 py-0.5 bg-red-100 text-red-700 font-bold rounded">Alert</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-0.5">{{ group.patients.length }} patients</p>
+              </div>
+              <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm text-emerald-600 font-bold text-xs border border-emerald-100 shrink-0">
+                {{ group.patients.length }}
+              </div>
             </div>
-            <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm text-emerald-600 font-bold text-xs border border-emerald-100 shrink-0">
-              {{ group.patients.length }}
+
+            <!-- Patient Dietary Safety Guard Dropdown ubos mismo sa diet (Closed by default - wait for user to click) -->
+            <div v-if="isSidebarOpen" class="mt-2.5 pt-2 border-t border-gray-200/70 w-full">
+              <button
+                type="button"
+                @click.stop="toggleSafetyGuard(group.dietType)"
+                class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all focus:outline-none cursor-pointer"
+                :class="isSafetyGuardOpenFor(group.dietType) 
+                  ? 'bg-red-600 text-white shadow-xs' 
+                  : 'bg-red-50 text-red-900 border border-red-200/80 hover:bg-red-100/80'"
+              >
+                <div class="flex items-center space-x-1.5 truncate">
+                  <ShieldAlert :size="13" class="shrink-0" :class="isSafetyGuardOpenFor(group.dietType) ? 'text-white' : 'text-red-600'" />
+                  <span class="truncate text-[11px]">Patient Dietary Safety Guard</span>
+                </div>
+                <div class="flex items-center space-x-1 shrink-0 ml-1">
+                  <span v-if="getGroupAllergies(group).length > 0 && !isSafetyGuardOpenFor(group.dietType)" class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" title="Allergens present"></span>
+                  <ChevronDown 
+                    :size="13" 
+                    class="transform transition-transform duration-200" 
+                    :class="{ 'rotate-180': isSafetyGuardOpenFor(group.dietType) }" 
+                  />
+                </div>
+              </button>
+
+              <!-- Dropdown Content (Expands under diet group when user opens it) -->
+              <transition
+                enter-active-class="transition duration-150 ease-out"
+                enter-from-class="transform opacity-0 -translate-y-1"
+                enter-to-class="transform opacity-100 translate-y-0"
+                leave-active-class="transition duration-100 ease-in"
+                leave-from-class="transform opacity-100 translate-y-0"
+                leave-to-class="transform opacity-0 -translate-y-1"
+              >
+                <div 
+                  v-if="isSafetyGuardOpenFor(group.dietType)" 
+                  class="mt-2 p-2.5 bg-white rounded-lg border border-red-200/90 shadow-xs space-y-2 text-xs max-h-56 overflow-y-auto"
+                  @click.stop
+                >
+                  <!-- Prohibited for this Diet -->
+                  <div class="p-2 bg-amber-50 rounded-md border border-amber-200/80">
+                    <div class="flex items-center space-x-1 text-[10px] font-black text-amber-900 uppercase tracking-wide mb-1">
+                      <span>⚠️</span>
+                      <span>Forbidden for {{ group.dietType }}:</span>
+                    </div>
+                    <div v-if="getDietForbiddenFoods(group.dietType).length > 0" class="flex flex-wrap gap-1">
+                      <span
+                        v-for="f in getDietForbiddenFoods(group.dietType)"
+                        :key="f"
+                        class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300"
+                      >
+                        ⚠️ {{ f }}
+                      </span>
+                    </div>
+                    <p v-else class="text-[10px] text-gray-500 italic">Standard hospital diet guidelines apply.</p>
+                  </div>
+
+                  <!-- Group Allergens Flagged -->
+                  <div class="p-2 bg-red-50 rounded-md border border-red-200/80">
+                    <div class="flex items-center space-x-1 text-[10px] font-black text-red-900 uppercase tracking-wide mb-1">
+                      <span>🚫</span>
+                      <span>Group Allergen Alerts:</span>
+                    </div>
+                    <div v-if="getGroupAllergies(group).length > 0" class="flex flex-wrap gap-1">
+                      <span
+                        v-for="a in getGroupAllergies(group)"
+                        :key="a"
+                        class="px-1.5 py-0.5 rounded text-[10px] font-black bg-red-600 text-white shadow-2xs"
+                      >
+                        🚫 {{ a }}
+                      </span>
+                    </div>
+                    <p v-else class="text-[10px] text-gray-500 italic">No food allergies recorded in this group.</p>
+                  </div>
+
+                  <!-- Patients with Allergies -->
+                  <div v-if="getGroupPatientsWithAllergies(group).length > 0" class="p-2 bg-gray-50 rounded-md border border-gray-200/80">
+                    <div class="text-[10px] font-bold text-gray-700 uppercase tracking-wide mb-1 flex items-center justify-between">
+                      <span>Flagged Patients:</span>
+                      <span class="text-red-600 font-black">({{ getGroupPatientsWithAllergies(group).length }})</span>
+                    </div>
+                    <div class="space-y-1">
+                      <div 
+                        v-for="item in getGroupPatientsWithAllergies(group)"
+                        :key="item.patient.id"
+                        class="p-1.5 bg-white rounded border border-gray-200 text-[10px]"
+                      >
+                        <div class="font-bold text-gray-800">{{ item.patient.name }} <span class="text-gray-400 font-normal">({{ item.patient.room }})</span></div>
+                        <div class="flex flex-wrap gap-1 mt-0.5">
+                          <span v-for="a in item.allergies" :key="a" class="text-red-700 font-bold bg-red-50 px-1 py-0.2 rounded border border-red-200">🚫 {{ a }}</span>
+                          <span v-for="r in item.restrictions" :key="r" class="text-amber-800 font-medium bg-amber-50 px-1 py-0.2 rounded border border-amber-200">⚠️ {{ r }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </transition>
             </div>
           </div>
           
@@ -337,24 +458,145 @@
 </template>
 
 <script setup>
+const emit = defineEmits(['go-to-review']);
 import { ref, computed, reactive, watch } from 'vue';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { 
   UtensilsCrossed, Users, Sun, Moon, 
   CalendarCheck, AlertTriangle, FileText, CheckCircle, X,
-  PanelLeftClose, PanelLeftOpen, Printer
+  PanelLeftClose, PanelLeftOpen, Printer,
+  ShieldAlert, ChevronDown
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
+
+const props = defineProps({
+  hideHeader: { type: Boolean, default: false }
+});
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
 
 // State
-const selectedDate = ref(new Date().toISOString().split('T')[0]);
+const todayStr = getLocalDateStr();
+const selectedDate = ref(getLocalDateStr());
 const selectedGroup = ref(null);
 const isSidebarOpen = ref(true);
 const includeAssignedPatients = ref(false);
+const isSafetyGuardOpen = ref(false);
+
+watch(selectedDate, (newVal) => {
+  if (newVal < todayStr) {
+    alert(`❌ Invalid Date: Cannot select a past date (${newVal}). Resetting to today (${todayStr}).`);
+    selectedDate.value = todayStr;
+  }
+});
+
+// Ensure dropdown is closed by default when switching diet groups
+watch(() => selectedGroup.value?.dietType, () => {
+  isSafetyGuardOpen.value = false;
+});
+
+const dietForbiddenFoodsMap = {
+  'DM (Diabetic Mellitus) Diet': ['Refined Sugars & Syrups', 'Sweetened Drinks / Soda', 'High Glycemic Pastries & Candies'],
+  'Low Salt/Low Fat': ['Patis, Soy Sauce & Bagoong', 'Canned Goods & Processed Meats', 'Deep-Fried Dishes & Chicharon'],
+  'Renal Diet': ['High Potassium Fruits (Banana, Orange)', 'Instant Noodles & Canned Soups', 'High Sodium Seasonings'],
+  'Low Purine': ['Organ Meats (Liver, Kidney, Isaw)', 'Sardines & Anchovies', 'Beer/Alcohol & Shellfish'],
+  'Clear Liquid Diet': ['All Solid Foods', 'Dairy & Milk Products', 'Opaque Soups & Fiber Juices'],
+  'Full Liquid Diet': ['All Solid Foods', 'Raw Vegetables & Meats', 'Fibrous Food Chunks'],
+  'Pureed Diet': ['Solid/Hard Food Pieces', 'Nuts, Seeds & Husks', 'Stringy/Fibrous Vegetables'],
+  'Soft Diet (Mechanical Soft Diet)': ['Tough/Chewy Meats', 'Hard Crunchy Foods', 'Raw Fibrous Vegetables'],
+  'Bland Diet': ['Spicy Peppers & Chili', 'Highly Acidic Citruses', 'Caffeinated Beverages', 'Heavy Greasy Foods'],
+  'Carbohydrate-Controlled Diet': ['White Sugar & Sweetened Drinks', 'Heavy Pastries & Desserts'],
+  'High Protein Diet': ['Low Nutritional Value Fillers', 'Excessive Sugar'],
+  'High Fiber Diet': ['Refined White Flour Products', 'Processed Fast Foods']
+};
+
+function getPatientActivePrescription(patientId) {
+  return dataStore.prescriptions
+    .filter(p => p.patientId === patientId && p.status === 'Active')
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+}
+
+function hasGroupAllergies(group) {
+  if (!group?.patients) return false;
+  return group.patients.some(p => {
+    if (p.allergies && p.allergies !== 'None' && p.allergies.trim()) return true;
+    const rx = getPatientActivePrescription(p.id);
+    if (rx?.allergies) {
+      if (Array.isArray(rx.allergies) && rx.allergies.length > 0) return true;
+      if (typeof rx.allergies === 'string' && rx.allergies !== 'None' && rx.allergies.trim()) return true;
+    }
+    return false;
+  });
+}
+
+const openSafetyGuards = reactive({});
+
+function isSafetyGuardOpenFor(dietType) {
+  return !!openSafetyGuards[dietType];
+}
+
+function toggleSafetyGuard(dietType) {
+  openSafetyGuards[dietType] = !openSafetyGuards[dietType];
+}
+
+function getDietForbiddenFoods(dietType) {
+  if (!dietType) return [];
+  const list = new Set();
+  Object.keys(dietForbiddenFoodsMap).forEach(key => {
+    if (dietType.toLowerCase().includes(key.toLowerCase()) || key.toLowerCase().includes(dietType.toLowerCase())) {
+      dietForbiddenFoodsMap[key].forEach(f => list.add(f));
+    }
+  });
+  return Array.from(list);
+}
+
+function getGroupPatientsWithAllergies(group) {
+  if (!group?.patients) return [];
+  const results = [];
+  group.patients.forEach(patient => {
+    const rx = getPatientActivePrescription(patient.id);
+    const allergies = new Set();
+    const restrictions = new Set();
+
+    if (patient.allergies && patient.allergies !== 'None' && patient.allergies.trim()) {
+      patient.allergies.split(',').forEach(a => a.trim() && allergies.add(a.trim()));
+    }
+    if (rx?.allergies) {
+      if (Array.isArray(rx.allergies)) {
+        rx.allergies.forEach(a => a && allergies.add(a.trim()));
+      } else if (typeof rx.allergies === 'string' && rx.allergies !== 'None') {
+        rx.allergies.split(',').forEach(a => a.trim() && allergies.add(a.trim()));
+      }
+    }
+    if (rx?.restrictions) {
+      if (Array.isArray(rx.restrictions)) {
+        rx.restrictions.forEach(r => r && restrictions.add(r.trim()));
+      } else if (typeof rx.restrictions === 'string') {
+        rx.restrictions.split(',').forEach(r => r.trim() && restrictions.add(r.trim()));
+      }
+    }
+
+    if (allergies.size > 0 || restrictions.size > 0) {
+      results.push({
+        patient,
+        allergies: Array.from(allergies),
+        restrictions: Array.from(restrictions)
+      });
+    }
+  });
+  return results;
+}
+
+function getGroupAllergies(group) {
+  const set = new Set();
+  const withAllergies = getGroupPatientsWithAllergies(group);
+  withAllergies.forEach(item => {
+    item.allergies.forEach(a => set.add(a));
+  });
+  return Array.from(set);
+}
 
 // ── Group Patients by Diet ──────────────────────────────────────────────
 const dietGroups = computed(() => {
@@ -610,6 +852,45 @@ function toggleAllCheckboxes() {
   }
 }
 
+function checkDishAllergen(dish, allergies) {
+  if (!dish || !allergies || allergies.length === 0) return null;
+  const dName = (dish.name || '').toLowerCase();
+  for (const rawA of allergies) {
+    const a = rawA.toLowerCase().trim();
+    if (!a || a === 'none') continue;
+    if (Array.isArray(dish.allergens)) {
+      for (const da of dish.allergens) {
+        if (typeof da === 'string' && da.toLowerCase().trim() === a) return rawA;
+      }
+    }
+    const baseA = a.endsWith('s') && a.length > 4 ? a.slice(0, -1) : a;
+    if (dName.includes(a) || dName.includes(baseA)) return rawA;
+    if (Array.isArray(dish.ingredients)) {
+      for (const ing of dish.ingredients) {
+        const ingName = (typeof ing === 'string' ? ing : (ing.name || '')).toLowerCase();
+        if (ingName.includes(a) || ingName.includes(baseA)) return rawA;
+      }
+    }
+  }
+  return null;
+}
+
+function getPatientCombinedAllergies(patient) {
+  const allSet = new Set();
+  if (patient.allergies && patient.allergies !== 'None' && patient.allergies.trim()) {
+    patient.allergies.split(',').forEach(a => a.trim() && allSet.add(a.trim()));
+  }
+  const rx = dataStore.prescriptions.find(p => p.patientId === patient.id && p.status === 'Active');
+  if (rx?.allergies) {
+    if (Array.isArray(rx.allergies)) {
+      rx.allergies.forEach(a => a && allSet.add(a.trim()));
+    } else if (typeof rx.allergies === 'string' && rx.allergies !== 'None') {
+      rx.allergies.split(',').forEach(a => a.trim() && allSet.add(a.trim()));
+    }
+  }
+  return Array.from(allSet);
+}
+
 function showPrepSheetPreview() {
   // Validate that all groups have meals assigned
   let incomplete = false;
@@ -706,6 +987,8 @@ async function confirmDispatch() {
         lunchCost: (sel.lunchCarb?.cost || 0) + (sel.lunchProtein?.cost || 0) + (sel.lunchSide?.cost || 0),
         dinnerCost: (sel.dinnerCarb?.cost || 0) + (sel.dinnerProtein?.cost || 0) + (sel.dinnerSide?.cost || 0),
         totalCost: calculateGroupTotalCost({ dietType: group.dietType, patients: [patient] }),
+        assignmentType: 'bulk',
+        assignment_type: 'bulk',
         assignedBy: authStore.currentUser?.name || "Dietitian",
         assignedAt: new Date().toISOString()
       };
@@ -717,7 +1000,7 @@ async function confirmDispatch() {
     await dataStore.addMealAssignmentsBulk(assignments);
     isPreviewModalOpen.value = false;
     localStorage.removeItem('moph_daily_production_draft');
-    alert("Successfully dispatched to Kitchen! Meal assignments saved.");
+    alert("Successfully saved! Meal assignments sent to Meal Review for clinical audit.");
   } catch (error) {
     alert("Failed to dispatch meal assignments: " + (error.response?.data?.message || error.message));
   }

@@ -112,14 +112,14 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { Utensils, CheckCircle, X, ClipboardList, Camera, AlertCircle } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 const selectedTab = ref('breakfast');
 
-const todayStr = new Date().toISOString().split('T')[0];
+const todayStr = getLocalDateStr();
 const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active'));
 
 const meals = {
@@ -127,7 +127,7 @@ const meals = {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
-      if (!assignment || !assignment.breakfast || assignment.breakfast === 'None Assigned') return null;
+      if (!assignment || assignment.status === 'pending' || !assignment.breakfast || assignment.breakfast === 'None Assigned') return null;
       return {
         id: p.id,
         assignmentId: assignment.id,
@@ -143,7 +143,7 @@ const meals = {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
-      if (!assignment || !assignment.lunch || assignment.lunch === 'None Assigned') return null;
+      if (!assignment || assignment.status === 'pending' || !assignment.lunch || assignment.lunch === 'None Assigned') return null;
       return {
         id: p.id,
         assignmentId: assignment.id,
@@ -159,7 +159,7 @@ const meals = {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
-      if (!assignment || !assignment.dinner || assignment.dinner === 'None Assigned') return null;
+      if (!assignment || assignment.status === 'pending' || !assignment.dinner || assignment.dinner === 'None Assigned') return null;
       return {
         id: p.id,
         assignmentId: assignment.id,

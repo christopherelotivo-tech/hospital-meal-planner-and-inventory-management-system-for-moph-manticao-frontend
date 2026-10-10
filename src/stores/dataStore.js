@@ -3,6 +3,16 @@ import { ref } from 'vue';
 import api from '@/utils/api';
 import { useAuthStore } from './authStore';
 
+export function getLocalDateStr(d = new Date()) {
+  if (!d) d = new Date();
+  const dateObj = typeof d === 'string' ? new Date(d) : d;
+  if (isNaN(dateObj.getTime())) return '';
+  const year = dateObj.getFullYear();
+  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const day = String(dateObj.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export const useDataStore = defineStore('data', () => {
   const patients = ref([]);
   const pendingPatientUpdates = ref([]);
@@ -215,7 +225,7 @@ export const useDataStore = defineStore('data', () => {
 
   async function fetchMealAssignments(date = null) {
     try {
-      const formattedDate = date || new Date().toISOString().split('T')[0];
+      const formattedDate = date || getLocalDateStr();
       const response = await api.get(`/meal-assignments?date=${formattedDate}`);
       mealAssignments.value = response.data.map(ma => {
         // Build combined meal descriptions for food distribution views
@@ -227,7 +237,7 @@ export const useDataStore = defineStore('data', () => {
           id: ma.id,
           patientId: ma.patient_id,
           patientName: ma.patient ? `${ma.patient.first_name} ${ma.patient.last_name}` : 'Unknown',
-          date: ma.schedule_date ? ma.schedule_date.split('T')[0] : null,
+          date: ma.schedule_date ? (ma.schedule_date.includes('T') ? getLocalDateStr(ma.schedule_date) : ma.schedule_date) : null,
           status: ma.status,
           breakfastStatus: ma.breakfast_status || 'pending',
           lunchStatus: ma.lunch_status || 'pending',
@@ -259,6 +269,7 @@ export const useDataStore = defineStore('data', () => {
 
           // Totals and logs
           totalCost: parseFloat(ma.total_cost || 0.0),
+          assignmentType: ma.assignment_type || 'individual',
           feedingInstructions: ma.feeding_instructions || '',
           assignedBy: ma.assigned_by || 'Dietitian'
         };
@@ -280,22 +291,43 @@ export const useDataStore = defineStore('data', () => {
           id: ma.id,
           patientId: ma.patient_id,
           patientName: ma.patient ? `${ma.patient.first_name} ${ma.patient.last_name}` : 'Unknown',
-          date: ma.schedule_date,
+          patient: ma.patient || null,
+          ward: ma.patient?.ward || '',
+          room: ma.patient?.room_number || '',
+          bed: ma.patient?.bed_number || '',
+          date: ma.schedule_date ? (ma.schedule_date.includes('T') ? getLocalDateStr(ma.schedule_date) : ma.schedule_date) : '',
+          status: ma.status || 'pending',
           
           breakfast: b || '',
+          breakfastCarb: ma.breakfast_carb || null,
+          breakfastProtein: ma.breakfast_protein || null,
+          breakfastSide: ma.breakfast_side || null,
+          breakfastPortion: parseFloat(ma.breakfast_portion || 1.0),
           breakfastCost: parseFloat(ma.breakfast_cost || 0),
-          breakfastStatus: ma.breakfast_status,
+          breakfastStatus: ma.breakfast_status || 'pending',
           
           lunch: l || '',
+          lunchCarb: ma.lunch_carb || null,
+          lunchProtein: ma.lunch_protein || null,
+          lunchSide: ma.lunch_side || null,
+          lunchPortion: parseFloat(ma.lunch_portion || 1.0),
           lunchCost: parseFloat(ma.lunch_cost || 0),
-          lunchStatus: ma.lunch_status,
+          lunchStatus: ma.lunch_status || 'pending',
           
           dinner: d || '',
+          dinnerCarb: ma.dinner_carb || null,
+          dinnerProtein: ma.dinner_protein || null,
+          dinnerSide: ma.dinner_side || null,
+          dinnerPortion: parseFloat(ma.dinner_portion || 1.0),
           dinnerCost: parseFloat(ma.dinner_cost || 0),
-          dinnerStatus: ma.dinner_status,
+          dinnerStatus: ma.dinner_status || 'pending',
           
           totalCost: parseFloat(ma.total_cost || 0),
-          assignedBy: 'Dietitian (System)'
+          assignmentType: ma.assignment_type || 'individual',
+          feedingInstructions: ma.feeding_instructions || '',
+          assignedBy: ma.assigned_by || 'Dietitian',
+          createdAt: ma.created_at || null,
+          updatedAt: ma.updated_at || null
         };
       });
     } catch (e) {
@@ -315,7 +347,7 @@ export const useDataStore = defineStore('data', () => {
           id: ma.id,
           patientId: ma.patient_id,
           patientName: ma.patient ? `${ma.patient.first_name} ${ma.patient.last_name}` : 'Unknown',
-          date: ma.schedule_date ? ma.schedule_date.split('T')[0] : null,
+          date: ma.schedule_date ? (ma.schedule_date.includes('T') ? getLocalDateStr(ma.schedule_date) : ma.schedule_date) : null,
           status: ma.status,
           breakfastStatus: ma.breakfast_status || 'pending',
           lunchStatus: ma.lunch_status || 'pending',
@@ -326,6 +358,7 @@ export const useDataStore = defineStore('data', () => {
           dinner: d || 'None Assigned',
           
           totalCost: parseFloat(ma.total_cost || 0.0),
+          assignmentType: ma.assignment_type || 'individual',
           feedingInstructions: ma.feeding_instructions || '',
           assignedBy: ma.assigned_by || 'Dietitian',
           assignedAt: ma.created_at
@@ -583,14 +616,18 @@ export const useDataStore = defineStore('data', () => {
 
         total_cost: parseFloat(assignment.totalCost || 0.0),
         status: assignment.status || 'pending',
+        assignment_type: assignment.assignmentType || 'individual',
         feeding_instructions: assignment.feedingInstructions || null,
         assigned_by: assignment.assignedBy || 'Dietitian'
       };
 
-      await api.post('/meal-assignments', payload);
+      const res = await api.post('/meal-assignments', payload);
       await fetchMealAssignments(assignment.date);
+      await fetchAllMealAssignments();
+      return res.data;
     } catch (e) {
       console.error('Error assigning meal:', e);
+      throw e;
     }
   }
 
@@ -621,6 +658,7 @@ export const useDataStore = defineStore('data', () => {
 
           total_cost: parseFloat(assignment.totalCost || 0.0),
           status: assignment.status || 'pending',
+          assignment_type: assignment.assignmentType || 'bulk',
           feeding_instructions: assignment.feedingInstructions || null,
           assigned_by: assignment.assignedBy || 'Dietitian'
         }))
@@ -704,7 +742,7 @@ export const useDataStore = defineStore('data', () => {
       }
 
       await api.post('/purchases', {
-        purchased_at: po.date || new Date().toISOString().split('T')[0],
+        purchased_at: po.date || getLocalDateStr(),
         notes: po.notes || 'Market purchase',
         items: itemsPayload
       });

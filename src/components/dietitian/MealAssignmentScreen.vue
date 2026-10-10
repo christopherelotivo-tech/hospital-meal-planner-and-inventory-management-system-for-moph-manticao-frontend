@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <!-- Header -->
-    <div class="flex items-center justify-between">
+    <div v-if="!props.hideHeader" class="flex items-center justify-between">
       <div class="flex items-center space-x-4">
         <div class="w-12 h-12 bg-green-600 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
           <Utensils :size="24" />
@@ -44,7 +44,12 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
-            <tr v-for="item in filteredTableData" :key="item.patient.id" class="hover:bg-gray-50/50 transition-colors">
+            <tr
+              v-for="item in filteredTableData"
+              :key="item.patient.id"
+              class="hover:bg-gray-50/50 transition-colors"
+              :class="props.highlightPatientId && String(item.patient.id) === String(props.highlightPatientId) ? 'ring-2 ring-inset ring-emerald-400 bg-emerald-50/40' : ''"
+            >
               <td class="px-6 py-4 align-top">
                 <button 
                   @click="openPatientProfile(item.patient)"
@@ -228,7 +233,7 @@
             <div class="md:w-2/3 p-6 space-y-6 overflow-y-auto border-r border-gray-100">
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Date <span class="text-red-500">*</span></label>
-                <input v-model="modalForm.date" type="date" required class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:border-green-600 outline-none text-sm" />
+                <input v-model="modalForm.date" type="date" :min="today" required class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:border-green-600 outline-none text-sm" />
               </div>
 
               <!-- Doctor's Prescription & Allergy Alerts (Prominent & Read-Only) -->
@@ -259,7 +264,10 @@
               </div>
 
               <div v-for="slot in modalSlots" :key="slot.key" class="rounded-xl p-4 border" :class="[slot.bg, (isMealLocked || !modalPrescription) ? 'opacity-60 pointer-events-none' : '']">
-                <label class="block text-xs font-bold uppercase tracking-wide mb-3" :class="slot.label">{{ slot.emoji }} {{ slot.name }}</label>
+                <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide mb-3" :class="slot.label">
+                  <component :is="slot.icon" :size="15" :class="slot.iconColor" />
+                  <span>{{ slot.name }}</span>
+                </label>
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <!-- Carb -->
@@ -373,13 +381,17 @@
               </div>
               
               <div class="w-full mt-auto">
-                <div class="flex items-center justify-between px-4 py-3 rounded-xl mb-3 shadow-sm border" :class="modalForm.totalCost > budgetLimit ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200'">
-                  <span class="text-xs font-bold uppercase tracking-wider" :class="modalForm.totalCost > budgetLimit ? 'text-amber-900' : 'text-emerald-900'">Daily Cost</span>
-                  <span class="text-lg font-black" :class="modalForm.totalCost > budgetLimit ? 'text-amber-700' : 'text-emerald-700'">₱{{ modalForm.totalCost.toFixed(2) }}</span>
+                <div class="flex items-center justify-between px-4 py-3 rounded-xl mb-3 shadow-sm border" :class="modalForm.totalCost > budgetLimit ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'">
+                  <span class="text-xs font-bold uppercase tracking-wider" :class="modalForm.totalCost > budgetLimit ? 'text-rose-900' : 'text-emerald-900'">Daily Cost</span>
+                  <span class="text-lg font-black" :class="modalForm.totalCost > budgetLimit ? 'text-rose-700' : 'text-emerald-700'">₱{{ modalForm.totalCost.toFixed(2) }}</span>
                 </div>
-                <div v-if="modalForm.totalCost > budgetLimit" class="mb-3 p-2 bg-amber-50 border border-amber-200 rounded text-amber-700 text-xs font-bold flex items-start gap-1">
-                  <AlertTriangle :size="14" class="shrink-0 mt-0.5" />
-                  <span>Warning: Budget limit of ₱{{ budgetLimit }} exceeded. You may still save this assignment.</span>
+                <div v-if="modalForm.totalCost > budgetLimit" class="mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs font-bold flex items-start gap-1.5 shadow-2xs">
+                  <AlertCircle :size="16" class="shrink-0 mt-0.5 text-rose-600" />
+                  <span>Budget limit of ₱{{ budgetLimit.toFixed(2) }} exceeded! Cannot assign meal. Please adjust portions or choose lower cost dishes.</span>
+                </div>
+                <div v-else-if="modalForm.date < today" class="mb-3 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs font-bold flex items-start gap-1.5 shadow-2xs">
+                  <AlertTriangle :size="16" class="shrink-0 mt-0.5 text-amber-600" />
+                  <span>Cannot assign meals for a past date. Please select today or a future date.</span>
                 </div>
                 <p class="text-[11px] text-center font-bold px-2 py-1.5 rounded-lg border" :class="calorieMessageStyle">{{ calorieMessage }}</p>
               </div>
@@ -399,7 +411,7 @@
 
             <div class="flex justify-end space-x-3 pt-1">
               <button @click="closeModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm">Cancel</button>
-              <button @click="handleModalSubmit" :disabled="isMealLocked" class="px-5 py-2 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors" :class="isMealLocked ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'">
+              <button @click="handleModalSubmit" :disabled="isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today" class="px-5 py-2 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors" :class="(isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'">
                 <Save :size="16" /><span>{{ editingMeal ? 'Update' : 'Assign' }} Meals</span>
               </button>
             </div>
@@ -623,15 +635,21 @@
 </template>
 
 <script setup>
+const emit = defineEmits(['go-to-review']);
 
-import { ref, computed, onMounted } from 'vue';
-import { useDataStore } from '@/stores/dataStore';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { 
   ShieldAlert,
   Utensils, Calendar, ChevronRight, X, UserX, AlertCircle, Link as LinkIcon, AlertTriangle, UserPlus, CheckCircle, Pencil, Search, ClipboardList, Save, Eye, Lock, Stethoscope, ShieldCheck, User
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
+
+const props = defineProps({
+  highlightPatientId: { type: [String, Number], default: null },
+  hideHeader: { type: Boolean, default: false }
+});
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
@@ -730,11 +748,24 @@ function calculateBMI(heightCm, weightKg) {
 const modalPatient = ref(null);
 const editingMeal = ref(null);
 
-onMounted(() => {
-  dataStore.fetchSettings();
+onMounted(async () => {
+  await dataStore.fetchSettings();
+  if (props.highlightPatientId) {
+    await nextTick();
+    const highlighted = document.querySelector('.ring-emerald-400');
+    if (highlighted) highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 });
 
-const today = new Date().toISOString().split('T')[0];
+watch(() => props.highlightPatientId, async () => {
+  if (props.highlightPatientId) {
+    await nextTick();
+    const highlighted = document.querySelector('.ring-emerald-400');
+    if (highlighted) highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
+
+const today = getLocalDateStr();
 const budgetLimit = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150);
 
 const breakfastOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Breakfast' || d.mealType.toLowerCase() === 'all meals'));
@@ -742,9 +773,9 @@ const lunchOptions = computed(() => dataStore.dishes.filter((d) => d.mealType ==
 const dinnerOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Dinner' || d.mealType.toLowerCase() === 'all meals'));
 
 const modalSlots = computed(() => [
-{ key: 'breakfast', name: 'Breakfast', emoji: '🌅', items: breakfastOptions.value, bg: 'bg-yellow-50/50 border-yellow-100', label: 'text-yellow-800' },
-{ key: 'lunch', name: 'Lunch', emoji: '☀️', items: lunchOptions.value, bg: 'bg-orange-50/50 border-orange-100', label: 'text-orange-800' },
-{ key: 'dinner', name: 'Dinner', emoji: '🌙', items: dinnerOptions.value, bg: 'bg-blue-50/50 border-blue-100', label: 'text-blue-800' }]
+{ key: 'breakfast', name: 'Breakfast', icon: Sunrise, iconColor: 'text-amber-500', items: breakfastOptions.value, bg: 'bg-amber-50/50 border-amber-200', label: 'text-amber-900' },
+{ key: 'lunch', name: 'Lunch', icon: Sun, iconColor: 'text-orange-500', items: lunchOptions.value, bg: 'bg-orange-50/50 border-orange-200', label: 'text-orange-900' },
+{ key: 'dinner', name: 'Dinner', icon: Moon, iconColor: 'text-indigo-500', items: dinnerOptions.value, bg: 'bg-indigo-50/50 border-indigo-200', label: 'text-indigo-900' }]
 );
 
 const modalForm = ref({ date: today, breakfastCarb: '', breakfastProtein: '', breakfastSide: '', lunchCarb: '', lunchProtein: '', lunchSide: '', dinnerCarb: '', dinnerProtein: '', dinnerSide: '', breakfastPortion: 1.0, lunchPortion: 1.0, dinnerPortion: 1.0, breakfastCost: 0, lunchCost: 0, dinnerCost: 0, totalCost: 0, feedingInstructions: '' });
@@ -978,7 +1009,7 @@ const purchasingComplete = computed(() => {
   if (!modalForm.value.date) return false;
   if (!dataStore.stockMovementLogs) return false;
   return dataStore.stockMovementLogs.some(log => {
-    const logDate = new Date(log.timestamp).toISOString().split('T')[0];
+    const logDate = getLocalDateStr(new Date(log.timestamp));
     return logDate === modalForm.value.date && log.action === 'Stock In';
   });
 });
@@ -1027,7 +1058,16 @@ function closeModal() {
 }
 
 function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) {
-  // Budget limit is now just a UI warning, so we don't return an error for it.
+  // 📅 Rule 1: No Past Dates (STRICT)
+  const dateToCheck = assignDate || modalForm.value.date || today;
+  if (dateToCheck < today) {
+    return `Cannot assign meals for a past date (${dateToCheck}). Please select today (${today}) or an upcoming date.`;
+  }
+
+  // 💰 Rule 2: Budget Limit Enforcement (STRICT)
+  if (totalCost > budgetLimit.value) {
+    return `This meal plan costs ₱${totalCost.toFixed(2)}, which exceeds the admin daily budget limit of ₱${budgetLimit.value.toFixed(2)}. Please adjust the dishes to stay within budget.`;
+  }
 
   // 🚨 Rule 2 & 🍽️ Rule 3: Allergen + Dietary Prescription Rules
   const rx = getPrescription(patientId);
@@ -1041,7 +1081,8 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
       if (rx.allergies && rx.allergies.length > 0) {
         const conflict = isDishAllergenConflict(dish, rx.allergies);
         if (conflict) {
-          return `🚨 Safety Check Failed: "${dish.name}" conflicts with patient's allergy to "${conflict.charAt(0).toUpperCase() + conflict.slice(1)}"! Please choose another dish.`;
+          const pName = selectedPatient.value?.name || 'the patient';
+          return `Cannot assign ${dish.name} because ${pName} is allergic to ${conflict.charAt(0).toUpperCase() + conflict.slice(1)}. Please choose an alternative dish.`;
         }
       }
       // 🍽️ Prescription Rule (Dietary Category Match)
@@ -1051,7 +1092,7 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
           const dishCats = (dish.dietCategories || []).map(c => c.trim().toLowerCase());
           const hasMatch = prescribedDiets.some(diet => dishCats.includes(diet));
           if (!hasMatch) {
-            return `🍽️ Safety Check Failed: "${dish.name}" is categorized for [${dish.dietCategories.join(', ')}], which does not match the patient's prescribed ${rx.dietType}!`;
+            return `Cannot assign ${dish.name} because it does not match the patient's prescribed ${rx.dietType} diet. Please choose a suitable dish.`;
           }
         }
       }
@@ -1059,10 +1100,9 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
   }
 
   // 🔄 Rule 4: Menu Fatigue / Repetition Warning
-  const dateToCheck = assignDate || modalForm.value.date || today;
   const checkDate = new Date(dateToCheck);
   checkDate.setDate(checkDate.getDate() - 1);
-  const yesterday = checkDate.toISOString().split('T')[0];
+  const yesterday = getLocalDateStr(checkDate);
 
   const yesterdayMeal = dataStore.mealAssignments.find(
     (m) => m.patientId === patientId && m.date === yesterday
@@ -1083,7 +1123,7 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
   return null;
 }
 
-function handleModalSubmit() {
+async function handleModalSubmit() {
   if (!modalPatient.value) return;
 
   modalError.value = '';
@@ -1120,18 +1160,26 @@ function handleModalSubmit() {
     lunchCost: modalForm.value.lunchCost,
     dinnerCost: modalForm.value.dinnerCost,
     totalCost: modalForm.value.totalCost,
+    status: 'pending',
+    assignmentType: 'individual',
+    assignment_type: 'individual',
     assignedBy: authStore.currentUser?.name ?? 'Dietitian',
     assignedAt: new Date().toISOString(),
     feedingInstructions: modalForm.value.feedingInstructions || undefined
   };
-  if (editingMeal.value) {
-    const idx = dataStore.mealAssignments.findIndex((m) => m.id === editingMeal.value.id);
-    if (idx !== -1) dataStore.mealAssignments[idx] = assignment;
-  } else {
-    dataStore.addMealAssignment(assignment);
+
+  try {
+    await dataStore.addMealAssignment(assignment);
+    modalSuccess.value = true;
+    setTimeout(() => {
+      modalSuccess.value = false;
+      closeModal();
+      emit('go-to-review');
+    }, 1200);
+  } catch (err) {
+    console.error('Failed to save meal assignment:', err);
+    modalError.value = err.response?.data?.message || 'Failed to save meal assignment. Please try again.';
   }
-  modalSuccess.value = true;
-  setTimeout(() => {modalSuccess.value = false;closeModal();}, 1800);
 }
 
 function toTitleCase(str) {

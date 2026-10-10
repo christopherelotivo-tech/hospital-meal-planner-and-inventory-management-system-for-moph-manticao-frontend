@@ -159,7 +159,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { User, LayoutDashboard, Package, Receipt, LogOut, ChevronDown } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
@@ -192,8 +192,7 @@ function closeDropdown(e) {
 onMounted(async () => {
   document.addEventListener('click', closeDropdown);
   
-  const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = getLocalDateStr();
 
   await Promise.all([
     dataStore.fetchIngredients(),

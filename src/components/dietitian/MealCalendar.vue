@@ -60,7 +60,7 @@
           <!-- Scheduled dish indicators -->
           <div class="mt-1.5 space-y-1">
             <div v-for="menu in getMenuForDay(day).slice(0, 3)" :key="menu.id" class="text-[9px] px-1.5 py-0.5 rounded font-semibold truncate leading-tight flex items-center space-x-1" :class="getMealTypeBadge(menu.mealType)">
-              <span>{{ getMealTypeEmoji(menu.mealType) }}</span>
+              <component :is="getMealTypeIcon(menu.mealType)" :size="11" class="shrink-0" />
               <span class="truncate">{{ menu.dishName }}</span>
             </div>
             <div v-if="getMenuForDay(day).length > 3" class="text-[8px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 font-bold text-center">
@@ -135,7 +135,7 @@
               <div v-else class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div v-for="type in ['Breakfast', 'Lunch', 'Dinner']" :key="type" class="bg-gray-50/50 rounded-xl p-3 border border-gray-100">
                   <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2.5 flex items-center space-x-1">
-                    <span>{{ getMealTypeEmoji(type) }}</span>
+                    <component :is="getMealTypeIcon(type)" :size="13" class="shrink-0" />
                     <span>{{ type }}</span>
                   </h4>
                   <div class="space-y-2">
@@ -317,9 +317,13 @@ function removeDishFromDay(id) {
   dataStore.deleteMenuCalendarEntry(id);
 }
 
+function getMealTypeIcon(type) {
+  const map = { Breakfast: Sunrise, Lunch: Sun, Dinner: Moon };
+  return map[type] || Utensils;
+}
+
 function getMealTypeEmoji(type) {
-  const map = { Breakfast: '🌅', Lunch: '☀️', Dinner: '🌙' };
-  return map[type] || '🍽️';
+  return '';
 }
 
 function getMealTypeBadge(type) {

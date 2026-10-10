@@ -110,7 +110,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { TrendingUp, TrendingDown, Calendar } from 'lucide-vue-next';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 
 const dataStore = useDataStore();
 
@@ -135,7 +135,7 @@ const filteredLogs = computed(() => {
 
   if (dateFilter.value) {
     logs = logs.filter(log => {
-      const logDate = new Date(log.timestamp).toISOString().split('T')[0];
+      const logDate = getLocalDateStr(new Date(log.timestamp || log.createdAt));
       return logDate === dateFilter.value;
     });
   }

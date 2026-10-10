@@ -619,7 +619,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import api from '@/utils/api';
 import { ShoppingCart, CheckCircle, Clock, Search, Printer, Plus, X, Pencil, PackagePlus, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-vue-next';
@@ -632,14 +632,23 @@ const searchQuery = ref('');
 const isSmartBuyExpanded = ref(true);
 const isDismissing = ref(false);
 
+onMounted(async () => {
+  await Promise.all([
+    dataStore.fetchMealAssignments(getLocalDateStr()),
+    dataStore.fetchIngredients(),
+    dataStore.fetchDishes(),
+    dataStore.fetchStockMovementLogs(),
+    dataStore.fetchPurchaseHistory()
+  ]);
+});
+
 // Dynamic JIT ingredients aggregation for today's menu
 const dailyMarketList = ref([]); 
 watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.stockMovementLogs, () => dataStore.inventory], () => {
-  const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = getLocalDateStr();
 
   // 1. Filter today's assignments
-  const todayAssignments = dataStore.mealAssignments.filter(ma => ma.date === todayStr);
+  const todayAssignments = dataStore.mealAssignments.filter(ma => ma.date === todayStr && ma.status !== 'pending');
   const aggregation = {};
 
   // 2. Loop and aggregate ingredients
@@ -699,7 +708,7 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.
     if (needsPurchase) {
       // Check if already purchased today in the stock movement logs
       const alreadyPurchased = (dataStore.stockMovementLogs || []).some(log => {
-        const logDate = new Date(log.timestamp).toISOString().split('T')[0];
+        const logDate = getLocalDateStr(new Date(log.timestamp || log.createdAt));
         return logDate === todayStr && log.action === 'Stock In' && log.itemName.toLowerCase() === item.name.toLowerCase();
       });
 
@@ -753,7 +762,7 @@ function handleReceiptSubmit() {
     dataStore.addPurchaseOrder({
       id: `MP${Date.now()}`,
       marketLocation: 'Manticao Public Market',
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDateStr(),
       items: [{ 
         name: selectedReceiptItem.value.name, 
         qty: selectedReceiptItem.value.quantity, 
@@ -811,7 +820,7 @@ function handleUnplannedPurchase() {
   dataStore.addPurchaseOrder({
     id: `MP${Date.now()}`,
     marketLocation: 'Manticao Public Market',
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalDateStr(),
     items: [{ 
       name: newItem.name, 
       qty: newItem.quantity, 
@@ -891,7 +900,7 @@ function handleBulkStockIn() {
   dataStore.addPurchaseOrder({
     id: `PO${Date.now()}`,
     marketLocation: 'Bulk Supplier',
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalDateStr(),
     items: [{ 
       name: bulkForm.value.name, 
       qty: bulkForm.value.quantity, 

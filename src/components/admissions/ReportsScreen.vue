@@ -132,7 +132,7 @@
 
 <script setup>
 import { computed, onMounted } from 'vue';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { Printer, ClipboardList, Users, UserCheck, LogOut, RefreshCw } from 'lucide-vue-next';
 import { Activity as ActivityIcon } from 'lucide-vue-next';
 
@@ -158,7 +158,7 @@ const withoutPrescription = computed(() => activePatients.value - withPrescripti
 const prescriptionRate = computed(() => activePatients.value === 0 ? 0 : Math.round((withPrescription.value / activePatients.value) * 100));
 
 const withMealToday = computed(() => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr();
   const ids = new Set(dataStore.mealAssignments.filter(function(m) { return m.date === today; }).map(function(m) { return m.patientId; }));
   return activePatientsIds.value.filter(function(id) { return ids.has(id); }).length;
 });

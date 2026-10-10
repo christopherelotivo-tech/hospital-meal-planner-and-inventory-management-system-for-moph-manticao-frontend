@@ -75,31 +75,35 @@
     <div class="flex border-b border-gray-200 bg-white rounded-t-2xl shadow-sm">
       <button
         @click="typeFilter = ''"
-        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none',
+        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2',
           typeFilter === '' ? 'border-emerald-600 text-emerald-700 bg-emerald-50/20' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
       >
-        All Dishes ({{ dishes.length }})
+        <Utensils :size="15" />
+        <span>All Dishes ({{ dishes.length }})</span>
       </button>
       <button
         @click="typeFilter = 'Breakfast'"
-        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none',
-          typeFilter === 'Breakfast' ? 'border-emerald-600 text-emerald-700 bg-emerald-50/20' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
+        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2',
+          typeFilter === 'Breakfast' ? 'border-amber-600 text-amber-700 bg-amber-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
       >
-        🍳 Breakfast ({{ countByType('Breakfast') }})
+        <Sunrise :size="16" class="text-amber-500" />
+        <span>Breakfast ({{ countByType('Breakfast') }})</span>
       </button>
       <button
         @click="typeFilter = 'Lunch'"
-        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none',
-          typeFilter === 'Lunch' ? 'border-emerald-600 text-emerald-700 bg-emerald-50/20' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
+        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2',
+          typeFilter === 'Lunch' ? 'border-orange-600 text-orange-700 bg-orange-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
       >
-        ☀️ Lunch ({{ countByType('Lunch') }})
+        <Sun :size="16" class="text-orange-500" />
+        <span>Lunch ({{ countByType('Lunch') }})</span>
       </button>
       <button
         @click="typeFilter = 'Dinner'"
-        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none',
-          typeFilter === 'Dinner' ? 'border-emerald-600 text-emerald-700 bg-emerald-50/20' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
+        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2',
+          typeFilter === 'Dinner' ? 'border-indigo-600 text-indigo-700 bg-indigo-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
       >
-        🌙 Dinner ({{ countByType('Dinner') }})
+        <Moon :size="16" class="text-indigo-500" />
+        <span>Dinner ({{ countByType('Dinner') }})</span>
       </button>
     </div>
 
@@ -123,19 +127,15 @@
           <tbody class="divide-y divide-gray-100">
             <tr v-for="dish in filteredDishes" :key="dish.id" class="hover:bg-gray-50/50 transition-colors">
               <td class="px-6 py-4">
-                <div class="flex items-center space-x-3">
-                  <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm" :class="getMealTypeBg(dish.mealType)">
-                    {{ getMealTypeEmoji(dish.mealType) }}
-                  </div>
-                  <div>
-                    <p class="font-semibold text-gray-900 text-sm">{{ dish.name }}</p>
-                    <p class="text-xs text-gray-400 mt-0.5 max-w-[180px] truncate">{{ dish.description }}</p>
-                  </div>
+                <div>
+                  <p class="font-semibold text-gray-900 text-sm">{{ dish.name }}</p>
+                  <p class="text-xs text-gray-400 mt-0.5 max-w-[240px] truncate">{{ dish.description }}</p>
                 </div>
               </td>
               <td class="px-6 py-4">
-                <span class="px-2.5 py-1 rounded-full text-xs font-semibold" :class="getMealTypeBadge(dish.mealType)">
-                  {{ dish.mealType }}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs" :class="getMealTypeBadge(dish.mealType)">
+                  <component :is="getMealTypeIcon(dish.mealType)" :size="13" />
+                  <span>{{ dish.mealType }}</span>
                 </span>
               </td>
               <td class="px-6 py-4">
@@ -542,7 +542,7 @@
             >
               <div class="flex items-start justify-between">
                 <div class="flex-1">
-                  <p class="font-semibold text-sm text-gray-900">{{ t.emoji }} {{ t.name }}</p>
+                  <p class="font-semibold text-sm text-gray-900">{{ t.name }}</p>
                   <p class="text-xs text-gray-500 mt-0.5">{{ t.mealType }} &nbsp;|&nbsp; {{ t.dietCategories.slice(0, 2).join(', ') }}<span v-if="t.dietCategories.length > 2"> +{{ t.dietCategories.length - 2 }} more</span></p>
                 </div>
                 <div class="text-right shrink-0 ml-3">
@@ -593,7 +593,7 @@
 import { ref, computed, watch } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import {
-  ChefHat, Plus, Search, Utensils, Sun, Coffee, Moon,
+  ChefHat, Plus, Search, Utensils, Sun, Coffee, Moon, Sunrise,
   Pencil, Trash2, X, Save, CheckCircle, BookOpen, Receipt, Package, ChevronDown
 } from 'lucide-vue-next';
 
@@ -934,21 +934,40 @@ function countByType(type) {
   return dishes.value.filter((d) => d.mealType === type).length;
 }
 
+function getMealTypeIcon(type) {
+  const map = {
+    Breakfast: Sunrise,
+    Lunch: Sun,
+    Dinner: Moon
+  };
+  return map[type] || Utensils;
+}
+
+function getMealTypeIconColor(type) {
+  const map = {
+    Breakfast: 'text-amber-600',
+    Lunch: 'text-orange-600',
+    Dinner: 'text-indigo-600'
+  };
+  return map[type] || 'text-slate-600';
+}
+
 function getMealTypeBg(type) {
-  const map = { Breakfast: 'bg-yellow-50', Lunch: 'bg-orange-50', Dinner: 'bg-blue-50' };
-  return map[type] || 'bg-gray-50';
+  const map = {
+    Breakfast: 'bg-amber-50 border-amber-200/80',
+    Lunch: 'bg-orange-50 border-orange-200/80',
+    Dinner: 'bg-indigo-50 border-indigo-200/80'
+  };
+  return map[type] || 'bg-gray-50 border-gray-200';
 }
-function getMealTypeEmoji(type) {
-  const map = { Breakfast: '🌅', Lunch: '☀️', Dinner: '🌙' };
-  return map[type] || '🍽️';
-}
+
 function getMealTypeBadge(type) {
   const map = {
-    Breakfast: 'bg-yellow-100 text-yellow-800',
-    Lunch: 'bg-orange-100 text-orange-800',
-    Dinner: 'bg-blue-100 text-blue-800'
+    Breakfast: 'bg-amber-50 text-amber-900 border-amber-200',
+    Lunch: 'bg-orange-50 text-orange-900 border-orange-200',
+    Dinner: 'bg-indigo-50 text-indigo-900 border-indigo-200'
   };
-  return map[type] || 'bg-gray-100 text-gray-700';
+  return map[type] || 'bg-gray-100 text-gray-700 border-gray-200';
 }
 
 function getDietCategoryClass(category) {

@@ -130,7 +130,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { User, Calendar, History, LogOut, ChevronDown } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
@@ -159,7 +159,10 @@ onMounted(async () => {
   await Promise.all([
     dataStore.fetchPatients(),
     dataStore.fetchDishes(),
-    dataStore.fetchMealAssignments()
+    dataStore.fetchMealAssignments(getLocalDateStr()),
+    dataStore.fetchIngredients(),
+    dataStore.fetchStockMovementLogs(),
+    dataStore.fetchPurchaseHistory()
   ]);
 });
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });

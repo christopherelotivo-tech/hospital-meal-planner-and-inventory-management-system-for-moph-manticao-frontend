@@ -115,7 +115,13 @@
     </template>
 
     <!-- Main Content -->
-    <component :is="getCurrentModuleComponent()" @navigate="selectModule" />
+    <component 
+      :is="getCurrentModuleComponent()" 
+      @navigate="selectModule" 
+      @navigate-with-patient="handleNavigateWithPatient" 
+      :highlight-patient-id="highlightPatientId"
+      :initial-tab="currentModule === 'review' ? 'review' : (currentModule === 'production' ? 'production' : 'assignment')" 
+    />
     <!-- My Profile Modal -->
     <MyProfileModal :show="showProfileModal" @close="showProfileModal = false" />
 
@@ -127,18 +133,17 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { User, LayoutDashboard, Users, ClipboardList, CalendarDays, CalendarCheck, ChefHat, History, LogOut, ChevronDown, UtensilsCrossed, FileSignature, Sparkles } from 'lucide-vue-next';
+import { User, LayoutDashboard, Users, ClipboardList, CalendarDays, CalendarCheck, ChefHat, History, LogOut, ChevronDown, UtensilsCrossed, FileSignature, Sparkles, ClipboardCheck } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import DietitianDashboard from '@/components/dietitian/DietitianDashboard.vue';
 import PatientProfiles from '@/components/dietitian/PatientProfiles.vue';
 import PrescriptionsView from '@/components/dietitian/PrescriptionsView.vue';
-import MealAssignmentScreen from '@/components/dietitian/MealAssignmentScreen.vue';
+import MealAssignmentProduction from '@/components/dietitian/MealAssignmentProduction.vue';
 import MealCalendar from '@/components/dietitian/MealCalendar.vue';
 import DishMenu from '@/components/dietitian/DishMenu.vue';
 import MealServiceHistory from '@/components/dietitian/MealServiceHistory.vue';
-import DailyProduction from '@/components/dietitian/DailyProduction.vue';
 import DietaryReportsView from '@/components/dietitian/DietaryReportsView.vue';
 import FoodExchangeHub from '@/components/dietitian/FoodExchangeHub.vue';
 
@@ -150,6 +155,7 @@ const layoutRef = ref(null);
 const currentModule = ref('dashboard');
 const profileMenuOpen = ref(false);
 const showProfileModal = ref(false);
+const highlightPatientId = ref(null);
 
 function getInitials(name) {
   if (!name) return 'DN';
@@ -182,14 +188,23 @@ const menuItems = [
   { id: 'calendar', label: 'Meal Calendar', icon: CalendarCheck },
   { id: 'dish-menu', label: 'Dish Menu', icon: ChefHat },
   { id: 'exchange-hub', label: 'Food Exchange AI', icon: Sparkles },
-  { id: 'meals', label: 'Meal Assignment', icon: CalendarDays },
-  { id: 'production', label: 'Daily Production', icon: UtensilsCrossed },
+  { id: 'meals', label: 'Meal Assignment & Bulk Production', icon: UtensilsCrossed },
+  { id: 'review', label: 'Meal Review Summary', icon: ClipboardCheck },
   { id: 'history', label: 'Service History', icon: History },
   { id: 'reports', label: 'Official Reports', icon: FileSignature }
 ];
 
 function selectModule(moduleId) {
+  highlightPatientId.value = null;
   currentModule.value = moduleId;
+  if (layoutRef.value) {
+    layoutRef.value.closeMobileMenu();
+  }
+}
+
+function handleNavigateWithPatient({ module, patientId }) {
+  highlightPatientId.value = patientId;
+  currentModule.value = module;
   if (layoutRef.value) {
     layoutRef.value.closeMobileMenu();
   }
@@ -201,8 +216,9 @@ function getCurrentModuleTitle() {
     patients: 'Patient Profiles',
     prescriptions: 'Diet Prescriptions',
     'exchange-hub': 'Food Exchange & AI Hub',
-    meals: 'Meal Assignment',
-    production: 'Daily Production & Kitchen Dispatch',
+    meals: 'Meal Assignment & Production',
+    production: 'Meal Assignment & Production',
+    review: 'Meal Review & Clinical Audit',
     calendar: 'Meal Calendar',
     'dish-menu': 'Dish Menu',
     history: 'Meal Service History',
@@ -217,8 +233,9 @@ function getCurrentModuleDescription() {
     patients: 'Clinical patient directory and dietary indicators',
     prescriptions: 'View active diet orders from doctors',
     'exchange-hub': 'Calculate macronutrients and generate meal plans with AI',
-    meals: 'Plan and assign meals to patients',
-    production: 'Group patients by diet, assign meals, and generate kitchen prep sheets',
+    meals: 'Individual patient meal plans and daily bulk production for kitchen dispatch',
+    production: 'Individual patient meal plans and daily bulk production for kitchen dispatch',
+    review: 'Double-check all assigned patient meals for errors, allergen conflicts, and completeness',
     calendar: 'Monthly overview of patient meal schedules',
     'dish-menu': 'Manage hospital meal options and nutritional information',
     history: 'Complete audit trail of served meals',
@@ -233,8 +250,9 @@ function getCurrentModuleComponent() {
     patients: PatientProfiles,
     prescriptions: PrescriptionsView,
     'exchange-hub': FoodExchangeHub,
-    meals: MealAssignmentScreen,
-    production: DailyProduction,
+    meals: MealAssignmentProduction,
+    production: MealAssignmentProduction,
+    review: MealAssignmentProduction,
     calendar: MealCalendar,
     'dish-menu': DishMenu,
     history: MealServiceHistory,

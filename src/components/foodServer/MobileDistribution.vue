@@ -197,7 +197,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { QrCode, Smartphone, X, Info, CheckCircle2 } from 'lucide-vue-next';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { Html5Qrcode } from 'html5-qrcode';
 
@@ -213,7 +213,7 @@ let html5QrCode = null;
 const currentShift = ref('breakfast'); // 'breakfast', 'lunch', 'dinner'
 
 const allAssignments = computed(() => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr();
   return dataStore.mealAssignments.filter(m => {
     if (m.date !== today) return false;
     return m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
@@ -257,7 +257,7 @@ function isWardServed(wardName) {
 }
 
 function getPatientMeal(patientId) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr();
   return dataStore.mealAssignments.find(m => m.patientId === patientId && m.date === today);
 }
 
@@ -294,7 +294,7 @@ async function openCamera() {
 }
 
 function processScan(decodedText) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr();
   const selectedWard = decodedText.trim(); // Expecting something like "Male Ward"
 
   // Get patients for this selected ward who have pending meals
@@ -302,7 +302,7 @@ function processScan(decodedText) {
     (p.ward === selectedWard || (!p.ward && selectedWard === 'Unassigned Ward')) &&
     dataStore.mealAssignments.some(m => {
       const statusField = currentShift.value + 'Status';
-      return m.patientId === p.id && m.date === today && m[statusField] !== 'served' && m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
+      return m.patientId === p.id && m.date === today && m.status !== 'pending' && m[statusField] !== 'served' && m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
     })
   );
 
@@ -342,7 +342,7 @@ function processScan(decodedText) {
 }
 
 function simulateScan() {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalDateStr();
     
     // Find unserved wards
     const pendingWards = new Set();
@@ -400,7 +400,7 @@ function closeHandheld() {
 }
 
 async function markHandheldServed(ward) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr();
   
   // Call the bulk update endpoint instead of looping
   try {
@@ -426,7 +426,7 @@ async function markHandheldServed(ward) {
 
 async function markAllServed() {
   if (scannedWard.value) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalDateStr();
     try {
       await dataStore.bulkUpdateWardStatus(scannedWard.value.ward, today, 'served', currentShift.value);
     } catch (e) {
@@ -438,7 +438,7 @@ async function markAllServed() {
   cameraOpen.value = true;
 
     // Reopen camera if wards are still pending
-    const today2 = new Date().toISOString().split('T')[0];
+    const today2 = getLocalDateStr();
     const pendingWards = new Set();
     
     allAssignments.value.forEach(m => {

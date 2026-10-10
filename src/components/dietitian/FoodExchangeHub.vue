@@ -105,19 +105,30 @@
     <!-- Tab 2: AI Chatbot -->
     <div v-if="activeTab === 'ai'" class="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-100 flex flex-col h-[calc(100vh-250px)] min-h-[500px] max-h-[700px] overflow-hidden">
       <!-- Chat Header -->
-      <div class="px-4 md:px-6 py-4 border-b border-purple-100 bg-gradient-to-r from-purple-50 to-white flex items-center justify-between shrink-0">
-        <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white shadow-sm">
+      <div class="px-4 md:px-6 py-3 border-b border-purple-100 bg-gradient-to-r from-purple-50 via-white to-amber-50/50 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
+        <!-- Left: AI Assistant Title & Engine Badge -->
+        <div class="flex items-center space-x-3 shrink-0">
+          <div class="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white shadow-sm shrink-0">
             <Sparkles :size="20" />
           </div>
           <div>
-            <h3 class="font-bold text-gray-900 text-sm md:text-base">Dietitian AI Assistant</h3>
+            <h3 class="font-bold text-gray-900 text-sm md:text-base leading-tight">Dietitian AI Assistant</h3>
             <p class="text-[10px] md:text-xs text-purple-600 font-medium">Powered by Food Exchange Engine</p>
           </div>
         </div>
-        <button @click="messages = [initialMessage]" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="Clear Chat">
-          <RefreshCw :size="18" />
-        </button>
+
+        <!-- Right Side: AI Clinical Disclaimer + Action Button -->
+        <div class="flex items-center gap-2.5 flex-1 md:max-w-xl justify-end">
+          <div class="p-2 px-3 bg-amber-50/90 border border-amber-200/90 rounded-xl flex items-start sm:items-center space-x-2 text-[11px] text-amber-900 shadow-2xs leading-snug">
+            <AlertTriangle :size="15" class="text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+            <p class="leading-tight">
+              <strong class="font-bold text-amber-950">Disclaimer:</strong> AI suggestions are for reference only and may occasionally make mistakes. All AI-generated meal plans must be reviewed and approved by a licensed Dietitian.
+            </p>
+          </div>
+          <button @click="messages = [initialMessage]" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors shrink-0" title="Clear Chat">
+            <RefreshCw :size="18" />
+          </button>
+        </div>
       </div>
 
       <!-- Chat Messages -->
@@ -183,6 +194,12 @@
           <button @click="newMessage = 'Generate a 1500 kcal Diabetic Diet menu'" class="shrink-0 px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-full text-xs font-medium transition-colors border border-purple-200">1500 kcal Diabetic</button>
           <button @click="newMessage = 'Create a High Protein (100g) meal pattern'" class="shrink-0 px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-full text-xs font-medium transition-colors border border-purple-200">High Protein Pattern</button>
         </div>
+
+        <!-- Input Footer Disclaimer -->
+        <p class="mt-2.5 text-[11px] text-gray-500 text-center flex items-center justify-center gap-1.5">
+          <AlertTriangle :size="12" class="text-amber-500 shrink-0" />
+          <span>Disclaimer: AI suggestions are for reference only and may occasionally make mistakes. All AI-generated meal plans must be reviewed and approved by a licensed Dietitian.</span>
+        </p>
       </div>
     </div>
   </div>
@@ -200,8 +217,9 @@
 
 <script setup>
 import { ref, nextTick } from 'vue';
-import { 
-  Sparkles, 
+import {
+  Sparkles,
+  AlertTriangle, 
   Table2, 
   BookOpen, 
   Printer, 
@@ -313,7 +331,7 @@ const chatContainer = ref(null);
 
 const initialMessage = {
   role: 'ai',
-  content: "Hello! I am your Dietary Assistant. I can help you calculate Food Exchanges, generate Daily Food Plans (macros), or create sample Filipino menus based on DOH standards. What would you like to calculate today?"
+  content: "Hello! I am your Dietary Assistant. I can help you calculate Food Exchanges, generate Daily Food Plans (macros), or create sample Filipino menus based on DOH standards. What would you like to calculate today?\n\n> ⚠️ *Disclaimer: AI suggestions are for reference only and may occasionally make mistakes. All AI-generated meal plans must be reviewed and approved by a licensed Dietitian.*"
 };
 
 const messages = ref([initialMessage]);
@@ -467,6 +485,9 @@ const printAIResponse = (content) => {
         </div>
         <div class="content">
           ${htmlContent}
+        </div>
+        <div style="margin-top: 30px; padding: 12px 16px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; font-size: 11px; color: #92400e; line-height: 1.5;">
+          <strong>Disclaimer:</strong> AI suggestions are for reference only and may occasionally make mistakes. All AI-generated meal plans must be reviewed and approved by a licensed Dietitian.
         </div>
         <script>
           setTimeout(() => {

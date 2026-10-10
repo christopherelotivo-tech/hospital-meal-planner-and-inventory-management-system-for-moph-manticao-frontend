@@ -1,6 +1,5 @@
 <template>
   <div class="space-y-6 w-full max-w-full overflow-x-hidden pb-8">
-    
     <!-- Zone 1: Top Context Header -->
     <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6 bg-gradient-to-r from-emerald-600 to-teal-500">
       <div>
@@ -12,19 +11,15 @@
       </div>
     </div>
 
-    <!-- Zone 2: KPI & Census Metric Cards -->
+    <!-- Zone 2: KPI Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-      
-      <!-- Card 1: Active Meal Census & Budget Controller -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-emerald-500">
         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Active Meal Census</p>
         <h3 class="text-3xl font-bold text-slate-800 mb-2">{{ activePatients }} <span class="text-lg text-slate-500 font-medium">Active Meals</span></h3>
         <div class="bg-emerald-100 text-emerald-800 rounded-md px-2 py-1 text-xs font-bold self-start mt-auto">
-          Daily Budget Pool: ₱{{ (activePatients * budgetLimit).toLocaleString() }}
+          Daily Budget Pool: &#8369;{{ (activePatients * budgetLimit).toLocaleString() }}
         </div>
       </div>
-
-      <!-- Card 2: Active Prescriptions -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
@@ -36,8 +31,6 @@
           </div>
         </div>
       </div>
-
-      <!-- Card 3: Today's Meal Plans -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
@@ -49,39 +42,112 @@
           </div>
         </div>
       </div>
-
-      <!-- Card 4: Special Diet Patients -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Special Diets</p>
-            <h3 class="text-3xl font-bold text-slate-800">{{ specialDiets }}</h3>
+            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Special Meal</p>
+            <h3 class="text-3xl font-bold text-slate-800">{{ specialMealCount }}</h3>
+            <p class="text-xs text-emerald-600 font-semibold mt-1">individually assigned today</p>
           </div>
           <div class="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
-            <AlertTriangle :size="24" />
+            <Utensils :size="24" />
           </div>
         </div>
       </div>
-
     </div>
 
-    <!-- Zone 3: Quick Actions Row -->
+    <!-- Zone 3: Quick Actions -->
     <div class="flex flex-wrap gap-4 mt-6">
       <button @click="$emit('navigate', 'prescriptions')" class="px-5 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-emerald-600 hover:bg-emerald-700 flex items-center space-x-2">
-        <ClipboardList :size="18" />
-        <span>View Prescriptions</span>
+        <ClipboardList :size="18" /><span>View Prescriptions</span>
       </button>
       <button @click="$emit('navigate', 'meals')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 flex items-center space-x-2">
-        <Utensils :size="18" />
-        <span>Assign Meals</span>
+        <Utensils :size="18" /><span>Assign Meals</span>
       </button>
       <button @click="$emit('navigate', 'history')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 flex items-center space-x-2">
-        <History :size="18" />
-        <span>Service History</span>
+        <History :size="18" /><span>Service History</span>
       </button>
     </div>
 
-    <!-- Zone 4: Primary Content Grid Workspace -->
+    <!-- Zone 4: Special Meal Panel (Individually Assigned Today - View Only) -->
+    <div v-if="specialMealPatients.length > 0" class="mt-6 bg-white rounded-xl shadow-sm border border-emerald-200 overflow-hidden">
+      <div class="p-5 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-emerald-50 to-teal-50">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <Utensils :size="17" />
+          </div>
+          <div>
+            <h3 class="font-bold text-emerald-900 text-base">Special Meal &mdash; Individually Assigned Today</h3>
+            <p class="text-xs text-emerald-700 mt-0.5">Patients who have been assigned individual meals today based on their prescribed diet.</p>
+          </div>
+        </div>
+        <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+          View Only
+        </span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-white border-b border-emerald-100 text-xs text-slate-500">
+              <th class="py-3 px-5 font-semibold">Patient</th>
+              <th class="py-3 px-5 font-semibold">Ward / Room</th>
+              <th class="py-3 px-5 font-semibold">Prescribed Diet</th>
+              <th class="py-3 px-5 font-semibold">Breakfast</th>
+              <th class="py-3 px-5 font-semibold">Lunch</th>
+              <th class="py-3 px-5 font-semibold">Dinner</th>
+              <th class="py-3 px-5 font-semibold text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="item in specialMealPatients"
+              :key="item.patient.id"
+              class="border-b border-slate-50 hover:bg-emerald-50/30 transition-colors"
+            >
+              <td class="py-3.5 px-5">
+                <p class="text-sm font-bold text-slate-800">{{ item.patient.name }}</p>
+                <p class="text-[11px] text-slate-400">ID: {{ item.patient.id }}</p>
+              </td>
+              <td class="py-3.5 px-5 text-sm text-slate-600">{{ item.patient.ward || item.patient.room || 'N/A' }}</td>
+              <td class="py-3.5 px-5">
+                <span v-if="item.prescription" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                  {{ item.prescription.dietType }}
+                </span>
+                <span v-else class="text-xs text-slate-400 italic">—</span>
+              </td>
+              <td class="py-3.5 px-5">
+                <div v-if="item.meal.breakfastProtein || item.meal.breakfastCarb" class="text-xs text-slate-700">
+                  <div class="font-semibold">{{ item.meal.breakfastProtein || '—' }}</div>
+                  <div class="text-slate-400">{{ item.meal.breakfastCarb }}</div>
+                </div>
+                <span v-else class="text-xs text-slate-300 italic">—</span>
+              </td>
+              <td class="py-3.5 px-5">
+                <div v-if="item.meal.lunchProtein || item.meal.lunchCarb" class="text-xs text-slate-700">
+                  <div class="font-semibold">{{ item.meal.lunchProtein || '—' }}</div>
+                  <div class="text-slate-400">{{ item.meal.lunchCarb }}</div>
+                </div>
+                <span v-else class="text-xs text-slate-300 italic">—</span>
+              </td>
+              <td class="py-3.5 px-5">
+                <div v-if="item.meal.dinnerProtein || item.meal.dinnerCarb" class="text-xs text-slate-700">
+                  <div class="font-semibold">{{ item.meal.dinnerProtein || '—' }}</div>
+                  <div class="text-slate-400">{{ item.meal.dinnerCarb }}</div>
+                </div>
+                <span v-else class="text-xs text-slate-300 italic">—</span>
+              </td>
+              <td class="py-3.5 px-5 text-right">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  Assigned
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Zone 5: Recent Diet Prescriptions -->
     <div class="mt-6 bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <h3 class="font-bold text-slate-800">Recent Diet Prescriptions</h3>
@@ -93,7 +159,7 @@
             <tr class="bg-white border-b border-slate-100 text-sm text-slate-500">
               <th class="py-3 px-5 font-semibold">Date</th>
               <th class="py-3 px-5 font-semibold">Patient</th>
-              <th class="py-3 px-5 font-semibold">Diet Type & Restrictions</th>
+              <th class="py-3 px-5 font-semibold">Diet Type &amp; Restrictions</th>
               <th class="py-3 px-5 font-semibold">Prescribing Doctor</th>
             </tr>
           </thead>
@@ -104,9 +170,7 @@
               <td class="py-3 px-5 text-sm text-slate-600">
                 <span class="font-semibold">{{ prescription.dietType }}</span>
                 <div v-if="prescription.allergies.length > 0" class="flex flex-wrap gap-1 mt-1">
-                  <span v-for="allergy in prescription.allergies" :key="allergy" class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-[10px] font-bold">
-                    {{ allergy }}
-                  </span>
+                  <span v-for="allergy in prescription.allergies" :key="allergy" class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-[10px] font-bold">{{ allergy }}</span>
                 </div>
               </td>
               <td class="py-3 px-5 text-sm text-slate-500">Dr. {{ prescription.doctorName.split(' ').pop() }}</td>
@@ -124,62 +188,46 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { useDataStore } from '@/stores/dataStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
-import {
-  ClipboardList,
-  CalendarDays,
-  Users,
-  AlertTriangle,
-  Utensils,
-  History,
-  FileText } from 'lucide-vue-next';
+import { ClipboardList, CalendarDays, Utensils, History } from 'lucide-vue-next';
+
+defineEmits(['navigate', 'navigate-with-patient']);
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 const budgetLimit = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150);
 
-const activePrescriptions = computed(() => {
-  return dataStore.prescriptions.filter((p) => p.status === 'Active').length;
+const today = getLocalDateStr();
+
+const activePrescriptions = computed(() => dataStore.prescriptions.filter((p) => p.status === 'Active').length);
+const todayMealPlans = computed(() => dataStore.mealAssignments.filter((m) => m.date === today).length);
+const activePatients = computed(() => dataStore.patients.filter((p) => p.status === 'Active').length);
+
+// Special Meal: patients who have been individually assigned a meal today
+const specialMealPatients = computed(() => {
+  const result = [];
+  for (const patient of dataStore.patients.filter(p => p.status === 'Active')) {
+    const meal = dataStore.mealAssignments.find(m => m.patientId === patient.id && m.date === today && (m.assignmentType === 'individual' || m.assignment_type === 'individual'));
+    if (!meal) continue;
+    const prescription = dataStore.prescriptions.find(p => p.patientId === patient.id && p.status === 'Active');
+    result.push({ patient, meal, prescription: prescription || null });
+  }
+  return result.sort((a, b) => a.patient.name.localeCompare(b.patient.name));
 });
 
-const todayMealPlans = computed(() => {
-  const today = new Date().toISOString().split('T')[0];
-  return dataStore.mealAssignments.filter((m) => m.date === today).length;
-});
-
-const activePatients = computed(() => {
-  return dataStore.patients.filter((p) => p.status === 'Active').length;
-});
-
-const specialDiets = computed(() => {
-  const specialDietTypes = ['Diabetic Diet', 'Renal Diet', 'Cardiac Diet', 'Liquid Diet'];
-  return dataStore.prescriptions.filter((p) =>
-  p.status === 'Active' && specialDietTypes.includes(p.dietType)
-  ).length;
-});
-
-const newPrescriptions = computed(() => {
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  return dataStore.prescriptions.filter((p) =>
-  new Date(p.createdAt) > yesterday
-  ).length;
-});
+const specialMealCount = computed(() => specialMealPatients.value.length);
 
 const recentPrescriptions = computed(() => {
-  return [...dataStore.prescriptions].
-  sort((a, b) => {
+  return [...dataStore.prescriptions].sort((a, b) => {
     const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
     const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
     return timeB - timeA;
-  }).
-  slice(0, 3);
+  }).slice(0, 3);
 });
 
 function formatDate(dateString) {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 </script>
