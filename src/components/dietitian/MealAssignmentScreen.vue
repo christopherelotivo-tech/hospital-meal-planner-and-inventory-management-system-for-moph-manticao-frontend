@@ -179,14 +179,14 @@
                   <span>🚫</span>
                   <span>{{ patientAllergiesList.length }} Allergies Blocked</span>
                 </span>
-                <span v-if="patientRestrictionsList.length > 0 || forbiddenFoodsList.length > 0" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-black border border-amber-300 flex items-center gap-1 shadow-2xs">
+                <span v-if="patientRestrictionsList.length > 0" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-black border border-amber-300 flex items-center gap-1 shadow-2xs">
                   <span>⚠️</span>
-                  <span>{{ patientRestrictionsList.length + forbiddenFoodsList.length }} Restricted/Forbidden</span>
+                  <span>{{ patientRestrictionsList.length }} Restricted</span>
                 </span>
               </div>
             </div>
 
-            <!-- Chips Display: Constant Visibility of Allergies & Forbidden Foods -->
+            <!-- Chips Display: Constant Visibility of Allergies & Restrictions -->
             <div class="mt-2.5 pt-2 border-t border-red-200/60 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <!-- Allergies (Blocked) -->
               <div class="flex items-start gap-2">
@@ -203,10 +203,10 @@
                 <span v-else class="text-[11px] text-gray-500 italic mt-0.5">No specific food allergies recorded</span>
               </div>
 
-              <!-- Forbidden Foods & Restrictions -->
+              <!-- Dietary Restrictions -->
               <div class="flex items-start gap-2">
-                <span class="text-[11px] font-black text-amber-900 uppercase tracking-wide shrink-0 mt-0.5">⚠️ Forbidden / Restricted:</span>
-                <div v-if="patientRestrictionsList.length > 0 || forbiddenFoodsList.length > 0" class="flex flex-wrap gap-1.5">
+                <span class="text-[11px] font-black text-amber-900 uppercase tracking-wide shrink-0 mt-0.5">⚠️ Restrictions:</span>
+                <div v-if="patientRestrictionsList.length > 0" class="flex flex-wrap gap-1.5">
                   <span
                     v-for="restriction in patientRestrictionsList"
                     :key="'r-' + restriction"
@@ -214,16 +214,8 @@
                   >
                     ⚠️ {{ restriction }}
                   </span>
-                  <span
-                    v-for="forbidden in forbiddenFoodsList"
-                    :key="'f-' + forbidden"
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-950 border border-orange-300 shadow-2xs"
-                    title="Contraindicated for this prescribed diet"
-                  >
-                    ⛔ {{ forbidden }}
-                  </span>
                 </div>
-                <span v-else class="text-[11px] text-gray-500 italic mt-0.5">No specific forbidden foods</span>
+                <span v-else class="text-[11px] text-gray-500 italic mt-0.5">No specific dietary restrictions recorded</span>
               </div>
             </div>
           </div>
@@ -733,22 +725,26 @@ function formatDateTime(dateStr) {
   }
 }
 
+const placeholderKeywords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions', 'no allergies', 'no known allergies', 'nka', 'nkda'];
+
 const viewingPrescriptionAllergies = computed(() => {
   if (!viewingPrescription.value?.allergies) return [];
-  if (Array.isArray(viewingPrescription.value.allergies)) return viewingPrescription.value.allergies;
-  if (typeof viewingPrescription.value.allergies === 'string') {
-    return viewingPrescription.value.allergies.split(',').map(s => s.trim()).filter(Boolean);
-  }
-  return [];
+  const raw = Array.isArray(viewingPrescription.value.allergies)
+    ? viewingPrescription.value.allergies
+    : (typeof viewingPrescription.value.allergies === 'string' ? viewingPrescription.value.allergies.split(',') : []);
+  return raw
+    .map(s => String(s).trim())
+    .filter(s => s && !placeholderKeywords.includes(s.toLowerCase()));
 });
 
 const viewingPrescriptionRestrictions = computed(() => {
   if (!viewingPrescription.value?.restrictions) return [];
-  if (Array.isArray(viewingPrescription.value.restrictions)) return viewingPrescription.value.restrictions;
-  if (typeof viewingPrescription.value.restrictions === 'string') {
-    return viewingPrescription.value.restrictions.split(',').map(s => s.trim()).filter(Boolean);
-  }
-  return [];
+  const raw = Array.isArray(viewingPrescription.value.restrictions)
+    ? viewingPrescription.value.restrictions
+    : (typeof viewingPrescription.value.restrictions === 'string' ? viewingPrescription.value.restrictions.split(',') : []);
+  return raw
+    .map(s => String(s).trim())
+    .filter(s => s && !placeholderKeywords.includes(s.toLowerCase()));
 });
 
 const viewingPrescription = computed(() => {
@@ -815,48 +811,52 @@ function getPrescription(patientId) {
 }
 
 
-const dietForbiddenFoodsMap = {
-  'DM (Diabetic Mellitus) Diet': ['Refined Sugars & Syrups', 'Sweetened Drinks / Soda', 'High Glycemic Pastries & Candies'],
-  'Low Salt/Low Fat': ['Patis, Soy Sauce & Bagoong', 'Canned Goods & Processed Meats', 'Deep-Fried Dishes & Chicharon'],
-  'Renal Diet': ['High Potassium Fruits (Banana, Orange)', 'Instant Noodles & Canned Soups', 'High Sodium Seasonings'],
-  'Low Purine': ['Organ Meats (Liver, Kidney, Isaw)', 'Sardines & Anchovies', 'Beer/Alcohol & Shellfish'],
-  'Clear Liquid Diet': ['All Solid Foods', 'Dairy & Milk Products', 'Opaque Soups & Fiber Juices'],
-  'Full Liquid Diet': ['All Solid Foods', 'Raw Vegetables & Meats', 'Fibrous Food Chunks'],
-  'Pureed Diet': ['Solid/Hard Food Pieces', 'Nuts, Seeds & Husks', 'Stringy/Fibrous Vegetables'],
-  'Soft Diet (Mechanical Soft Diet)': ['Tough/Chewy Meats', 'Hard Crunchy Foods', 'Raw Fibrous Vegetables'],
-  'Bland Diet': ['Spicy Peppers & Chili', 'Highly Acidic Citruses', 'Caffeinated Beverages', 'Heavy Greasy Foods'],
-  'Carbohydrate-Controlled Diet': ['White Sugar & Sweetened Drinks', 'Heavy Pastries & Desserts'],
-  'High Protein Diet': ['Low Nutritional Value Fillers', 'Excessive Sugar'],
-  'High Fiber Diet': ['Refined White Flour Products', 'Processed Fast Foods']
-};
-
 const patientAllergiesList = computed(() => {
   const list = new Set();
+  const addFiltered = (val) => {
+    if (!val) return;
+    const str = String(val).trim();
+    if (str && !placeholderKeywords.includes(str.toLowerCase())) {
+      list.add(str);
+    }
+  };
+
   if (modalPrescription.value?.allergies) {
-    modalPrescription.value.allergies.forEach(a => a && list.add(a.trim()));
+    const arr = Array.isArray(modalPrescription.value.allergies) ? modalPrescription.value.allergies : [modalPrescription.value.allergies];
+    arr.forEach(a => {
+      if (typeof a === 'string') {
+        a.split(',').forEach(sub => addFiltered(sub));
+      } else {
+        addFiltered(a);
+      }
+    });
   }
-  if (modalPatient.value?.allergies && modalPatient.value.allergies !== 'None') {
-    modalPatient.value.allergies.split(',').forEach(a => a && list.add(a.trim()));
+  if (modalPatient.value?.allergies) {
+    modalPatient.value.allergies.split(',').forEach(a => addFiltered(a));
   }
   return Array.from(list);
 });
 
 const patientRestrictionsList = computed(() => {
   const list = new Set();
-  if (modalPrescription.value?.restrictions) {
-    modalPrescription.value.restrictions.forEach(r => r && list.add(r.trim()));
-  }
-  return Array.from(list);
-});
-
-const forbiddenFoodsList = computed(() => {
-  const list = new Set();
-  const diet = modalPrescription.value?.dietType || '';
-  Object.keys(dietForbiddenFoodsMap).forEach(key => {
-    if (diet.toLowerCase().includes(key.toLowerCase()) || key.toLowerCase().includes(diet.toLowerCase())) {
-      dietForbiddenFoodsMap[key].forEach(f => list.add(f));
+  const addFiltered = (val) => {
+    if (!val) return;
+    const str = String(val).trim();
+    if (str && !placeholderKeywords.includes(str.toLowerCase())) {
+      list.add(str);
     }
-  });
+  };
+
+  if (modalPrescription.value?.restrictions) {
+    const arr = Array.isArray(modalPrescription.value.restrictions) ? modalPrescription.value.restrictions : [modalPrescription.value.restrictions];
+    arr.forEach(r => {
+      if (typeof r === 'string') {
+        r.split(',').forEach(sub => addFiltered(sub));
+      } else {
+        addFiltered(r);
+      }
+    });
+  }
   return Array.from(list);
 });
 

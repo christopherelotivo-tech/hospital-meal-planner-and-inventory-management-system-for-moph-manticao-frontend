@@ -89,8 +89,12 @@ export const useDataStore = defineStore('data', () => {
             ...rx,
             patientId: p.id,
             patientName: `${p.first_name} ${p.last_name}`,
-            allergies: Array.isArray(rx.allergies) ? rx.allergies : (typeof rx.allergies === 'string' && rx.allergies ? rx.allergies.split(',').map(s => s.trim()) : []),
-            restrictions: Array.isArray(rx.restrictions) ? rx.restrictions : (typeof rx.restrictions === 'string' && rx.restrictions ? rx.restrictions.split(',').map(s => s.trim()) : []),
+            allergies: (Array.isArray(rx.allergies) ? rx.allergies : (typeof rx.allergies === 'string' && rx.allergies ? rx.allergies.split(',') : []))
+              .map(s => (typeof s === 'string' ? s.trim() : String(s).trim()))
+              .filter(s => s && !['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no allergies', 'no known allergies', 'nka', 'nkda'].includes(s.toLowerCase())),
+            restrictions: (Array.isArray(rx.restrictions) ? rx.restrictions : (typeof rx.restrictions === 'string' && rx.restrictions ? rx.restrictions.split(',') : []))
+              .map(s => (typeof s === 'string' ? s.trim() : String(s).trim()))
+              .filter(s => s && !['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions'].includes(s.toLowerCase())),
             createdAt: rx.createdAt || rx.created_at || p.created_at,
             updatedAt: rx.updatedAt || rx.updated_at || p.updated_at || p.created_at
           }));

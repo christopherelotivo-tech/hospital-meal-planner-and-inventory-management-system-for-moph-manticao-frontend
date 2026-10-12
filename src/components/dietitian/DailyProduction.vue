@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="space-y-6 flex flex-col" :class="props.hideHeader ? 'h-[calc(100vh-14.5rem)] min-h-[600px]' : 'h-[calc(100vh-8rem)]'">
     <!-- Header & Date Picker -->
     <div v-if="!props.hideHeader" class="flex items-center justify-between shrink-0">
@@ -542,14 +542,17 @@ function getPatientActivePrescription(patientId) {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
 }
 
+const placeholderKeywords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no allergies', 'no known allergies', 'nka', 'nkda', 'no restrictions', 'no specific restrictions'];
+const isValidValue = (s) => s && !placeholderKeywords.includes(s.trim().toLowerCase());
+
 function hasGroupAllergies(group) {
   if (!group?.patients) return false;
   return group.patients.some(p => {
-    if (p.allergies && p.allergies !== 'None' && p.allergies.trim()) return true;
+    if (p.allergies && isValidValue(p.allergies)) return true;
     const rx = getPatientActivePrescription(p.id);
     if (rx?.allergies) {
-      if (Array.isArray(rx.allergies) && rx.allergies.length > 0) return true;
-      if (typeof rx.allergies === 'string' && rx.allergies !== 'None' && rx.allergies.trim()) return true;
+      if (Array.isArray(rx.allergies) && rx.allergies.some(a => isValidValue(a))) return true;
+      if (typeof rx.allergies === 'string' && isValidValue(rx.allergies)) return true;
     }
     return false;
   });
@@ -584,21 +587,21 @@ function getGroupPatientsWithAllergies(group) {
     const allergies = new Set();
     const restrictions = new Set();
 
-    if (patient.allergies && patient.allergies !== 'None' && patient.allergies.trim()) {
-      patient.allergies.split(',').forEach(a => a.trim() && allergies.add(a.trim()));
+    if (patient.allergies) {
+      patient.allergies.split(',').forEach(a => a.trim() && isValidValue(a.trim()) && allergies.add(a.trim()));
     }
     if (rx?.allergies) {
       if (Array.isArray(rx.allergies)) {
-        rx.allergies.forEach(a => a && allergies.add(a.trim()));
-      } else if (typeof rx.allergies === 'string' && rx.allergies !== 'None') {
-        rx.allergies.split(',').forEach(a => a.trim() && allergies.add(a.trim()));
+        rx.allergies.forEach(a => a && isValidValue(a.trim()) && allergies.add(a.trim()));
+      } else if (typeof rx.allergies === 'string') {
+        rx.allergies.split(',').forEach(a => a.trim() && isValidValue(a.trim()) && allergies.add(a.trim()));
       }
     }
     if (rx?.restrictions) {
       if (Array.isArray(rx.restrictions)) {
-        rx.restrictions.forEach(r => r && restrictions.add(r.trim()));
+        rx.restrictions.forEach(r => r && isValidValue(r.trim()) && restrictions.add(r.trim()));
       } else if (typeof rx.restrictions === 'string') {
-        rx.restrictions.split(',').forEach(r => r.trim() && restrictions.add(r.trim()));
+        rx.restrictions.split(',').forEach(r => r.trim() && isValidValue(r.trim()) && restrictions.add(r.trim()));
       }
     }
 

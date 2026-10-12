@@ -1200,8 +1200,12 @@ function removeAllergy(index) {
 }
 
 function addRestriction() {
-  if (restrictionInput.value.trim()) {
-    prescriptionForm.value.restrictions.push(restrictionInput.value.trim());
+  const val = restrictionInput.value.trim();
+  if (val) {
+    const placeholderWords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions'];
+    if (!placeholderWords.includes(val.toLowerCase()) && !prescriptionForm.value.restrictions.includes(val)) {
+      prescriptionForm.value.restrictions.push(val);
+    }
     restrictionInput.value = '';
   }
 }
@@ -1224,6 +1228,10 @@ async function handleSubmit() {
     addRestriction();
   }
 
+  const placeholderWords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions', 'no allergies', 'no known allergies', 'nka', 'nkda'];
+  const sanitizedAllergies = prescriptionForm.value.allergies.filter(a => a && !placeholderWords.includes(a.trim().toLowerCase()));
+  const sanitizedRestrictions = prescriptionForm.value.restrictions.filter(r => r && !placeholderWords.includes(r.trim().toLowerCase()));
+
   const prescription = {
     id: editingPrescription.value?.id || `RX${String(dataStore.prescriptions.length + 1).padStart(3, '0')}`,
     patientId: selectedPatient.value.id,
@@ -1231,8 +1239,8 @@ async function handleSubmit() {
     doctorId: authStore.currentUser?.id || 'DOC001',
     doctorName: authStore.currentUser?.name || 'Dr. Santos',
     dietType: prescriptionForm.value.dietTypes.join(', ') || prescriptionForm.value.dietType,
-    allergies: prescriptionForm.value.allergies,
-    restrictions: prescriptionForm.value.restrictions,
+    allergies: sanitizedAllergies,
+    restrictions: sanitizedRestrictions,
     medicalOrders: prescriptionForm.value.medicalOrders,
     feedingInstructions: prescriptionForm.value.feedingInstructions,
     createdAt: editingPrescription.value?.createdAt || new Date().toISOString(),
