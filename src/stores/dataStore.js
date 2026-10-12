@@ -909,15 +909,15 @@ export const useDataStore = defineStore('data', () => {
   async function fetchMenuCalendar() {
     try {
       const response = await api.get('/menu-calendar');
-      menuCalendar.value = response.data.map(entry => {
-        const dish = dishes.value.find(d => d.name === entry.dish_name) || {};
+      menuCalendar.value = (response.data || []).map(entry => {
+        const dish = dishes.value.find(d => (d.name || '').toLowerCase() === (entry.dish_name || '').toLowerCase()) || {};
         return {
           id: entry.id,
-          date: entry.date,
+          date: entry.date ? String(entry.date).split('T')[0] : '',
           dishId: dish.id || null,
           dishName: entry.dish_name,
           mealType: entry.meal_type,
-          dietCategory: dish.dietCategories ? dish.dietCategories[0] : 'Normal Diet (Regular Diet)',
+          dietCategory: (dish.dietCategories && dish.dietCategories.length > 0) ? dish.dietCategories[0] : 'Normal Diet (Regular Diet)',
           cost: dish.cost || 0,
           calories: dish.calories || 0
         };

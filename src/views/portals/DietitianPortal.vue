@@ -176,7 +176,8 @@ onMounted(async () => {
     dataStore.fetchDishes(),
     dataStore.fetchMealAssignments(),
     dataStore.fetchIngredients(),
-    dataStore.fetchSettings()
+    dataStore.fetchSettings(),
+    dataStore.fetchMenuCalendar()
   ]);
 });
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });

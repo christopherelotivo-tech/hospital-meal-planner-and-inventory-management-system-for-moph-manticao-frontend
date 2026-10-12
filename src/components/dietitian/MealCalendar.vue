@@ -14,14 +14,14 @@
     <!-- Month Navigation -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-        <button @click="prevMonth" class="w-9 h-9 rounded-lg bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-600 transition-colors">
+        <button @click="prevMonth" class="w-9 h-9 rounded-lg bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-600 transition-colors cursor-pointer">
           <ChevronLeft :size="18" />
         </button>
         <div class="text-center">
           <h2 class="text-lg font-bold text-gray-900">{{ monthName }} {{ currentYear }}</h2>
           <p class="text-xs text-gray-500">{{ totalMealsThisMonth }} planned dish entries this month</p>
         </div>
-        <button @click="nextMonth" class="w-9 h-9 rounded-lg bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-600 transition-colors">
+        <button @click="nextMonth" class="w-9 h-9 rounded-lg bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-600 transition-colors cursor-pointer">
           <ChevronRight :size="18" />
         </button>
       </div>
@@ -118,7 +118,7 @@
                 <p class="text-sm text-gray-500">{{ getMenuForDay(selectedDay).length }} planned dish(es) • Add or modify scheduled dishes below</p>
               </div>
             </div>
-            <button @click="closeDayModal" class="text-gray-400 hover:text-gray-600 transition-colors">
+            <button @click="closeDayModal" class="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer">
               <X :size="22" />
             </button>
           </div>
@@ -134,13 +134,13 @@
               
               <div v-else class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div v-for="type in ['Breakfast', 'Lunch', 'Dinner']" :key="type" class="bg-gray-50/50 rounded-xl p-3 border border-gray-100">
-                  <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2.5 flex items-center space-x-1">
-                    <component :is="getMealTypeIcon(type)" :size="13" class="shrink-0" />
+                  <h4 class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-2.5 flex items-center space-x-1.5">
+                    <component :is="getMealTypeIcon(type)" :size="14" class="shrink-0" />
                     <span>{{ type }}</span>
                   </h4>
                   <div class="space-y-2">
                     <div 
-                      v-for="item in getMenuForDay(selectedDay).filter(m => m.mealType === type)" 
+                      v-for="item in getMenuForDay(selectedDay).filter(m => (m.mealType || '').toLowerCase() === type.toLowerCase())" 
                       :key="item.id" 
                       class="bg-white border border-gray-200/80 rounded-lg p-2.5 flex items-center justify-between text-xs shadow-sm hover:border-red-200 transition-colors group/item"
                     >
@@ -148,11 +148,11 @@
                         <p class="font-semibold text-gray-800 truncate">{{ item.dishName }}</p>
                         <p class="text-[10px] text-gray-400 mt-0.5 font-medium">{{ item.calories }} kcal • {{ item.dietCategory }}</p>
                       </div>
-                      <button @click="removeDishFromDay(item.id)" class="text-gray-400 hover:text-red-500 transition-colors focus:outline-none shrink-0" title="Remove Dish">
+                      <button @click="removeDishFromDay(item.id)" class="text-gray-400 hover:text-red-500 transition-colors focus:outline-none shrink-0 cursor-pointer" title="Remove Dish">
                         <Trash2 :size="14" />
                       </button>
                     </div>
-                    <div v-if="getMenuForDay(selectedDay).filter(m => m.mealType === type).length === 0" class="text-[10px] text-gray-400 italic py-1">
+                    <div v-if="getMenuForDay(selectedDay).filter(m => (m.mealType || '').toLowerCase() === type.toLowerCase()).length === 0" class="text-[10px] text-gray-400 italic py-1">
                       No dish planned
                     </div>
                   </div>
@@ -180,7 +180,9 @@
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Select Dish <span class="text-red-500">*</span></label>
                     <select v-model="addForm.dishId" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-teal-600 outline-none text-sm bg-white transition-all">
                       <option value="">Choose Dish</option>
-                      <option v-for="d in filteredDishCatalog" :key="d.id" :value="d.id">{{ d.name }} ({{ d.dietCategories[0] }} - ₱{{ d.cost }})</option>
+                      <option v-for="d in filteredDishCatalog" :key="d.id" :value="d.id">
+                        {{ d.name }} ({{ d.dietCategories?.[0] || 'Regular Diet' }} - ₱{{ d.cost }})
+                      </option>
                     </select>
                   </div>
                 </div>
@@ -191,8 +193,8 @@
                 </div>
 
                 <div class="flex justify-end space-x-3 pt-2">
-                  <button type="button" @click="closeDayModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition-colors text-sm">Cancel</button>
-                  <button type="submit" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors">
+                  <button type="button" @click="closeDayModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition-colors text-sm cursor-pointer">Cancel</button>
+                  <button type="submit" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors cursor-pointer">
                     <Plus :size="16" />
                     <span>Add to Menu</span>
                   </button>
@@ -207,7 +209,6 @@
 </template>
 
 <script setup>
-
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import {
@@ -219,12 +220,18 @@ import {
   Plus,
   X,
   Trash2,
-  CheckCircle } from
-'lucide-vue-next';
+  CheckCircle,
+  Sunrise,
+  Sun,
+  Moon
+} from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 
 onMounted(async () => {
+  if (!dataStore.dishes || dataStore.dishes.length === 0) {
+    await dataStore.fetchDishes();
+  }
   await dataStore.fetchMenuCalendar();
 });
 
@@ -244,7 +251,13 @@ const addForm = ref({
 });
 
 const filteredDishCatalog = computed(() => {
-  return dataStore.dishes.filter((d) => d.mealType === addForm.value.mealType || d.mealType.toLowerCase() === 'all meals').sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
+  if (!dataStore.dishes || !Array.isArray(dataStore.dishes)) return [];
+  const selectedType = (addForm.value.mealType || '').toLowerCase();
+  return dataStore.dishes.filter((d) => {
+    if (!d || !d.mealType) return false;
+    const mt = d.mealType.toLowerCase();
+    return mt === selectedType || mt === 'all meals';
+  }).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 });
 
 const monthName = computed(() => new Date(currentYear.value, currentMonth.value, 1).toLocaleString('en-US', { month: 'long' }));
@@ -252,12 +265,21 @@ const daysInMonth = computed(() => new Date(currentYear.value, currentMonth.valu
 const firstDayOfMonth = computed(() => new Date(currentYear.value, currentMonth.value, 1).getDay());
 
 function prevMonth() {
-  if (currentMonth.value === 0) {currentMonth.value = 11;currentYear.value--;} else
-  currentMonth.value--;
+  if (currentMonth.value === 0) {
+    currentMonth.value = 11;
+    currentYear.value--;
+  } else {
+    currentMonth.value--;
+  }
 }
+
 function nextMonth() {
-  if (currentMonth.value === 11) {currentMonth.value = 0;currentYear.value++;} else
-  currentMonth.value++;
+  if (currentMonth.value === 11) {
+    currentMonth.value = 0;
+    currentYear.value++;
+  } else {
+    currentMonth.value++;
+  }
 }
 
 function isToday(day) {
@@ -265,8 +287,10 @@ function isToday(day) {
 }
 
 function getMenuForDay(day) {
+  if (!day) return [];
   const dateStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  return dataStore.menuCalendar.filter((m) => m.date === dateStr).sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
+  if (!dataStore.menuCalendar || !Array.isArray(dataStore.menuCalendar)) return [];
+  return dataStore.menuCalendar.filter((m) => m && m.date === dateStr);
 }
 
 function openDayModal(day) {
@@ -288,7 +312,7 @@ function resetAddForm() {
   };
 }
 
-function addDishToDay() {
+async function addDishToDay() {
   if (!selectedDay.value || !addForm.value.dishId) return;
 
   const dish = dataStore.dishes.find((d) => String(d.id) === String(addForm.value.dishId));
@@ -297,54 +321,52 @@ function addDishToDay() {
   const dateStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(selectedDay.value).padStart(2, '0')}`;
 
   const newEntry = {
-    id: `MC${Date.now()}`,
     date: dateStr,
     dishId: dish.id,
     dishName: dish.name,
     mealType: addForm.value.mealType,
-    dietCategory: dish.dietCategories[0],
-    cost: dish.cost,
-    calories: dish.calories
+    dietCategory: (dish.dietCategories && dish.dietCategories.length > 0) ? dish.dietCategories[0] : 'Normal Diet (Regular Diet)',
+    cost: dish.cost || 0,
+    calories: dish.calories || 0
   };
 
-  dataStore.addMenuCalendarEntry(newEntry);
+  await dataStore.addMenuCalendarEntry(newEntry);
   addFormSuccess.value = true;
   resetAddForm();
-  setTimeout(() => {addFormSuccess.value = false;}, 2000);
+  setTimeout(() => { addFormSuccess.value = false; }, 2000);
 }
 
-function removeDishFromDay(id) {
-  dataStore.deleteMenuCalendarEntry(id);
+async function removeDishFromDay(id) {
+  await dataStore.deleteMenuCalendarEntry(id);
 }
 
 function getMealTypeIcon(type) {
-  const map = { Breakfast: Sunrise, Lunch: Sun, Dinner: Moon };
-  return map[type] || Utensils;
-}
-
-function getMealTypeEmoji(type) {
-  return '';
+  if (!type) return Utensils;
+  const t = type.toLowerCase();
+  if (t === 'breakfast') return Sunrise;
+  if (t === 'lunch') return Sun;
+  if (t === 'dinner') return Moon;
+  return Utensils;
 }
 
 function getMealTypeBadge(type) {
-  const map = {
-    Breakfast: 'bg-yellow-50 text-yellow-800 border border-yellow-100/70',
-    Lunch: 'bg-orange-50 text-orange-800 border border-orange-100/70',
-    Dinner: 'bg-blue-50 text-blue-800 border border-blue-100/70'
-  };
-  return map[type] || 'bg-gray-50 text-gray-700';
+  if (!type) return 'bg-gray-50 text-gray-700';
+  const t = type.toLowerCase();
+  if (t === 'breakfast') return 'bg-amber-50 text-amber-800 border border-amber-200';
+  if (t === 'lunch') return 'bg-orange-50 text-orange-800 border border-orange-200';
+  if (t === 'dinner') return 'bg-indigo-50 text-indigo-800 border border-indigo-200';
+  return 'bg-gray-50 text-gray-700';
 }
 
 // Stats computations
 const thisMonthMenuEntries = computed(() => {
-  return dataStore.menuCalendar.filter((m) => {
-    const d = new Date(m.date);
-    return d.getMonth() === currentMonth.value && d.getFullYear() === currentYear.value;
-  });
+  if (!dataStore.menuCalendar || !Array.isArray(dataStore.menuCalendar)) return [];
+  const monthPrefix = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}`;
+  return dataStore.menuCalendar.filter((m) => m && m.date && m.date.startsWith(monthPrefix));
 });
 
 const totalMealsThisMonth = computed(() => thisMonthMenuEntries.value.length);
-const uniqueDishesScheduledThisMonth = computed(() => new Set(thisMonthMenuEntries.value.map((m) => m.dishId)).size);
+const uniqueDishesScheduledThisMonth = computed(() => new Set(thisMonthMenuEntries.value.map((m) => m.dishName || m.dishId)).size);
 const daysWithMealsThisMonth = computed(() => new Set(thisMonthMenuEntries.value.map((m) => m.date)).size);
 </script>
 
