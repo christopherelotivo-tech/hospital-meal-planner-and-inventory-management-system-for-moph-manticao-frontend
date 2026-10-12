@@ -977,32 +977,6 @@ function showPrepSheetPreview() {
     }
   }
 
-  // Validate menu fatigue (repetition from yesterday) for each patient in this group
-  const checkDate = new Date(selectedDate.value);
-  checkDate.setDate(checkDate.getDate() - 1);
-  const yesterday = getLocalDateStr(checkDate);
-
-  for (const group of dietGroups.value) {
-    const sel = groupSelections[group.dietType];
-    const bP = sel.breakfastProtein?.name?.trim();
-    const lP = sel.lunchProtein?.name?.trim();
-    const dP = sel.dinnerProtein?.name?.trim();
-    const todayGroupViands = [bP, lP, dP].filter(Boolean);
-
-    for (const patient of group.patients) {
-      const yMeal = dataStore.mealAssignments.find(m => m.patientId === patient.id && m.date === yesterday);
-      if (yMeal) {
-        const yViands = [yMeal.breakfastProtein, yMeal.lunchProtein, yMeal.dinnerProtein].filter(Boolean).map(v => v.trim().toLowerCase());
-        for (const todayV of todayGroupViands) {
-          if (yViands.includes(todayV.toLowerCase())) {
-            alert(`❌ CANNOT DISPATCH\n\nMenu Fatigue Warning:\nPatient ${patient.name} (${group.dietType}) already had "${todayV}" yesterday.\n\nPlease choose a different viand for ${group.dietType} to ensure meal variety.`);
-            return;
-          }
-        }
-      }
-    }
-  }
-  
   // 1. Locked / Cooked Meal Check
   const lockedWarnings = [];
   dietGroups.value.forEach(group => {

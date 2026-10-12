@@ -1117,34 +1117,6 @@ const duplicateViandReason = computed(() => {
     return `Cannot assign meals: Duplicate viand detected. The same viand is assigned to ${duplicates.join(', ')}. Hospital meal standards require distinct viands for Breakfast, Lunch, and Dinner.`;
   }
 
-  // 2. Menu Fatigue / Repetition from Yesterday Check
-  if (modalPatient.value && modalForm.value.date) {
-    const checkDate = new Date(modalForm.value.date);
-    checkDate.setDate(checkDate.getDate() - 1);
-    const yesterday = getLocalDateStr(checkDate);
-
-    const yesterdayMeal = dataStore.mealAssignments.find(
-      (m) => m.patientId === modalPatient.value.id && m.date === yesterday
-    );
-    if (yesterdayMeal) {
-      const yesterdayViands = [
-        yesterdayMeal.breakfastProtein, yesterdayMeal.lunchProtein, yesterdayMeal.dinnerProtein
-      ].filter(Boolean).map(v => v.trim().toLowerCase());
-
-      const todayViands = [
-        { slot: 'Breakfast', name: bP },
-        { slot: 'Lunch', name: lP },
-        { slot: 'Dinner', name: dP }
-      ].filter(item => Boolean(item.name));
-
-      for (const item of todayViands) {
-        if (yesterdayViands.includes(item.name.toLowerCase())) {
-          return `Cannot assign meals: Menu fatigue detected. Patient already had "${item.name}" yesterday as a viand. Please choose a different viand for ${item.slot}.`;
-        }
-      }
-    }
-  }
-
   return null;
 });
 
@@ -1239,27 +1211,6 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
             return `Cannot assign ${dish.name} because it does not match the patient's prescribed ${rx.dietType} diet. Please choose a suitable dish.`;
           }
         }
-      }
-    }
-  }
-
-  // 🔄 Rule 4: Menu Fatigue / Repetition Warning
-  const checkDate = new Date(dateToCheck);
-  checkDate.setDate(checkDate.getDate() - 1);
-  const yesterday = getLocalDateStr(checkDate);
-
-  const yesterdayMeal = dataStore.mealAssignments.find(
-    (m) => m.patientId === patientId && m.date === yesterday
-  );
-  if (yesterdayMeal) {
-    const todayItems = selectedDishesList.filter(Boolean);
-    const yesterdayItems = [
-      yesterdayMeal.breakfastProtein, yesterdayMeal.lunchProtein, yesterdayMeal.dinnerProtein
-    ].filter(Boolean);
-
-    for (const todayItem of todayItems) {
-      if (yesterdayItems.includes(todayItem)) {
-        return `🔄 Menu Fatigue Warning: Patient already had "${todayItem}" as a main dish yesterday. Please choose a different dish!`;
       }
     }
   }
