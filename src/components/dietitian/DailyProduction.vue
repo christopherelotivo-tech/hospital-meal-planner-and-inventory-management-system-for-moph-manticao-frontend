@@ -221,6 +221,15 @@
           </div>
 
           <div class="p-6 overflow-y-auto flex-1 space-y-6">
+            <!-- Repeated Viand Alert Banner for Selected Group -->
+            <div v-if="selectedGroupDuplicateViandWarning" class="p-3.5 bg-rose-50 border-2 border-rose-300 rounded-xl text-rose-950 text-xs font-semibold flex items-start gap-2.5 shadow-2xs leading-relaxed">
+              <AlertTriangle :size="18" class="shrink-0 mt-0.5 text-rose-600" />
+              <div>
+                <p class="font-bold text-rose-900">Viand Repetition Warning</p>
+                <p class="mt-0.5">{{ selectedGroupDuplicateViandWarning }}</p>
+              </div>
+            </div>
+
             <!-- Breakfast Slot -->
             <div class="bg-amber-50/50 border border-amber-100 rounded-xl p-4">
               <div class="flex items-center space-x-2 mb-3">
@@ -239,7 +248,12 @@
                 </div>
                 <!-- Viand -->
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
+                    <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'breakfast')" class="text-[10px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">
+                      ⚠️ Repeated
+                    </span>
+                  </div>
                   <SearchableSelect 
                     v-model="groupSelections[selectedGroup.dietType].breakfastProtein" 
                     :options="getDishesByComponent('Breakfast', selectedGroup.dietType, 'Protein/Viand')"
@@ -276,7 +290,12 @@
                 </div>
                 <!-- Viand -->
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
+                    <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'lunch')" class="text-[10px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">
+                      ⚠️ Repeated
+                    </span>
+                  </div>
                   <SearchableSelect 
                     v-model="groupSelections[selectedGroup.dietType].lunchProtein" 
                     :options="getDishesByComponent('Lunch', selectedGroup.dietType, 'Protein/Viand')"
@@ -313,7 +332,12 @@
                 </div>
                 <!-- Viand -->
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
+                    <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'dinner')" class="text-[10px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">
+                      ⚠️ Repeated
+                    </span>
+                  </div>
                   <SearchableSelect 
                     v-model="groupSelections[selectedGroup.dietType].dinnerProtein" 
                     :options="getDishesByComponent('Dinner', selectedGroup.dietType, 'Protein/Viand')"
@@ -693,6 +717,35 @@ watch(dietGroups, (newGroups) => {
   }
 }, { immediate: true });
 
+function isGroupViandDuplicate(dietType, slotKey) {
+  const sel = groupSelections[dietType];
+  if (!sel) return false;
+  const current = sel[slotKey + 'Protein']?.name?.trim()?.toLowerCase();
+  if (!current) return false;
+  const otherKeys = ['breakfast', 'lunch', 'dinner'].filter(k => k !== slotKey);
+  return otherKeys.some(k => sel[k + 'Protein']?.name?.trim()?.toLowerCase() === current);
+}
+
+const selectedGroupDuplicateViandWarning = computed(() => {
+  if (!selectedGroup.value) return null;
+  const sel = groupSelections[selectedGroup.value.dietType];
+  if (!sel) return null;
+
+  const bP = sel.breakfastProtein?.name?.trim();
+  const lP = sel.lunchProtein?.name?.trim();
+  const dP = sel.dinnerProtein?.name?.trim();
+
+  const duplicates = [];
+  if (bP && lP && bP.toLowerCase() === lP.toLowerCase()) duplicates.push(`Breakfast and Lunch ("${bP}")`);
+  if (lP && dP && lP.toLowerCase() === dP.toLowerCase()) duplicates.push(`Lunch and Dinner ("${lP}")`);
+  if (bP && dP && bP.toLowerCase() === dP.toLowerCase()) duplicates.push(`Breakfast and Dinner ("${bP}")`);
+
+  if (duplicates.length > 0) {
+    return `The same viand is selected for ${duplicates.join(', ')}. Hospital meal standards require distinct viands for Breakfast, Lunch, and Dinner.`;
+  }
+  return null;
+});
+
 function getDishesByComponent(mealType, dietCategory, componentType) {
   const prescribedDiets = dietCategory.split(', ').map(s => s.trim());
   return dataStore.dishes.filter(d => 
@@ -892,18 +945,62 @@ function getPatientCombinedAllergies(patient) {
 }
 
 function showPrepSheetPreview() {
-  // Validate that all groups have meals assigned
+  // Validate that all groups have meals assigned (both Carb and Viand)
   let incomplete = false;
   dietGroups.value.forEach(group => {
     const sel = groupSelections[group.dietType];
-    if (!sel.breakfastProtein || !sel.lunchProtein || !sel.dinnerProtein) {
+    if (!sel.breakfastProtein || !sel.lunchProtein || !sel.dinnerProtein || !sel.breakfastCarb || !sel.lunchCarb || !sel.dinnerCarb) {
       incomplete = true;
     }
   });
 
   if (incomplete) {
-    alert("Please ensure all active diet groups have Breakfast, Lunch, and Dinner assigned before dispatching.");
+    alert("Please ensure all active diet groups have both Carb and Viand selected for Breakfast, Lunch, and Dinner before dispatching.");
     return;
+  }
+
+  // Validate no repeated viands within the same day for each diet group
+  for (const group of dietGroups.value) {
+    const sel = groupSelections[group.dietType];
+    const bP = sel.breakfastProtein?.name?.trim();
+    const lP = sel.lunchProtein?.name?.trim();
+    const dP = sel.dinnerProtein?.name?.trim();
+
+    const duplicates = [];
+    if (bP && lP && bP.toLowerCase() === lP.toLowerCase()) duplicates.push(`Breakfast & Lunch ("${bP}")`);
+    if (lP && dP && lP.toLowerCase() === dP.toLowerCase()) duplicates.push(`Lunch & Dinner ("${lP}")`);
+    if (bP && dP && bP.toLowerCase() === dP.toLowerCase()) duplicates.push(`Breakfast & Dinner ("${bP}")`);
+
+    if (duplicates.length > 0) {
+      alert(`❌ CANNOT DISPATCH\n\nRepeated Viand detected in "${group.dietType}":\n${duplicates.join(', ')}\n\nHospital meal standards require distinct viands for Breakfast, Lunch, and Dinner. Please select different viands for each meal.`);
+      return;
+    }
+  }
+
+  // Validate menu fatigue (repetition from yesterday) for each patient in this group
+  const checkDate = new Date(selectedDate.value);
+  checkDate.setDate(checkDate.getDate() - 1);
+  const yesterday = getLocalDateStr(checkDate);
+
+  for (const group of dietGroups.value) {
+    const sel = groupSelections[group.dietType];
+    const bP = sel.breakfastProtein?.name?.trim();
+    const lP = sel.lunchProtein?.name?.trim();
+    const dP = sel.dinnerProtein?.name?.trim();
+    const todayGroupViands = [bP, lP, dP].filter(Boolean);
+
+    for (const patient of group.patients) {
+      const yMeal = dataStore.mealAssignments.find(m => m.patientId === patient.id && m.date === yesterday);
+      if (yMeal) {
+        const yViands = [yMeal.breakfastProtein, yMeal.lunchProtein, yMeal.dinnerProtein].filter(Boolean).map(v => v.trim().toLowerCase());
+        for (const todayV of todayGroupViands) {
+          if (yViands.includes(todayV.toLowerCase())) {
+            alert(`❌ CANNOT DISPATCH\n\nMenu Fatigue Warning:\nPatient ${patient.name} (${group.dietType}) already had "${todayV}" yesterday.\n\nPlease choose a different viand for ${group.dietType} to ensure meal variety.`);
+            return;
+          }
+        }
+      }
+    }
   }
   
   // 1. Locked / Cooked Meal Check

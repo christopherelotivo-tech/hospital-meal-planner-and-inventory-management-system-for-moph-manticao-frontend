@@ -269,7 +269,11 @@
                     <component :is="slot.icon" :size="15" :class="slot.iconColor" />
                     <span>{{ slot.name }}</span>
                   </label>
-                  <span v-if="modalForm[slot.key + 'Carb'] && modalForm[slot.key + 'Protein']" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1 shadow-2xs">
+                  <span v-if="slotHasDuplicateViand(slot.key)" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1 shadow-2xs">
+                    <AlertTriangle :size="11" class="text-rose-600" />
+                    <span>Repeated Viand</span>
+                  </span>
+                  <span v-else-if="modalForm[slot.key + 'Carb'] && modalForm[slot.key + 'Protein']" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1 shadow-2xs">
                     <CheckCircle :size="11" class="text-emerald-600" />
                     <span>Complete</span>
                   </span>
@@ -407,9 +411,9 @@
                   <AlertTriangle :size="16" class="shrink-0 mt-0.5 text-amber-600" />
                   <span>Cannot assign meals for a past date. Please select today or a future date.</span>
                 </div>
-                <div v-else-if="incompleteMealReason" class="mb-3 p-2.5 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold flex items-start gap-1.5 shadow-2xs leading-relaxed">
+                <div v-else-if="mealValidationMessage" class="mb-3 p-2.5 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold flex items-start gap-1.5 shadow-2xs leading-relaxed">
                   <AlertTriangle :size="16" class="shrink-0 mt-0.5 text-amber-600" />
-                  <span>{{ incompleteMealReason }}</span>
+                  <span>{{ mealValidationMessage }}</span>
                 </div>
                 <p class="text-[11px] text-center font-bold px-2 py-1.5 rounded-lg border" :class="calorieMessageStyle">{{ calorieMessage }}</p>
               </div>
@@ -431,9 +435,9 @@
               <button @click="closeModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm">Cancel</button>
               <button 
                 @click="handleModalSubmit" 
-                :disabled="isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanIncomplete" 
+                :disabled="isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid" 
                 class="px-5 py-2 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors" 
-                :class="(isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanIncomplete) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'"
+                :class="(isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'"
               >
                 <Save :size="16" /><span>{{ editingMeal ? 'Update' : 'Assign' }} Meals</span>
               </button>
@@ -1092,6 +1096,73 @@ const incompleteMealReason = computed(() => {
 
 const isMealPlanIncomplete = computed(() => !!incompleteMealReason.value);
 
+const duplicateViandReason = computed(() => {
+  const bP = modalForm.value.breakfastProtein?.trim();
+  const lP = modalForm.value.lunchProtein?.trim();
+  const dP = modalForm.value.dinnerProtein?.trim();
+
+  // 1. Same-Day Duplicate Viand Check (Breakfast vs Lunch vs Dinner)
+  const duplicates = [];
+  if (bP && lP && bP.toLowerCase() === lP.toLowerCase()) {
+    duplicates.push(`Breakfast and Lunch ("${bP}")`);
+  }
+  if (lP && dP && lP.toLowerCase() === dP.toLowerCase()) {
+    duplicates.push(`Lunch and Dinner ("${lP}")`);
+  }
+  if (bP && dP && bP.toLowerCase() === dP.toLowerCase()) {
+    duplicates.push(`Breakfast and Dinner ("${bP}")`);
+  }
+
+  if (duplicates.length > 0) {
+    return `Cannot assign meals: Duplicate viand detected. The same viand is assigned to ${duplicates.join(', ')}. Hospital meal standards require distinct viands for Breakfast, Lunch, and Dinner.`;
+  }
+
+  // 2. Menu Fatigue / Repetition from Yesterday Check
+  if (modalPatient.value && modalForm.value.date) {
+    const checkDate = new Date(modalForm.value.date);
+    checkDate.setDate(checkDate.getDate() - 1);
+    const yesterday = getLocalDateStr(checkDate);
+
+    const yesterdayMeal = dataStore.mealAssignments.find(
+      (m) => m.patientId === modalPatient.value.id && m.date === yesterday
+    );
+    if (yesterdayMeal) {
+      const yesterdayViands = [
+        yesterdayMeal.breakfastProtein, yesterdayMeal.lunchProtein, yesterdayMeal.dinnerProtein
+      ].filter(Boolean).map(v => v.trim().toLowerCase());
+
+      const todayViands = [
+        { slot: 'Breakfast', name: bP },
+        { slot: 'Lunch', name: lP },
+        { slot: 'Dinner', name: dP }
+      ].filter(item => Boolean(item.name));
+
+      for (const item of todayViands) {
+        if (yesterdayViands.includes(item.name.toLowerCase())) {
+          return `Cannot assign meals: Menu fatigue detected. Patient already had "${item.name}" yesterday as a viand. Please choose a different viand for ${item.slot}.`;
+        }
+      }
+    }
+  }
+
+  return null;
+});
+
+function slotHasDuplicateViand(slotKey) {
+  const current = modalForm.value[slotKey + 'Protein']?.trim()?.toLowerCase();
+  if (!current) return false;
+  const otherKeys = ['breakfast', 'lunch', 'dinner'].filter(k => k !== slotKey);
+  return otherKeys.some(k => modalForm.value[k + 'Protein']?.trim()?.toLowerCase() === current);
+}
+
+const mealValidationMessage = computed(() => {
+  return duplicateViandReason.value || incompleteMealReason.value;
+});
+
+const isMealPlanInvalid = computed(() => {
+  return isMealPlanIncomplete.value || !!duplicateViandReason.value;
+});
+
 function openAssignModal(patient, existingMeal) {
   modalPatient.value = patient;
   editingMeal.value = existingMeal ?? null;
@@ -1126,9 +1197,9 @@ function closeModal() {
 }
 
 function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) {
-  // 🍽️ Rule 0: Completeness Check (STRICT) - Prevent empty or incomplete meal assignments
-  if (isMealPlanIncomplete.value) {
-    return incompleteMealReason.value;
+  // 🍽️ Rule 0: Completeness & Viand Duplicate Check (STRICT) - Prevent empty, incomplete, or repeated viand meal assignments
+  if (isMealPlanInvalid.value) {
+    return mealValidationMessage.value;
   }
 
   // 📅 Rule 1: No Past Dates (STRICT)
@@ -1200,8 +1271,8 @@ async function handleModalSubmit() {
   if (!modalPatient.value) return;
 
   modalError.value = '';
-  if (isMealPlanIncomplete.value) {
-    modalError.value = incompleteMealReason.value;
+  if (isMealPlanInvalid.value) {
+    modalError.value = mealValidationMessage.value;
     return;
   }
   const selectedDishesList = [
