@@ -263,11 +263,25 @@
                 <AlertTriangle :size="14" class="shrink-0 mt-0.5" /><span>{{ mealWarningMessage }}</span>
               </div>
 
-              <div v-for="slot in modalSlots" :key="slot.key" class="rounded-xl p-4 border" :class="[slot.bg, (isMealLocked || !modalPrescription) ? 'opacity-60 pointer-events-none' : '']">
-                <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide mb-3" :class="slot.label">
-                  <component :is="slot.icon" :size="15" :class="slot.iconColor" />
-                  <span>{{ slot.name }}</span>
-                </label>
+              <div v-for="slot in modalSlots" :key="slot.key" class="rounded-xl p-4 border transition-colors" :class="[slot.bg, (isMealLocked || !modalPrescription) ? 'opacity-60 pointer-events-none' : '']">
+                <div class="flex items-center justify-between mb-3">
+                  <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" :class="slot.label">
+                    <component :is="slot.icon" :size="15" :class="slot.iconColor" />
+                    <span>{{ slot.name }}</span>
+                  </label>
+                  <span v-if="modalForm[slot.key + 'Carb'] && modalForm[slot.key + 'Protein']" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1 shadow-2xs">
+                    <CheckCircle :size="11" class="text-emerald-600" />
+                    <span>Complete</span>
+                  </span>
+                  <span v-else-if="modalForm[slot.key + 'Carb'] || modalForm[slot.key + 'Protein']" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1 shadow-2xs">
+                    <AlertCircle :size="11" class="text-amber-600" />
+                    <span>Incomplete ({{ !modalForm[slot.key + 'Carb'] ? 'Missing Carb' : 'Missing Viand' }})</span>
+                  </span>
+                  <span v-else class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1 shadow-2xs">
+                    <AlertCircle :size="11" class="text-rose-600" />
+                    <span>Required (Unassigned)</span>
+                  </span>
+                </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <!-- Carb -->
@@ -393,6 +407,10 @@
                   <AlertTriangle :size="16" class="shrink-0 mt-0.5 text-amber-600" />
                   <span>Cannot assign meals for a past date. Please select today or a future date.</span>
                 </div>
+                <div v-else-if="incompleteMealReason" class="mb-3 p-2.5 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold flex items-start gap-1.5 shadow-2xs leading-relaxed">
+                  <AlertTriangle :size="16" class="shrink-0 mt-0.5 text-amber-600" />
+                  <span>{{ incompleteMealReason }}</span>
+                </div>
                 <p class="text-[11px] text-center font-bold px-2 py-1.5 rounded-lg border" :class="calorieMessageStyle">{{ calorieMessage }}</p>
               </div>
             </div>
@@ -411,7 +429,12 @@
 
             <div class="flex justify-end space-x-3 pt-1">
               <button @click="closeModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm">Cancel</button>
-              <button @click="handleModalSubmit" :disabled="isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today" class="px-5 py-2 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors" :class="(isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'">
+              <button 
+                @click="handleModalSubmit" 
+                :disabled="isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanIncomplete" 
+                class="px-5 py-2 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors" 
+                :class="(isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanIncomplete) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'"
+              >
                 <Save :size="16" /><span>{{ editingMeal ? 'Update' : 'Assign' }} Meals</span>
               </button>
             </div>
@@ -642,7 +665,8 @@ import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { 
   ShieldAlert,
-  Utensils, Calendar, ChevronRight, X, UserX, AlertCircle, Link as LinkIcon, AlertTriangle, UserPlus, CheckCircle, Pencil, Search, ClipboardList, Save, Eye, Lock, Stethoscope, ShieldCheck, User
+  Utensils, Calendar, ChevronRight, X, UserX, AlertCircle, Link as LinkIcon, AlertTriangle, UserPlus, CheckCircle, Pencil, Search, ClipboardList, Save, Eye, Lock, Stethoscope, ShieldCheck, User,
+  Sunrise, Sun, Moon
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
 
@@ -1024,6 +1048,50 @@ const mealWarningMessage = computed(() => {
   return '';
 });
 
+const incompleteMealReason = computed(() => {
+  const hasAnyDish = !!(
+    modalForm.value.breakfastCarb || modalForm.value.breakfastProtein || modalForm.value.breakfastSide ||
+    modalForm.value.lunchCarb || modalForm.value.lunchProtein || modalForm.value.lunchSide ||
+    modalForm.value.dinnerCarb || modalForm.value.dinnerProtein || modalForm.value.dinnerSide
+  );
+  if (!hasAnyDish) {
+    return 'Cannot assign meals: No meals selected. Please select dishes for Breakfast, Lunch, and Dinner.';
+  }
+
+  const missingParts = [];
+  if (!modalForm.value.breakfastCarb && !modalForm.value.breakfastProtein) {
+    missingParts.push('Breakfast (unassigned)');
+  } else if (!modalForm.value.breakfastCarb) {
+    missingParts.push('Breakfast Carb');
+  } else if (!modalForm.value.breakfastProtein) {
+    missingParts.push('Breakfast Viand');
+  }
+
+  if (!modalForm.value.lunchCarb && !modalForm.value.lunchProtein) {
+    missingParts.push('Lunch (unassigned)');
+  } else if (!modalForm.value.lunchCarb) {
+    missingParts.push('Lunch Carb');
+  } else if (!modalForm.value.lunchProtein) {
+    missingParts.push('Lunch Viand');
+  }
+
+  if (!modalForm.value.dinnerCarb && !modalForm.value.dinnerProtein) {
+    missingParts.push('Dinner (unassigned)');
+  } else if (!modalForm.value.dinnerCarb) {
+    missingParts.push('Dinner Carb');
+  } else if (!modalForm.value.dinnerProtein) {
+    missingParts.push('Dinner Viand');
+  }
+
+  if (missingParts.length > 0) {
+    return `Cannot assign meals: Incomplete meal plan. Missing: ${missingParts.join(', ')}. Each meal (Breakfast, Lunch, Dinner) requires both a Carb and a Viand.`;
+  }
+
+  return null;
+});
+
+const isMealPlanIncomplete = computed(() => !!incompleteMealReason.value);
+
 function openAssignModal(patient, existingMeal) {
   modalPatient.value = patient;
   editingMeal.value = existingMeal ?? null;
@@ -1058,6 +1126,11 @@ function closeModal() {
 }
 
 function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) {
+  // 🍽️ Rule 0: Completeness Check (STRICT) - Prevent empty or incomplete meal assignments
+  if (isMealPlanIncomplete.value) {
+    return incompleteMealReason.value;
+  }
+
   // 📅 Rule 1: No Past Dates (STRICT)
   const dateToCheck = assignDate || modalForm.value.date || today;
   if (dateToCheck < today) {
@@ -1127,6 +1200,10 @@ async function handleModalSubmit() {
   if (!modalPatient.value) return;
 
   modalError.value = '';
+  if (isMealPlanIncomplete.value) {
+    modalError.value = incompleteMealReason.value;
+    return;
+  }
   const selectedDishesList = [
     modalForm.value.breakfastCarb, modalForm.value.breakfastProtein, modalForm.value.breakfastSide,
     modalForm.value.lunchCarb, modalForm.value.lunchProtein, modalForm.value.lunchSide,
