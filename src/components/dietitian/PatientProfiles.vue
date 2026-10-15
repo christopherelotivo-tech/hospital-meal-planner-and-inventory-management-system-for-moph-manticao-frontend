@@ -142,14 +142,14 @@
                 {{ p.physician }}
               </td>
 
-              <!-- Actions (Read-Only Medical Card View) -->
-              <td class="px-6 py-4 align-top text-center">
+              <!-- Action: View Medical Profile -->
+              <td class="px-6 py-4 align-top text-center whitespace-nowrap">
                 <button 
                   @click="openDetailsModal(p)"
-                  class="inline-flex items-center px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs hover:shadow-sm"
+                  class="inline-flex items-center px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl transition-all shadow-2xs hover:shadow-xs group"
                   title="View full medical profile and doctor orders"
                 >
-                  <Eye :size="14" class="mr-1.5" />
+                  <Eye :size="14" class="mr-1.5 text-emerald-600 group-hover:scale-110 transition-transform" />
                   <span>View Medical Profile</span>
                 </button>
               </td>
@@ -168,7 +168,7 @@
 
     <!-- Patient Medical Profile Modal (STRICTLY READ-ONLY) -->
     <transition name="fade">
-      <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div v-if="isModalOpen" @click="closeModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col" @click.stop>
           
           <!-- Modal Header -->
@@ -213,12 +213,24 @@
                     <p class="text-[10px] text-gray-500 font-medium">Licensed Physician Clinical Directives (Read-Only Access)</p>
                   </div>
                 </div>
-                <span v-if="selectedPrescription" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                  ✓ Active Physician Order
-                </span>
-                <span v-else class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                  ⚠ Pending Doctor Prescription
-                </span>
+                <div class="flex items-center space-x-2">
+                  <span v-if="selectedPrescription" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    ✓ Active Physician Order
+                  </span>
+                  <button 
+                    v-if="selectedPrescription"
+                    type="button"
+                    @click="goToMealAssignment"
+                    class="hidden sm:inline-flex items-center px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-2xs hover:shadow-xs transition-colors"
+                    title="Assign meals for this patient"
+                  >
+                    <Utensils :size="12" class="mr-1.5" />
+                    <span>Assign Meals</span>
+                  </button>
+                  <span v-else class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                    ⚠ Pending Doctor Prescription
+                  </span>
+                </div>
               </div>
 
               <!-- Case A: Active Prescription Exists -->
@@ -532,7 +544,7 @@ import {
   Utensils
 } from 'lucide-vue-next';
 
-const emit = defineEmits(['navigate']);
+const emit = defineEmits(['navigate', 'navigate-with-patient']);
 const dataStore = useDataStore();
 
 const searchQuery = ref('');
@@ -551,7 +563,7 @@ const malePatients = computed(() => activePatients.value.filter((p) => p.gender 
 const femalePatients = computed(() => activePatients.value.filter((p) => p.gender === 'Female').length);
 
 function getPatientPrescription(patientId) {
-  return dataStore.prescriptions.find((rx) => rx.patientId === patientId && rx.status === 'Active');
+  return dataStore.prescriptions.find((rx) => String(rx.patientId) === String(patientId) && rx.status === 'Active');
 }
 
 const selectedPrescription = computed(() => {
@@ -624,8 +636,15 @@ function closeModal() {
 }
 
 function goToMealAssignment() {
-  closeModal();
-  emit('navigate', 'meals');
+  if (!selectedPatient.value) return;
+  const patientId = selectedPatient.value.id;
+  dataStore.requestMealAssignment(patientId);
+  isModalOpen.value = false;
+  selectedPatient.value = null;
+  emit('navigate-with-patient', {
+    module: 'meals',
+    patientId: patientId
+  });
 }
 
 function formatDate(dateStr) {
@@ -653,9 +672,12 @@ function toTitleCase(str) {
 </script>
 
 <style scoped>
-.fade-enter-active,
-.fade-leave-active {
+.fade-enter-active {
   transition: opacity 0.2s ease;
+}
+.fade-leave-active {
+  transition: opacity 0.15s ease;
+  pointer-events: none;
 }
 .fade-enter-from,
 .fade-leave-to {

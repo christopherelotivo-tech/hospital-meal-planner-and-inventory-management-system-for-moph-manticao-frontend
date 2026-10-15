@@ -18,15 +18,15 @@
           v-for="item in menuItems"
           :key="item.id"
           @click="selectModule(item.id); closeMobile && closeMobile()"
-          class="w-full flex items-center px-4 py-3 rounded-lg transition-all duration-200 text-sm font-medium whitespace-normal"
+          class="w-full flex items-center text-left px-3.5 py-3 rounded-xl transition-all duration-200 text-sm font-medium"
           :class="[
-            currentModule === item.id ? 'bg-[#00a67e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
+            currentModule === item.id ? 'bg-[#00a67e] text-white shadow-sm shadow-emerald-700/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
             desktopSidebarOpen ? 'space-x-3' : 'justify-center'
           ]"
           :title="!desktopSidebarOpen ? item.label : ''"
         >
           <component :is="item.icon" :size="18" class="shrink-0" />
-          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] whitespace-normal leading-tight tracking-wide">{{ item.label }}</span>
+          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] text-left whitespace-nowrap leading-tight tracking-wide">{{ item.label }}</span>
         </button>
         <!-- Mobile only logout -->
         <button
@@ -131,13 +131,14 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { User, LayoutDashboard, Users, FileText, UserCog, BarChart2, LogOut, ChevronDown, Settings } from 'lucide-vue-next';
+import { User, LayoutDashboard, Users, Bed, FileText, UserCog, BarChart2, LogOut, ChevronDown, Settings } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import AdmissionsDashboard from '@/components/admissions/AdmissionsDashboard.vue';
 import PatientList from '@/components/admissions/PatientList.vue';
 import PatientRecords from '@/components/admissions/PatientRecords.vue';
+import WardManagement from '@/components/admissions/WardManagement.vue';
 import UserManagement from '@/components/admissions/UserManagement.vue';
 import SystemSettings from '@/components/admissions/SystemSettings.vue';
 import ReportsScreen from '@/components/admissions/ReportsScreen.vue';
@@ -163,7 +164,8 @@ onMounted(async () => {
   await Promise.all([
     dataStore.fetchPatients(),
     dataStore.fetchUsers(),
-    dataStore.fetchActivityLogs()
+    dataStore.fetchActivityLogs(),
+    dataStore.fetchWards()
   ]);
 });
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
@@ -171,6 +173,7 @@ onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'patients', label: 'Patients', icon: Users },
+  { id: 'wards', label: 'Ward Management', icon: Bed },
   { id: 'records', label: 'Records', icon: FileText },
   { id: 'reports', label: 'Activity Logs', icon: BarChart2 },
   { id: 'user-management', label: 'User Management', icon: UserCog },
@@ -189,6 +192,8 @@ function handleNavigate(target) {
     selectModule('patients');
   } else if (target === 'reports' || target === 'activity' || target === 'activity-logs') {
     selectModule('reports');
+  } else if (target === 'wards') {
+    selectModule('wards');
   } else if (target === 'records') {
     selectModule('records');
   } else {
@@ -200,6 +205,7 @@ function getCurrentModuleComponent() {
   const components = {
     dashboard: AdmissionsDashboard,
     patients: PatientList,
+    wards: WardManagement,
     records: PatientRecords,
     reports: ReportsScreen,
     'user-management': UserManagement,

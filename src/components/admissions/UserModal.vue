@@ -54,7 +54,7 @@
                     <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-dashed border-gray-200 bg-gray-50 flex items-center justify-center">
                       <img v-if="form.photo" :src="form.photo" alt="Profile" class="w-full h-full object-cover" />
                       <div v-else class="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#e6f4f1] to-[#c0ebe0]">
-                        <span class="text-2xl font-bold font-dm-serif text-[#00a67e]">{{ form.name ? form.name.charAt(0).toUpperCase() : '?' }}</span>
+                        <span class="text-2xl font-bold font-dm-serif text-[#00a67e]">{{ form.firstName ? form.firstName.charAt(0).toUpperCase() : (form.name ? form.name.charAt(0).toUpperCase() : '?') }}</span>
                       </div>
                     </div>
                     <label for="photoUpload" class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#00a67e] text-white flex items-center justify-center cursor-pointer shadow-md hover:bg-[#008a61] transition-colors" title="Upload photo">
@@ -78,9 +78,20 @@
                   </div>
                 </div>
 
-                <div class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Full Name <span class="text-red-500">*</span></label>
-                  <input v-model="form.name" @input="form.name = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dr. Ana Lopez" />
+                <!-- Separated Name Fields -->
+                <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">First Name <span class="text-red-500">*</span></label>
+                    <input v-model="form.firstName" @input="form.firstName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Ana" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Middle Name / Initial <span class="text-xs text-gray-400 font-normal">(Optional)</span></label>
+                    <input v-model="form.middleName" @input="form.middleName = toTitleCase($event.target.value)" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Santos or S." />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Last Name <span class="text-red-500">*</span></label>
+                    <input v-model="form.lastName" @input="form.lastName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Lopez" />
+                  </div>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Role <span class="text-red-500">*</span></label>
@@ -181,7 +192,23 @@ const passwordResetSent = ref(false);
 const loading = ref(false);
 const errorMessage = ref('');
 
+function parseNameParts(fullName) {
+  if (!fullName) return { first: '', middle: '', last: '' };
+  const clean = fullName.trim().replace(/^(Dr\.|Mr\.|Mrs\.|Ms\.)\s+/i, '');
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return { first: parts[0], middle: '', last: '' };
+  if (parts.length === 2) return { first: parts[0], middle: '', last: parts[1] };
+  return {
+    first: parts[0],
+    middle: parts.slice(1, -1).join(' '),
+    last: parts[parts.length - 1]
+  };
+}
+
 const form = ref({
+  firstName: '',
+  middleName: '',
+  lastName: '',
   name: '',
   username: '',
   role: '',
@@ -211,32 +238,27 @@ function copyPassword() {
 }
 
 function printCredentials(data) {
-  const printWindow = window.open('', '', 'height=600,width=800');
-  if (!printWindow) {
-    alert("Popup blocked! Please allow popups to print credentials.");
-    return;
-  }
-  printWindow.document.write('<html><head><title>User Credentials</title>');
-  printWindow.document.write('<style>body{font-family:sans-serif;padding:40px;color:#333;} .card{border:2px dashed #ccc;padding:30px;border-radius:12px;max-width:500px;margin:0 auto;} .row{margin-bottom:12px;font-size:14px;} .label{font-weight:bold;display:inline-block;width:120px;color:#666;} h2{text-align:center;color:#00a67e;margin-top:0;}</style>');
-  printWindow.document.write('</head><body>');
-  printWindow.document.write('<div class="card">');
-  printWindow.document.write('<h2>Hospital Meal Planner</h2>');
-  printWindow.document.write('<p style="text-align:center;font-weight:bold;margin-bottom:30px;">User Account Credentials</p>');
-  printWindow.document.write('<div class="row"><span class="label">Name:</span> ' + (data.name || 'Not provided') + '</div>');
-  printWindow.document.write('<div class="row"><span class="label">Role:</span> ' + (data.role || 'Not provided') + '</div>');
-  printWindow.document.write('<div class="row"><span class="label">Department:</span> ' + (data.department || 'N/A') + '</div>');
-  printWindow.document.write('<hr style="border:0;border-top:1px solid #eee;margin:20px 0;"/>');
-  printWindow.document.write('<div class="row"><span class="label">Email:</span> ' + (data.email || 'Not provided') + '</div>');
-  printWindow.document.write('<div class="row"><span class="label">Username:</span> ' + (data.username || data.email || 'Not provided') + '</div>');
-  printWindow.document.write('<div class="row"><span class="label">Password:</span> <strong style="font-family:monospace;font-size:16px;background:#f5f5f5;padding:2px 6px;border-radius:4px;">' + data.password + '</strong></div>');
-  printWindow.document.write('<p style="margin-top:30px;font-size:11px;color:#888;text-align:center;">Please keep these credentials secure and do not share them with anyone.</p>');
-  printWindow.document.write('</div></body></html>');
-  printWindow.document.close();
-  printWindow.focus();
+  const html = `<html><head><title>User Credentials</title><style>body{font-family:sans-serif;padding:40px;color:#333;} .card{border:2px dashed #ccc;padding:30px;border-radius:12px;max-width:500px;margin:0 auto;} .row{margin-bottom:12px;font-size:14px;} .label{font-weight:bold;display:inline-block;width:120px;color:#666;} h2{text-align:center;color:#00a67e;margin-top:0;}</style></head><body><div class="card"><h2>Hospital Meal Planner</h2><p style="text-align:center;font-weight:bold;margin-bottom:30px;">User Account Credentials</p><div class="row"><span class="label">Name:</span> ` + (data.name || 'Not provided') + `</div><div class="row"><span class="label">Role:</span> ` + (data.role || 'Not provided') + `</div><div class="row"><span class="label">Department:</span> ` + (data.department || 'N/A') + `</div><hr style="border:0;border-top:1px solid #eee;margin:20px 0;"/><div class="row"><span class="label">Email:</span> ` + (data.email || 'Not provided') + `</div><div class="row"><span class="label">Username:</span> ` + (data.username || data.email || 'Not provided') + `</div><div class="row"><span class="label">Password:</span> <strong style="font-family:monospace;font-size:16px;background:#f5f5f5;padding:2px 6px;border-radius:4px;">` + data.password + `</strong></div><p style="margin-top:30px;font-size:11px;color:#888;text-align:center;">Please keep these credentials secure and do not share them with anyone.</p></div></body></html>`;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+  iframe.contentDocument.write(html);
+  iframe.contentDocument.close();
+  iframe.contentWindow.focus();
   setTimeout(() => {
-    printWindow.print();
-    printWindow.close();
-  }, 250);
+    iframe.contentWindow.print();
+    setTimeout(() => {
+      if (document.body.contains(iframe)) {
+        document.body.removeChild(iframe);
+      }
+    }, 2000);
+  }, 100);
 }
 
 watch(() => props.show, (isShowing) => {
@@ -249,8 +271,15 @@ watch(() => props.userToEdit, (newVal) => {
   passwordResetSent.value = false;
   errorMessage.value = '';
   if (newVal) {
+    const parsed = parseNameParts(newVal.name);
+    const fName = newVal.firstName || parsed.first;
+    const mName = newVal.middleName || parsed.middle;
+    const lName = newVal.lastName || parsed.last;
     form.value = {
-      name: newVal.name || '',
+      firstName: fName,
+      middleName: mName,
+      lastName: lName,
+      name: newVal.name || [fName, mName, lName].filter(Boolean).join(' '),
       username: newVal.username || '',
       role: newVal.role || '',
       department: newVal.department || '',
@@ -261,6 +290,9 @@ watch(() => props.userToEdit, (newVal) => {
     };
   } else {
     form.value = {
+      firstName: '',
+      middleName: '',
+      lastName: '',
       name: '',
       username: '',
       role: '',
@@ -274,7 +306,10 @@ watch(() => props.userToEdit, (newVal) => {
 }, { immediate: true });
 
 async function handleSubmit() {
-  if (!form.value.name || !form.value.role || !form.value.email || !form.value.username) return;
+  const fullName = [form.value.firstName, form.value.middleName, form.value.lastName].filter(Boolean).join(' ');
+  form.value.name = fullName;
+
+  if (!form.value.firstName || !form.value.lastName || !form.value.role || !form.value.email || !form.value.username) return;
 
   // Block submission if passwords mismatch when creating a new user
   if (false) return; // Removed passwordMismatch check
@@ -283,15 +318,18 @@ async function handleSubmit() {
   errorMessage.value = '';
 
   const userData = {
-    name: form.value.name,
+    firstName: form.value.firstName,
+    middleName: form.value.middleName,
+    lastName: form.value.lastName,
+    name: fullName,
     username: form.value.username,
     role: form.value.role,
     department: form.value.department,
     contactNumber: form.value.contactNumber,
     email: form.value.email,
-    username: form.value.username,
     photo: form.value.photo,
-    password: form.value.password
+    password: form.value.password,
+    forcePasswordChange: true
   };
 
   try {

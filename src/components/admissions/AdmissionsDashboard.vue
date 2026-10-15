@@ -18,9 +18,9 @@
       <!-- Card 1: Logistical Occupancy Census -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-green-500">
         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Logistical Occupancy Census</p>
-        <h3 class="text-2xl font-bold text-slate-800 mb-3">{{ activePatients }} / 100 Beds Occupied</h3>
+        <h3 class="text-2xl font-bold text-slate-800 mb-3">{{ activePatients }} / {{ totalHospitalBeds }} Beds Occupied</h3>
         <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-          <div class="bg-green-500 h-full rounded-full transition-all duration-500" :style="`width: ${(activePatients/100)*100}%`"></div>
+          <div class="bg-green-500 h-full rounded-full transition-all duration-500" :style="`width: ${totalHospitalBeds > 0 ? (activePatients / totalHospitalBeds) * 100 : 0}%`"></div>
         </div>
       </div>
 
@@ -66,6 +66,10 @@
       <button @click="$emit('navigate', 'discharge')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
         <Clock :size="18" />
         <span>Process Discharge</span>
+      </button>
+      <button @click="$emit('navigate', 'wards')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
+        <DoorOpen :size="18" />
+        <span>Manage Wards & Rooms</span>
       </button>
       </div>
 
@@ -120,13 +124,27 @@ import {
   Activity,
   LogOut,
   Sparkles,
+  DoorOpen,
   FileText  } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
 
 onMounted(async () => {
-  await dataStore.fetchActivityLogs();
+  await Promise.all([
+    dataStore.fetchActivityLogs(),
+    dataStore.fetchWards()
+  ]);
+});
+
+const totalHospitalBeds = computed(() => {
+  if (dataStore.wardSummary?.total_hospital_beds) {
+    return dataStore.wardSummary.total_hospital_beds;
+  }
+  if (dataStore.wards && dataStore.wards.length > 0) {
+    return dataStore.wards.filter(w => w.status === 'Active').reduce((sum, w) => sum + (w.bed_capacity || 0), 0);
+  }
+  return 80;
 });
 const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 

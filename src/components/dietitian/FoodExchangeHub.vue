@@ -232,6 +232,7 @@ import {
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import api from '@/utils/api';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 
 const activeTab = ref('table');
 
@@ -248,8 +249,24 @@ const defaultExchangeList = [
   { group: "Sugar", cho: '5', pro: '-', fat: '-', energy: '20' },
 ];
 
-const exchangeList = ref(JSON.parse(localStorage.getItem('moph_food_exchange_list')) || JSON.parse(JSON.stringify(defaultExchangeList)));
+const getStoredExchangeList = () => {
+  try {
+    const raw = localStorage.getItem('moph_food_exchange_list');
+    if (raw && raw !== 'undefined' && raw !== 'null') {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to parse moph_food_exchange_list from localStorage:', e);
+  }
+  return JSON.parse(JSON.stringify(defaultExchangeList));
+};
+
+const exchangeList = ref(getStoredExchangeList());
 const isEditingTable = ref(false);
+const showResetConfirm = ref(false);
 
 function saveTable() {
   localStorage.setItem('moph_food_exchange_list', JSON.stringify(exchangeList.value));
@@ -257,10 +274,13 @@ function saveTable() {
 }
 
 function resetTable() {
-  if(confirm("Are you sure you want to reset the table to its default values?")) {
-    exchangeList.value = JSON.parse(JSON.stringify(defaultExchangeList));
-    saveTable();
-  }
+  showResetConfirm.value = true;
+}
+
+function confirmReset() {
+  exchangeList.value = JSON.parse(JSON.stringify(defaultExchangeList));
+  saveTable();
+  showResetConfirm.value = false;
 }
 
 const printTable = () => {

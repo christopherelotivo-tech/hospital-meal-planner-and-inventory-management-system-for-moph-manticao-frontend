@@ -238,15 +238,16 @@
                   class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white"
                 >
                   <option value="" disabled>Select an allergen to add</option>
-                  <option value="Dairy">Dairy</option>
-                  <option value="Eggs">Eggs</option>
                   <option value="Fish">Fish</option>
+                  <option value="Eggs">Egg / Eggs</option>
                   <option value="Gluten">Gluten</option>
-                  <option value="Peanuts">Peanuts</option>
-                  <option value="Seafood">Seafood</option>
-                  <option value="Shellfish">Shellfish</option>
+                  <option value="Milk">Milk / Dairy</option>
+                  <option value="Peanuts">Peanut / Peanuts</option>
+                  <option value="Crustaceans">Crustaceans (Shrimp, Crab)</option>
                   <option value="Soy">Soy</option>
                   <option value="Tree Nuts">Tree Nuts</option>
+                  <option value="Sesame">Sesame</option>
+                  <option value="Shellfish">Shellfish</option>
                   <option value="Wheat">Wheat</option>
                   <option value="Others">Others (specify below)</option>
                 </select>
@@ -258,7 +259,7 @@
                     type="text"
                     @keydown.enter.prevent="addCustomAllergy"
                     class="flex-1 px-4 py-2 border-2 border-blue-300 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm"
-                    placeholder="e.g. Mangoes, Durian..."
+                    placeholder="e.g. Mango, Honey, Garlic, Strawberries..."
                     autofocus
                   />
                   <button

@@ -1,0 +1,503 @@
+/**
+ * Clinical Conflict Checker Utility for MOPH-Manticao Hospital Meal Planner
+ * 
+ * Strict Clinical Safety Rules:
+ * 1. Checks BOTH Patient Allergies AND Patient Dietary Restrictions.
+ * 2. Connects both to the ingredients of every dish in the Dish Menu.
+ * 3. A dish must be blocked if it violates either a confirmed patient allergy OR an applicable dietary restriction.
+ * 4. Logic: Patient Allergies OR Patient Dietary Restrictions = Conflict -> Block Dish Assignment.
+ * 5. Identifies the exact ingredient causing each conflict.
+ * 6. If both conflicts occur (e.g. Shrimp allergy + Pork restriction), BOTH are displayed. Never early-terminates on first match.
+ * 
+ * Format:
+ * Cannot Assign This Dish
+ * - Allergy Conflict: Shrimp — Ingredient found: Shrimp Paste.
+ * - Dietary Restriction Conflict: Pork — Ingredient found: Lard.
+ */
+
+export const PLACEHOLDER_KEYWORDS = [
+  'none', 'n/a', 'na', 'nil', 'null', '-', 'none reported',
+  'no restrictions', 'no specific restrictions', 'no allergies',
+  'no known allergies', 'nka', 'nkda'
+];
+
+/**
+ * Normalizes an array or comma-separated string of patient requirements.
+ */
+export function normalizeRequirementList(raw) {
+  if (!raw) return [];
+  const list = new Set();
+  const addFiltered = (val) => {
+    if (!val) return;
+    const str = String(val).trim();
+    if (str && !PLACEHOLDER_KEYWORDS.includes(str.toLowerCase())) {
+      list.add(str);
+    }
+  };
+
+  const arr = Array.isArray(raw) ? raw : [raw];
+  arr.forEach(item => {
+    if (typeof item === 'string') {
+      item.split(',').forEach(sub => addFiltered(sub));
+    } else {
+      addFiltered(item);
+    }
+  });
+
+  return Array.from(list);
+}
+
+/**
+ * Extracts all confirmed allergies from a patient profile and active prescription.
+ */
+export function extractPatientAllergies(patient, prescription = null) {
+  const set = new Set();
+  const add = (val) => normalizeRequirementList(val).forEach(v => set.add(v));
+
+  if (patient?.allergies) add(patient.allergies);
+  if (patient?.otherAllergies) add(patient.otherAllergies);
+  if (patient?.other_allergies) add(patient.other_allergies);
+
+  if (prescription?.allergies) add(prescription.allergies);
+
+  return Array.from(set);
+}
+
+/**
+ * Extracts all confirmed dietary restrictions from a patient profile and active prescription.
+ */
+export function extractPatientRestrictions(patient, prescription = null) {
+  const set = new Set();
+  const add = (val) => normalizeRequirementList(val).forEach(v => set.add(v));
+
+  if (patient?.dietaryRestrictions) add(patient.dietaryRestrictions);
+  if (patient?.dietary_restrictions) add(patient.dietary_restrictions);
+  if (patient?.restrictions) add(patient.restrictions);
+
+  if (prescription?.restrictions) add(prescription.restrictions);
+
+  return Array.from(set);
+}
+
+/**
+ * Helper to test if a keyword matches inside a haystack string (case-insensitive with plural variations).
+ */
+export function isKeywordMatch(haystack, needle) {
+  if (!haystack || !needle) return false;
+  const h = String(haystack).toLowerCase().trim();
+  const n = String(needle).toLowerCase().trim();
+  if (!h || !n) return false;
+
+  if (h === n) return true;
+  const hTrimS = h.endsWith('s') ? h.slice(0, -1) : h;
+  const nTrimS = n.endsWith('s') ? n.slice(0, -1) : n;
+  if (hTrimS === nTrimS) return true;
+
+  if (h.includes(n)) return true;
+  if (n.length >= 4 && n.includes(h)) return true;
+
+  // Word boundary regex with optional plural 's'
+  try {
+    const escaped = nTrimS.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`\\b${escaped}(s)?\\b`, 'i');
+    return regex.test(h);
+  } catch (e) {
+    return h.includes(nTrimS);
+  }
+}
+
+/**
+ * Returns prohibited ingredient keywords for a given dietary restriction.
+ */
+export function getDietaryRestrictionKeywords(restriction) {
+  const r = String(restriction || '').toLowerCase().trim();
+  if (!r) return [];
+
+  // 1. Pork / Swine / Baboy restrictions
+  if (
+    r.includes('pork') ||
+    r.includes('baboy') ||
+    r.includes('pig') ||
+    r.includes('swine') ||
+    r.includes('halal') ||
+    r.includes('no pork')
+  ) {
+    return [
+      'pork', 'baboy', 'lard', 'pork lard', 'bacon', 'ham', 'chorizo', 'longganisa',
+      'chicharon', 'lechon', 'liempo', 'pork cubes', 'pork seasoning', 'prosciutto',
+      'pancetta', 'gelatin', 'carnitas', 'tocino', 'pork belly', 'pork chop',
+      'pork ribs', 'pork tenderloin', 'pork shoulder', 'pork broth', 'pork stock'
+    ];
+  }
+
+  // 2. Beef / Cow / Baka restrictions
+  if (r.includes('beef') || r.includes('baka') || r.includes('cow') || r.includes('no beef')) {
+    return [
+      'beef', 'baka', 'beef cubes', 'beef seasoning', 'ox', 'veal', 'brisket',
+      'corned beef', 'suet', 'tallow', 'beef broth', 'beef stock', 'sirloin', 'ribeye'
+    ];
+  }
+
+  // 3. Chicken / Poultry / Manok restrictions
+  if (r.includes('chicken') || r.includes('manok') || r.includes('poultry')) {
+    return ['chicken', 'manok', 'poultry', 'chicken cubes', 'chicken seasoning', 'turkey', 'duck', 'chicken broth'];
+  }
+
+  // 4. Fish / Isda restrictions
+  if (r.includes('fish') || r.includes('isda')) {
+    return ['fish', 'isda', 'bangus', 'tilapia', 'tuna', 'salmon', 'cod', 'patis', 'fish sauce', 'anchovy', 'sardine', 'mackerel'];
+  }
+
+  // 5. Seafood / Shellfish restrictions
+  if (r.includes('seafood') || r.includes('shellfish') || r.includes('crustacean')) {
+    return [
+      'shrimp', 'prawn', 'crab', 'lobster', 'hipon', 'alimango', 'alimasag', 'squid',
+      'pusit', 'octopus', 'shellfish', 'crustacean', 'mollusk', 'clam', 'mussel',
+      'tahong', 'oyster', 'talaba', 'scallop', 'shrimp paste', 'bagoong', 'shrimp powder', 'alamang'
+    ];
+  }
+
+  // 6. Vegetarian / Vegan restrictions
+  if (r.includes('vegetarian') || r.includes('vegan') || r.includes('no meat')) {
+    return [
+      'pork', 'beef', 'chicken', 'meat', 'fish', 'seafood', 'poultry', 'lard',
+      'gelatin', 'bacon', 'ham', 'lamb', 'mutton', 'veal', 'bagoong', 'patis'
+    ];
+  }
+
+  // Default: the restriction itself and words
+  return [r];
+}
+
+/**
+ * Checks if a patient allergen requirement matches an allergen category or known alias.
+ */
+export function isAllergenCategoryEquivalent(patientAllergy, candidateCategory) {
+  const p = String(patientAllergy || '').toLowerCase().trim();
+  const c = String(candidateCategory || '').toLowerCase().trim();
+  if (!p || !c) return false;
+  if (p === c) return true;
+
+  // Crustaceans / Shellfish / Shrimp / Hipon
+  const crustaceanKeywords = ['shrimp', 'prawn', 'crab', 'lobster', 'hipon', 'alimango', 'alimasag', 'crustacean', 'crustaceans', 'shellfish', 'alamang', 'bagoong'];
+  if (crustaceanKeywords.some(k => p.includes(k)) && crustaceanKeywords.some(k => c.includes(k))) {
+    return true;
+  }
+
+  // Peanuts / Tree Nuts
+  const nutKeywords = ['peanut', 'peanuts', 'mani', 'tree nut', 'tree nuts', 'nut', 'nuts', 'cashew', 'almond', 'walnut'];
+  if (nutKeywords.some(k => p.includes(k)) && nutKeywords.some(k => c.includes(k))) {
+    return true;
+  }
+
+  // Fish / Seafood
+  const fishKeywords = ['fish', 'isda', 'patis', 'seafood'];
+  if (fishKeywords.some(k => p.includes(k)) && fishKeywords.some(k => c.includes(k))) {
+    return true;
+  }
+
+  // Milk / Dairy
+  const dairyKeywords = ['milk', 'dairy', 'gatas', 'cheese', 'butter', 'lactose', 'casein', 'whey'];
+  if (dairyKeywords.some(k => p.includes(k)) && dairyKeywords.some(k => c.includes(k))) {
+    return true;
+  }
+
+  // Egg / Eggs
+  const eggKeywords = ['egg', 'eggs', 'itlog', 'mayonnaise', 'albumin'];
+  if (eggKeywords.some(k => p.includes(k)) && eggKeywords.some(k => c.includes(k))) {
+    return true;
+  }
+
+  // Gluten / Wheat
+  const glutenKeywords = ['gluten', 'wheat', 'flour', 'bread', 'trigo'];
+  if (glutenKeywords.some(k => p.includes(k)) && glutenKeywords.some(k => c.includes(k))) {
+    return true;
+  }
+
+  // Soy / Soya
+  const soyKeywords = ['soy', 'soya', 'tofu', 'tokwa', 'soy sauce'];
+  if (soyKeywords.some(k => p.includes(k)) && soyKeywords.some(k => c.includes(k))) {
+    return true;
+  }
+
+  return c.includes(p) || p.includes(c);
+}
+
+/**
+ * Checks if a candidate category matches a dietary restriction.
+ */
+export function isRestrictionCategoryEquivalent(restriction, candidateCategory) {
+  const r = String(restriction || '').toLowerCase().trim();
+  const c = String(candidateCategory || '').toLowerCase().trim();
+  if (!r || !c) return false;
+  if (r === c) return true;
+
+  if ((r.includes('pork') || r.includes('baboy') || r.includes('swine')) && (c === 'pork' || c === 'meat/poultry' || c === 'meat')) {
+    return true;
+  }
+  if ((r.includes('beef') || r.includes('baka')) && (c === 'beef' || c === 'meat/poultry' || c === 'meat')) {
+    return true;
+  }
+  if ((r.includes('chicken') || r.includes('poultry')) && (c === 'chicken' || c === 'poultry' || c === 'meat/poultry')) {
+    return true;
+  }
+
+  return c.includes(r) || r.includes(c);
+}
+
+/**
+ * Comprehensive Evaluation: Checks dish against Patient Allergies AND Dietary Restrictions.
+ * 
+ * Returns:
+ * {
+ *   hasConflict: boolean,
+ *   allergyConflicts: [{ requirement, ingredients: string[] }],
+ *   restrictionConflicts: [{ requirement, ingredients: string[] }],
+ *   reviewWarnings: string[],
+ *   formattedMessage: string | null
+ * }
+ */
+export function evaluateDishConflicts(dish, patientAllergies = [], patientRestrictions = [], inventoryItems = []) {
+  if (!dish) {
+    return {
+      hasConflict: false,
+      allergyConflicts: [],
+      restrictionConflicts: [],
+      reviewWarnings: [],
+      formattedMessage: null
+    };
+  }
+
+  const allergies = normalizeRequirementList(patientAllergies);
+  const restrictions = normalizeRequirementList(patientRestrictions);
+
+  // Dish metadata
+  const dishName = dish.name || '';
+  const dishNameLower = dishName.toLowerCase();
+  const dishAllergens = (dish.allergens || []).map(a => String(a).toLowerCase().trim());
+
+  // Extract ingredients from dish
+  const rawIngredients = Array.isArray(dish.ingredients) ? dish.ingredients : [];
+  const inventoryMap = new Map();
+  if (Array.isArray(inventoryItems)) {
+    inventoryItems.forEach(item => {
+      if (item && item.name) {
+        inventoryMap.set(item.name.toLowerCase().trim(), item);
+      }
+    });
+  }
+
+  // Pre-process ingredient list with inventory composition & metadata
+  const parsedIngredients = rawIngredients.map(ing => {
+    const name = typeof ing === 'string' ? ing : (ing?.name || '');
+    const nameLower = name.toLowerCase().trim();
+    const inv = inventoryMap.get(nameLower) || (typeof ing === 'object' ? ing : null);
+
+    const composition = (inv?.product_composition || inv?.productComposition || '').toLowerCase();
+    const allergens = Array.isArray(inv?.allergens) ? inv.allergens.map(a => String(a).toLowerCase().trim()) : [];
+    const isVerified = inv?.is_allergen_verified ?? inv?.isAllergenVerified ?? false;
+
+    return {
+      name,
+      nameLower,
+      composition,
+      allergens,
+      isVerified
+    };
+  }).filter(ing => ing.name.length > 0);
+
+  const allergyConflicts = [];
+  const restrictionConflicts = [];
+  const reviewWarnings = [];
+
+  // ─────────────────────────────────────────────────────────────────
+  // CHECK 1: PATIENT ALLERGIES
+  // ─────────────────────────────────────────────────────────────────
+  for (const allergen of allergies) {
+    const aClean = allergen.trim();
+    const aLow = aClean.toLowerCase();
+    if (!aLow) continue;
+
+    const matchedIngredients = new Set();
+
+    // A. Check dish ingredients
+    for (const item of parsedIngredients) {
+      let isMatch = false;
+
+      // 1. Direct keyword match in ingredient name
+      if (isKeywordMatch(item.nameLower, aLow)) {
+        isMatch = true;
+      }
+
+      // 2. Mapped allergen categories in ingredient metadata
+      if (!isMatch) {
+        for (const da of item.allergens) {
+          if (isAllergenCategoryEquivalent(aLow, da)) {
+            isMatch = true;
+            break;
+          }
+        }
+      }
+
+      // 3. Product composition inspection (e.g. "Shrimp Powder", "Shrimp Paste")
+      if (!isMatch && item.composition) {
+        if (isKeywordMatch(item.composition, aLow)) {
+          isMatch = true;
+        }
+      }
+
+      // 4. Known allergen category equivalents for common names
+      if (!isMatch) {
+        if (isAllergenCategoryEquivalent(aLow, item.nameLower)) {
+          isMatch = true;
+        }
+      }
+
+      if (isMatch) {
+        matchedIngredients.add(item.name);
+      }
+    }
+
+    // B. Check dish name & dish allergens if no ingredients matched
+    if (matchedIngredients.size === 0) {
+      if (isKeywordMatch(dishNameLower, aLow)) {
+        matchedIngredients.add(dishName);
+      } else {
+        for (const da of dishAllergens) {
+          if (isAllergenCategoryEquivalent(aLow, da)) {
+            matchedIngredients.add(dishName);
+            break;
+          }
+        }
+      }
+    }
+
+    if (matchedIngredients.size > 0) {
+      allergyConflicts.push({
+        requirement: aClean,
+        ingredients: Array.from(matchedIngredients)
+      });
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // CHECK 2: PATIENT DIETARY RESTRICTIONS
+  // ─────────────────────────────────────────────────────────────────
+  for (const restriction of restrictions) {
+    const rClean = restriction.trim();
+    const rLow = rClean.toLowerCase();
+    if (!rLow) continue;
+
+    const matchedIngredients = new Set();
+    const targetKeywords = getDietaryRestrictionKeywords(rLow);
+
+    // A. Check dish ingredients
+    for (const item of parsedIngredients) {
+      let isMatch = false;
+
+      // 1. Prohibited keywords in ingredient name (e.g. Pork, Lard, Pork Cubes)
+      for (const kw of targetKeywords) {
+        if (isKeywordMatch(item.nameLower, kw)) {
+          isMatch = true;
+          break;
+        }
+      }
+
+      // 2. Prohibited keywords in product composition
+      if (!isMatch && item.composition) {
+        for (const kw of targetKeywords) {
+          if (item.composition.includes(kw)) {
+            isMatch = true;
+            break;
+          }
+        }
+      }
+
+      // 3. Category match on ingredient's allergen tags or categories
+      if (!isMatch) {
+        for (const da of item.allergens) {
+          if (isRestrictionCategoryEquivalent(rLow, da)) {
+            isMatch = true;
+            break;
+          }
+        }
+      }
+
+      if (isMatch) {
+        matchedIngredients.add(item.name);
+      }
+    }
+
+    // B. Check dish name if no ingredients matched directly
+    if (matchedIngredients.size === 0) {
+      for (const kw of targetKeywords) {
+        if (isKeywordMatch(dishNameLower, kw)) {
+          matchedIngredients.add(dishName);
+          break;
+        }
+      }
+    }
+
+    if (matchedIngredients.size > 0) {
+      restrictionConflicts.push({
+        requirement: rClean,
+        ingredients: Array.from(matchedIngredients)
+      });
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // CHECK 3: UNVERIFIED / MISSING INGREDIENT REVIEW WARNING
+  // ─────────────────────────────────────────────────────────────────
+  if (parsedIngredients.length === 0 && dishName) {
+    reviewWarnings.push(`${dishName} (No recipe ingredients recorded)`);
+  }
+
+  for (const item of parsedIngredients) {
+    if (!item.isVerified && item.allergens.length === 0 && !item.composition) {
+      // Ingredient has unknown composition and is unverified
+      // Only warn if not already causing a hard conflict
+      reviewWarnings.push(item.name);
+    }
+  }
+
+  const hasHardConflict = allergyConflicts.length > 0 || restrictionConflicts.length > 0;
+  const hasConflict = hasHardConflict || reviewWarnings.length > 0;
+
+  let formattedMessage = null;
+  if (hasHardConflict) {
+    const lines = ['Cannot Assign This Dish'];
+
+    allergyConflicts.forEach(ac => {
+      const ingList = ac.ingredients.join(', ');
+      lines.push(`- Allergy Conflict: ${ac.requirement} — Ingredient found: ${ingList}.`);
+    });
+
+    restrictionConflicts.forEach(rc => {
+      const ingList = rc.ingredients.join(', ');
+      lines.push(`- Dietary Restriction Conflict: ${rc.requirement} — Ingredient found: ${ingList}.`);
+    });
+
+    formattedMessage = lines.join('\n');
+  } else if (reviewWarnings.length > 0) {
+    const uniqueWarns = Array.from(new Set(reviewWarnings)).join(', ');
+    formattedMessage = `Cannot Assign This Dish\n- Review Warning: Dish contains unverified ingredient(s): ${uniqueWarns}. Please verify allergen and dietary safety before assigning.`;
+  }
+
+  return {
+    hasConflict,
+    hasHardConflict,
+    allergyConflicts,
+    restrictionConflicts,
+    reviewWarnings,
+    formattedMessage
+  };
+}
+
+/**
+ * Returns formatted conflict string or null if safe.
+ */
+export function checkPatientDishConflicts(dish, patientAllergies = [], patientRestrictions = [], inventoryItems = []) {
+  const result = evaluateDishConflicts(dish, patientAllergies, patientRestrictions, inventoryItems);
+  return result.formattedMessage;
+}

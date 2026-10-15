@@ -18,7 +18,7 @@
           v-for="item in menuItems"
           :key="item.id"
           @click="selectModule(item.id); closeMobile && closeMobile()"
-          class="w-full flex items-center px-4 py-3 rounded-lg transition-all duration-200 text-sm font-medium whitespace-normal"
+          class="w-full flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-sm font-medium whitespace-normal text-left cursor-pointer"
           :class="[
             currentModule === item.id ? 'bg-green-600 text-white shadow-sm' : 'text-gray-600 hover:bg-green-50 hover:text-green-700',
             desktopSidebarOpen ? 'space-x-3' : 'justify-center'
@@ -26,7 +26,7 @@
           :title="!desktopSidebarOpen ? item.label : ''"
         >
           <component :is="item.icon" :size="18" class="shrink-0" />
-          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] whitespace-normal leading-tight tracking-wide">{{ item.label }}</span>
+          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] text-left flex-1 whitespace-normal leading-tight tracking-wide">{{ item.label }}</span>
         </button>
       </nav>
     </template>
@@ -115,7 +115,19 @@
     </template>
 
     <!-- Main Content -->
+    <div v-if="componentError" class="p-8 bg-red-50 border border-red-200 rounded-2xl text-center max-w-xl mx-auto my-12 shadow-sm">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3 font-bold text-xl">!</div>
+      <h3 class="text-lg font-bold text-red-800 mb-1">Notice</h3>
+      <p class="text-sm text-red-600 mb-4">A temporary error occurred while rendering this section.</p>
+      <button 
+        @click="componentError = null; currentModule = 'dashboard'" 
+        class="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-sm"
+      >
+        Return to Dashboard
+      </button>
+    </div>
     <component 
+      v-else
       :is="getCurrentModuleComponent()" 
       @navigate="selectModule" 
       @navigate-with-patient="handleNavigateWithPatient" 
@@ -129,7 +141,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick, onErrorCaptured } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
@@ -156,6 +168,13 @@ const currentModule = ref('dashboard');
 const profileMenuOpen = ref(false);
 const showProfileModal = ref(false);
 const highlightPatientId = ref(null);
+const componentError = ref(null);
+
+onErrorCaptured((err, instance, info) => {
+  console.error('[DietitianPortal] Captured component error:', err, info);
+  componentError.value = err;
+  return false; // prevent error propagation to avoid total portal crash
+});
 
 function getInitials(name) {
   if (!name) return 'DN';
@@ -189,23 +208,24 @@ const menuItems = [
   { id: 'calendar', label: 'Meal Calendar', icon: CalendarCheck },
   { id: 'dish-menu', label: 'Dish Menu', icon: ChefHat },
   { id: 'exchange-hub', label: 'Food Exchange AI', icon: Sparkles },
-  { id: 'meals', label: 'Meal Assignment & Bulk Production', icon: UtensilsCrossed },
-  { id: 'review', label: 'Meal Review Summary', icon: ClipboardCheck },
+  { id: 'meals', label: 'Meal Assignment & Production', icon: UtensilsCrossed },
   { id: 'history', label: 'Service History', icon: History },
   { id: 'reports', label: 'Official Reports', icon: FileSignature }
 ];
 
 function selectModule(moduleId) {
+  componentError.value = null;
   highlightPatientId.value = null;
-  currentModule.value = moduleId;
+  currentModule.value = moduleId === 'review' ? 'meals' : moduleId;
   if (layoutRef.value) {
     layoutRef.value.closeMobileMenu();
   }
 }
 
 function handleNavigateWithPatient({ module, patientId }) {
-  highlightPatientId.value = patientId;
+  componentError.value = null;
   currentModule.value = module;
+  highlightPatientId.value = patientId;
   if (layoutRef.value) {
     layoutRef.value.closeMobileMenu();
   }
@@ -245,21 +265,22 @@ function getCurrentModuleDescription() {
   return descriptions[currentModule.value] || '';
 }
 
+const moduleComponents = {
+  dashboard: DietitianDashboard,
+  patients: PatientProfiles,
+  prescriptions: PrescriptionsView,
+  'exchange-hub': FoodExchangeHub,
+  meals: MealAssignmentProduction,
+  production: MealAssignmentProduction,
+  review: MealAssignmentProduction,
+  calendar: MealCalendar,
+  'dish-menu': DishMenu,
+  history: MealServiceHistory,
+  'reports': DietaryReportsView
+};
+
 function getCurrentModuleComponent() {
-  const components = {
-    dashboard: DietitianDashboard,
-    patients: PatientProfiles,
-    prescriptions: PrescriptionsView,
-    'exchange-hub': FoodExchangeHub,
-    meals: MealAssignmentProduction,
-    production: MealAssignmentProduction,
-    review: MealAssignmentProduction,
-    calendar: MealCalendar,
-    'dish-menu': DishMenu,
-    history: MealServiceHistory,
-    'reports': DietaryReportsView
-  };
-  return components[currentModule.value] || DietitianDashboard;
+  return moduleComponents[currentModule.value] || DietitianDashboard;
 }
 
 function handleLogout() {

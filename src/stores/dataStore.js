@@ -19,6 +19,18 @@ export const useDataStore = defineStore('data', () => {
   const prescriptions = ref([]);
   const mealAssignments = ref([]);
   const allMealAssignments = ref([]);
+  const clinicalNutritionSettings = ref({
+    defaults: {
+      'Underweight': 2200,
+      'Healthy Weight': 2000,
+      'Overweight': 1800,
+      'Obesity': 1600
+    },
+    status: 'provisional',
+    min_limit: 1200,
+    max_limit: 3000,
+    status_label: 'Provisional values — pending clinical approval'
+  });
   const dishes = ref([]);
   const menuCalendar = ref([]);
   const notifications = ref([]);
@@ -28,14 +40,37 @@ export const useDataStore = defineStore('data', () => {
   const settings = ref({
     daily_budget_limit: 150
   });
-  
+  const wards = ref([]);
+  const wardSummary = ref({
+    total_wards: 0,
+    active_wards: 0,
+    inactive_wards: 0,
+    total_hospital_beds: 0,
+    total_occupied_beds: 0,
+    total_available_beds: 0,
+    overall_occupancy_rate: 0
+  });
+
   // Inventory (Ingredients in DB)
   const inventory = ref([]);
+  const allergenCategories = ref([]);
+  const ingredientMappings = ref([]);
   const stockMovementLogs = ref([]);
   const purchaseOrders = ref([]);
+  const targetAssignPatientId = ref(null);
+  const targetAssignTimestamp = ref(0);
+
+  function requestMealAssignment(patientId) {
+    targetAssignPatientId.value = patientId;
+    targetAssignTimestamp.value = Date.now();
+  }
+
+  function clearTargetAssignPatient() {
+    targetAssignPatientId.value = null;
+  }
 
   // --- API FETCH METHODS ---
-  
+
   async function fetchPatients(status = null) {
     try {
       const url = status ? `/patients?status=${status}` : '/patients';
@@ -48,7 +83,10 @@ export const useDataStore = defineStore('data', () => {
 
         return {
           id: p.id,
-          name: `${p.first_name} ${p.last_name}`,
+          firstName: p.first_name || '',
+          middleName: p.middle_name || '',
+          lastName: p.last_name || '',
+          name: p.middle_name ? `${p.first_name} ${p.middle_name} ${p.last_name}` : `${p.first_name} ${p.last_name}`.trim(),
           dob: p.dob || '',
           age: parseInt(p.age || 0),
           gender: p.gender || '',
@@ -56,12 +94,15 @@ export const useDataStore = defineStore('data', () => {
           address: p.address || '',
           physician: p.physician || '',
           chiefComplaint: p.chief_complaint || '',
-            condition: p.condition || '',
-            comorbidities: p.comorbidities || '',
+          condition: p.condition || '',
+          comorbidities: p.comorbidities || '',
           height: p.height ? parseFloat(p.height) : null,
           weight: p.weight ? parseFloat(p.weight) : null,
           bloodType: p.blood_type || '',
-          allergies: p.dietary_restrictions || '',
+          allergies: p.other_allergies || '',
+          otherAllergies: p.other_allergies || '',
+          dietaryRestrictions: p.dietary_restrictions || '',
+          dietary_restrictions: p.dietary_restrictions || '',
           ward: p.ward || '',
           room: p.room_number || '',
           admissionDate: p.admission_date || '',
@@ -87,16 +128,20 @@ export const useDataStore = defineStore('data', () => {
           const rxList = Array.isArray(rxData) ? rxData : [rxData];
           return rxList.map(rx => ({
             ...rx,
+            id: rx.id || `rx-${p.id}`,
             patientId: p.id,
-            patientName: `${p.first_name} ${p.last_name}`,
+            patientName: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim() || 'Patient',
+            doctorName: rx.doctorName || rx.doctor_name || rx.physician || p.physician || 'Attending Physician',
+            dietType: rx.dietType || rx.diet_type || 'Regular Diet',
+            status: rx.status || (p.status === 'discharged' ? 'Discharged' : 'Active'),
             allergies: (Array.isArray(rx.allergies) ? rx.allergies : (typeof rx.allergies === 'string' && rx.allergies ? rx.allergies.split(',') : []))
               .map(s => (typeof s === 'string' ? s.trim() : String(s).trim()))
               .filter(s => s && !['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no allergies', 'no known allergies', 'nka', 'nkda'].includes(s.toLowerCase())),
             restrictions: (Array.isArray(rx.restrictions) ? rx.restrictions : (typeof rx.restrictions === 'string' && rx.restrictions ? rx.restrictions.split(',') : []))
               .map(s => (typeof s === 'string' ? s.trim() : String(s).trim()))
               .filter(s => s && !['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions'].includes(s.toLowerCase())),
-            createdAt: rx.createdAt || rx.created_at || p.created_at,
-            updatedAt: rx.updatedAt || rx.updated_at || p.updated_at || p.created_at
+            createdAt: rx.createdAt || rx.created_at || p.created_at || new Date().toISOString(),
+            updatedAt: rx.updatedAt || rx.updated_at || p.updated_at || p.created_at || new Date().toISOString()
           }));
         }).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
     } catch (e) {
@@ -219,11 +264,71 @@ export const useDataStore = defineStore('data', () => {
         carbs: parseFloat(ing.carbs_per_unit || 0),
         fat: parseFloat(ing.fat_per_unit || 0),
         sodium: parseFloat(ing.sodium_per_unit || 0),
+        allergens: Array.isArray(ing.allergens)
+          ? ing.allergens
+          : (typeof ing.allergens === 'string' && ing.allergens ? JSON.parse(ing.allergens) : []),
+        isAllergenVerified: Boolean(ing.is_allergen_verified),
         createdAt: ing.created_at || null,
         updatedAt: ing.updated_at || ing.created_at || null
       })).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
     } catch (e) {
       console.error('Error fetching ingredients:', e);
+    }
+  }
+
+  async function detectAllergens(ingredients) {
+    try {
+      const response = await api.post('/dishes/detect-allergens', { ingredients });
+      return response.data;
+    } catch (e) {
+      console.error('Error detecting allergens:', e);
+      return null;
+    }
+  }
+
+  async function fetchAllergenCategories() {
+    try {
+      const response = await api.get('/allergen-categories');
+      allergenCategories.value = response.data || [];
+      return allergenCategories.value;
+    } catch (e) {
+      console.error('Error fetching allergen categories:', e);
+      return [];
+    }
+  }
+
+  async function fetchIngredientMappings() {
+    try {
+      const response = await api.get('/ingredient-mappings');
+      ingredientMappings.value = response.data || [];
+      return ingredientMappings.value;
+    } catch (e) {
+      console.error('Error fetching ingredient mappings:', e);
+      return [];
+    }
+  }
+
+  async function saveIngredientMapping(mappingData) {
+    try {
+      const response = await api.post('/ingredient-mappings', mappingData);
+      await fetchIngredientMappings();
+      await fetchIngredients();
+      return response.data;
+    } catch (e) {
+      console.error('Error saving ingredient mapping:', e);
+      throw e;
+    }
+  }
+
+  async function approveIngredientMapping(data) {
+    try {
+      const response = await api.post('/ingredient-mappings/approve', data);
+      await fetchIngredientMappings();
+      await fetchIngredients();
+      return response.data;
+    } catch (e) {
+      console.error('Error approving ingredient mapping:', e);
+      throw e;
     }
   }
 
@@ -246,7 +351,7 @@ export const useDataStore = defineStore('data', () => {
           breakfastStatus: ma.breakfast_status || 'pending',
           lunchStatus: ma.lunch_status || 'pending',
           dinnerStatus: ma.dinner_status || 'pending',
-          
+
           // Breakfast details
           breakfastCarb: ma.breakfast_carb || null,
           breakfastProtein: ma.breakfast_protein || null,
@@ -275,7 +380,15 @@ export const useDataStore = defineStore('data', () => {
           totalCost: parseFloat(ma.total_cost || 0.0),
           assignmentType: ma.assignment_type || 'individual',
           feedingInstructions: ma.feeding_instructions || '',
-          assignedBy: ma.assigned_by || 'Dietitian'
+          assignedBy: ma.assigned_by || 'Dietitian',
+          bmiCategory: ma.bmi_category || null,
+          originalCalorieTarget: ma.original_calorie_target ? parseInt(ma.original_calorie_target) : null,
+          calorieTarget: ma.calorie_target ? parseInt(ma.calorie_target) : null,
+          targetSource: ma.target_source || 'automatic',
+          targetAdjustmentReason: ma.target_adjustment_reason || null,
+          adjustedBy: ma.adjusted_by || null,
+          adjustedAt: ma.adjusted_at || null,
+          calorieTargetAudits: ma.calorie_target_audits || []
         };
       });
     } catch (e) {
@@ -301,7 +414,7 @@ export const useDataStore = defineStore('data', () => {
           bed: ma.patient?.bed_number || '',
           date: ma.schedule_date ? (ma.schedule_date.includes('T') ? getLocalDateStr(ma.schedule_date) : ma.schedule_date) : '',
           status: ma.status || 'pending',
-          
+
           breakfast: b || '',
           breakfastCarb: ma.breakfast_carb || null,
           breakfastProtein: ma.breakfast_protein || null,
@@ -309,7 +422,7 @@ export const useDataStore = defineStore('data', () => {
           breakfastPortion: parseFloat(ma.breakfast_portion || 1.0),
           breakfastCost: parseFloat(ma.breakfast_cost || 0),
           breakfastStatus: ma.breakfast_status || 'pending',
-          
+
           lunch: l || '',
           lunchCarb: ma.lunch_carb || null,
           lunchProtein: ma.lunch_protein || null,
@@ -317,7 +430,7 @@ export const useDataStore = defineStore('data', () => {
           lunchPortion: parseFloat(ma.lunch_portion || 1.0),
           lunchCost: parseFloat(ma.lunch_cost || 0),
           lunchStatus: ma.lunch_status || 'pending',
-          
+
           dinner: d || '',
           dinnerCarb: ma.dinner_carb || null,
           dinnerProtein: ma.dinner_protein || null,
@@ -325,11 +438,19 @@ export const useDataStore = defineStore('data', () => {
           dinnerPortion: parseFloat(ma.dinner_portion || 1.0),
           dinnerCost: parseFloat(ma.dinner_cost || 0),
           dinnerStatus: ma.dinner_status || 'pending',
-          
+
           totalCost: parseFloat(ma.total_cost || 0),
           assignmentType: ma.assignment_type || 'individual',
           feedingInstructions: ma.feeding_instructions || '',
           assignedBy: ma.assigned_by || 'Dietitian',
+          bmiCategory: ma.bmi_category || null,
+          originalCalorieTarget: ma.original_calorie_target ? parseInt(ma.original_calorie_target) : null,
+          calorieTarget: ma.calorie_target ? parseInt(ma.calorie_target) : null,
+          targetSource: ma.target_source || 'automatic',
+          targetAdjustmentReason: ma.target_adjustment_reason || null,
+          adjustedBy: ma.adjusted_by || null,
+          adjustedAt: ma.adjusted_at || null,
+          calorieTargetAudits: ma.calorie_target_audits || [],
           createdAt: ma.created_at || null,
           updatedAt: ma.updated_at || null
         };
@@ -356,11 +477,11 @@ export const useDataStore = defineStore('data', () => {
           breakfastStatus: ma.breakfast_status || 'pending',
           lunchStatus: ma.lunch_status || 'pending',
           dinnerStatus: ma.dinner_status || 'pending',
-          
+
           breakfast: b || 'None Assigned',
           lunch: l || 'None Assigned',
           dinner: d || 'None Assigned',
-          
+
           totalCost: parseFloat(ma.total_cost || 0.0),
           assignmentType: ma.assignment_type || 'individual',
           feedingInstructions: ma.feeding_instructions || '',
@@ -378,7 +499,7 @@ export const useDataStore = defineStore('data', () => {
     try {
       const response = await api.get('/purchases/history');
       const backendHistory = response.data.data || [];
-      
+
       purchaseOrders.value = backendHistory.map(ph => {
         const mappedItems = (ph.items || []).map(item => ({
           name: item.ingredient?.name || 'Ingredient',
@@ -386,7 +507,7 @@ export const useDataStore = defineStore('data', () => {
           unit: item.ingredient?.unit_of_measurement || 'kg',
           cost: parseFloat(item.quantity_purchased) * parseFloat(item.unit_price)
         }));
-        
+
         return {
           id: `PO-${ph.id}`,
           date: ph.purchased_at,
@@ -406,7 +527,7 @@ export const useDataStore = defineStore('data', () => {
     try {
       const response = await api.get('/stock-movements');
       const backendLogs = response.data.data || [];
-      
+
       stockMovementLogs.value = backendLogs.map(log => ({
         id: `SML-${log.id}`,
         timestamp: log.created_at,
@@ -465,17 +586,33 @@ export const useDataStore = defineStore('data', () => {
 
   async function addPatient(patient) {
     try {
-      const names = patient.name.trim().split(' ');
-      const firstName = names[0] || '';
-      const lastName = names.slice(1).join(' ') || 'Patient';
+      let firstName = patient.firstName || '';
+      let middleName = patient.middleName || '';
+      let lastName = patient.lastName || '';
+
+      if (!firstName && !lastName && patient.name) {
+        const names = patient.name.trim().split(/\s+/);
+        if (names.length === 1) {
+          firstName = names[0];
+          lastName = '';
+        } else if (names.length === 2) {
+          firstName = names[0];
+          lastName = names[1];
+        } else {
+          firstName = names[0];
+          middleName = names.slice(1, -1).join(' ');
+          lastName = names[names.length - 1];
+        }
+      }
 
       let dbStatus = 'admitted';
       if (patient.status === 'Discharged') dbStatus = 'discharged';
       if (patient.status === 'Pending') dbStatus = 'pending';
 
       const payload = {
-        first_name: firstName,
-        last_name: lastName,
+        first_name: firstName || 'Patient',
+        middle_name: middleName || null,
+        last_name: lastName || '',
         dob: patient.dob || null,
         age: parseInt(patient.age || 0),
         gender: patient.gender || 'Male',
@@ -494,7 +631,8 @@ export const useDataStore = defineStore('data', () => {
         emergency_contact_rel: patient.emergencyContactRel || null,
         emergency_contact_number: patient.emergencyContactNumber || null,
         ward: patient.ward || null,
-        dietary_restrictions: patient.allergies || '',
+        dietary_restrictions: patient.dietaryRestrictions || patient.dietary_restrictions || '',
+        other_allergies: patient.otherAllergies || patient.allergies || '',
         status: dbStatus
       };
 
@@ -509,11 +647,24 @@ export const useDataStore = defineStore('data', () => {
   async function updatePatient(id, updates) {
     try {
       const payload = {};
-      
-      if (updates.name) {
-        const names = updates.name.trim().split(' ');
-        payload.first_name = names[0] || '';
-        payload.last_name = names.slice(1).join(' ') || 'Patient';
+
+      if (updates.firstName !== undefined) payload.first_name = updates.firstName;
+      if (updates.middleName !== undefined) payload.middle_name = updates.middleName || null;
+      if (updates.lastName !== undefined) payload.last_name = updates.lastName;
+
+      if (!payload.first_name && !payload.last_name && updates.name) {
+        const names = updates.name.trim().split(/\s+/);
+        if (names.length === 1) {
+          payload.first_name = names[0];
+          payload.last_name = '';
+        } else if (names.length === 2) {
+          payload.first_name = names[0];
+          payload.last_name = names[1];
+        } else {
+          payload.first_name = names[0];
+          payload.middle_name = names.slice(1, -1).join(' ');
+          payload.last_name = names[names.length - 1];
+        }
       }
 
       if (updates.dob !== undefined) payload.dob = updates.dob || null;
@@ -530,13 +681,18 @@ export const useDataStore = defineStore('data', () => {
       if (updates.bloodType !== undefined) payload.blood_type = updates.bloodType || null;
       if (updates.admissionDate !== undefined) payload.admission_date = updates.admissionDate ? updates.admissionDate.replace('T', ' ') : null;
       if (updates.admissionType !== undefined) payload.admission_type = updates.admissionType || null;
-      
+
       if (updates.emergencyContactName !== undefined) payload.emergency_contact_name = updates.emergencyContactName || null;
       if (updates.emergencyContactRel !== undefined) payload.emergency_contact_rel = updates.emergencyContactRel || null;
       if (updates.emergencyContactNumber !== undefined) payload.emergency_contact_number = updates.emergencyContactNumber || null;
-      
+
       if (updates.ward !== undefined) payload.ward = updates.ward;
-      if (updates.allergies !== undefined) payload.dietary_restrictions = updates.allergies;
+      if (updates.dietaryRestrictions !== undefined) payload.dietary_restrictions = updates.dietaryRestrictions;
+      if (updates.dietary_restrictions !== undefined) payload.dietary_restrictions = updates.dietary_restrictions;
+      if (updates.otherAllergies !== undefined) payload.other_allergies = updates.otherAllergies;
+      if (updates.allergies !== undefined) {
+        if (updates.otherAllergies === undefined) payload.other_allergies = updates.allergies;
+      }
 
       if (updates.status !== undefined) {
         let dbStatus = 'admitted';
@@ -549,12 +705,12 @@ export const useDataStore = defineStore('data', () => {
       }
 
       const response = await api.put(`/patients/${id}`, payload);
-      
+
       if (response.data && response.data.pending_approval) {
         // Just return the response, don't fetchPatients yet since it's not applied
         return response.data;
       }
-      
+
       await fetchPatients();
       await fetchActivityLogs();
       return response.data;
@@ -568,7 +724,7 @@ export const useDataStore = defineStore('data', () => {
     try {
       // Find all existing prescriptions for this patient
       const currentRxs = prescriptions.value.filter(rx => rx.patientId === prescription.patientId);
-      
+
       // Mark all existing as Completed and remove frontend-only fields
       const dbRxs = currentRxs.map(rx => {
         const dbRx = { ...rx, status: 'Completed' };
@@ -576,7 +732,7 @@ export const useDataStore = defineStore('data', () => {
         delete dbRx.patientName;
         return dbRx;
       });
-      
+
       // Add the new prescription
       const newRx = { ...prescription };
       delete newRx.patientId;
@@ -622,7 +778,14 @@ export const useDataStore = defineStore('data', () => {
         status: assignment.status || 'pending',
         assignment_type: assignment.assignmentType || 'individual',
         feeding_instructions: assignment.feedingInstructions || null,
-        assigned_by: assignment.assignedBy || 'Dietitian'
+        assigned_by: assignment.assignedBy || 'Dietitian',
+        bmi_category: assignment.bmiCategory || null,
+        original_calorie_target: assignment.originalCalorieTarget ? parseInt(assignment.originalCalorieTarget) : null,
+        calorie_target: assignment.calorieTarget ? parseInt(assignment.calorieTarget) : null,
+        target_source: assignment.targetSource || 'automatic',
+        target_adjustment_reason: assignment.targetAdjustmentReason || null,
+        adjusted_by: assignment.adjustedBy || null,
+        adjusted_at: assignment.adjustedAt || null
       };
 
       const res = await api.post('/meal-assignments', payload);
@@ -631,6 +794,34 @@ export const useDataStore = defineStore('data', () => {
       return res.data;
     } catch (e) {
       console.error('Error assigning meal:', e);
+      throw e;
+    }
+  }
+
+
+  async function fetchClinicalNutritionSettings() {
+    try {
+      const res = await api.get('/clinical-nutrition-settings');
+      if (res.data) {
+        clinicalNutritionSettings.value = res.data;
+      }
+      return res.data;
+    } catch (e) {
+      console.error('Error fetching clinical nutrition settings:', e);
+      return clinicalNutritionSettings.value;
+    }
+  }
+
+  async function updateCalorieTarget(assignmentId, newTarget, reason) {
+    try {
+      const res = await api.patch(`/meal-assignments/${assignmentId}/calorie-target`, {
+        new_target: parseInt(newTarget),
+        reason: reason
+      });
+      await fetchAllMealAssignments();
+      return res.data;
+    } catch (e) {
+      console.error('Error updating calorie target:', e);
       throw e;
     }
   }
@@ -693,6 +884,76 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  async function checkDishConflicts(patientId, dishNames) {
+    try {
+      const res = await api.post('/meal-assignments/check-conflicts', {
+        patient_id: patientId,
+        dish_names: Array.isArray(dishNames) ? dishNames : [dishNames]
+      });
+      return res.data;
+    } catch (e) {
+      console.error('Error checking dish conflicts:', e);
+      return null;
+    }
+  }
+
+  // ── Wards & Room Management ──
+  async function fetchWards() {
+    try {
+      const res = await api.get('/wards');
+      wards.value = res.data.wards || [];
+      wardSummary.value = res.data.summary || {};
+      return res.data;
+    } catch (e) {
+      console.error('Error fetching wards:', e);
+      return { wards: [], summary: {} };
+    }
+  }
+
+  async function addWard(wardData) {
+    try {
+      const res = await api.post('/wards', wardData);
+      await fetchWards();
+      return res.data;
+    } catch (e) {
+      console.error('Error adding ward:', e);
+      throw e;
+    }
+  }
+
+  async function updateWard(id, wardData) {
+    try {
+      const res = await api.put(`/wards/${id}`, wardData);
+      await fetchWards();
+      return res.data;
+    } catch (e) {
+      console.error('Error updating ward:', e);
+      throw e;
+    }
+  }
+
+  async function toggleWardStatus(id) {
+    try {
+      const res = await api.patch(`/wards/${id}/toggle-status`);
+      await fetchWards();
+      return res.data;
+    } catch (e) {
+      console.error('Error toggling ward status:', e);
+      throw e;
+    }
+  }
+
+  async function deleteWard(id) {
+    try {
+      const res = await api.delete(`/wards/${id}`);
+      await fetchWards();
+      return res.data;
+    } catch (e) {
+      console.error('Error deleting ward:', e);
+      throw e;
+    }
+  }
+
   async function bulkUpdateWardStatus(ward, date, status, mealTime = 'all') {
     try {
       await api.patch('/meal-assignments/ward-status', {
@@ -715,7 +976,7 @@ export const useDataStore = defineStore('data', () => {
       const itemsPayload = [];
       for (const item of po.items) {
         let ingredient = inventory.value.find(i => i.name.toLowerCase() === item.name.toLowerCase());
-        
+
         if (!ingredient) {
           // Auto-create unplanned/new ingredient in the backend
           const newIngRes = await api.post('/ingredients', {
@@ -725,7 +986,7 @@ export const useDataStore = defineStore('data', () => {
             reorder_level: 5 // Default
           });
           ingredient = newIngRes.data;
-          
+
           // Add locally to prevent dupes in the same loop
           inventory.value.push({
             id: ingredient.id,
@@ -737,7 +998,7 @@ export const useDataStore = defineStore('data', () => {
             status: 'Low Stock'
           });
         }
-        
+
         itemsPayload.push({
           ingredient_id: ingredient.id,
           quantity_purchased: parseFloat(item.qty),
@@ -804,10 +1065,13 @@ export const useDataStore = defineStore('data', () => {
       const response = await api.get('/users');
       users.value = response.data.map(user => ({
         id: user.id,
-          name: user.name,
-          username: user.username || '',
-          role: user.role,
-          email: user.email,
+        firstName: user.first_name || '',
+        middleName: user.middle_name || '',
+        lastName: user.last_name || '',
+        name: user.name || [user.first_name, user.middle_name, user.last_name].filter(Boolean).join(' '),
+        username: user.username || '',
+        role: user.role,
+        email: user.email,
         department: user.department || '',
         contactNumber: user.contact_number || '',
         photo: user.photo || '',
@@ -823,20 +1087,27 @@ export const useDataStore = defineStore('data', () => {
   async function addUser(userData) {
     try {
       const payload = {
-        name: userData.name,
+        first_name: userData.firstName || '',
+        middle_name: userData.middleName || null,
+        last_name: userData.lastName || '',
+        name: userData.name || [userData.firstName, userData.middleName, userData.lastName].filter(Boolean).join(' '),
         username: userData.username,
         role: userData.role,
         email: userData.email,
         password: userData.password,
         department: userData.department,
         contact_number: userData.contactNumber,
-        photo: userData.photo
+        photo: userData.photo,
+        force_password_change: true
       };
       const response = await api.post('/users', payload);
       await fetchUsers();
       const createdUser = response.data;
       return {
         id: createdUser.id,
+        firstName: createdUser.first_name || '',
+        middleName: createdUser.middle_name || '',
+        lastName: createdUser.last_name || '',
         name: createdUser.name,
         role: createdUser.role,
         email: createdUser.email,
@@ -853,21 +1124,32 @@ export const useDataStore = defineStore('data', () => {
 
   async function updateUser(id, updates) {
     try {
-      const payload = {
-        name: updates.name,
-        username: updates.username,
-        role: updates.role,
-        email: updates.email,
-        department: updates.department,
-        contact_number: updates.contactNumber,
-        photo: updates.photo
-      };
-      if (updates.password) {
-        payload.password = updates.password;
+      const payload = {};
+      if (updates.firstName !== undefined) payload.first_name = updates.firstName;
+      if (updates.middleName !== undefined) payload.middle_name = updates.middleName;
+      if (updates.lastName !== undefined) payload.last_name = updates.lastName;
+      if (updates.name !== undefined) {
+        payload.name = updates.name;
+      } else if (updates.firstName !== undefined || updates.lastName !== undefined) {
+        payload.name = [updates.firstName, updates.middleName, updates.lastName].filter(Boolean).join(' ');
       }
-      await api.put(`/users/${id}`, payload);
+      if (updates.username !== undefined) payload.username = updates.username;
+      if (updates.role !== undefined) payload.role = updates.role;
+      if (updates.email !== undefined) payload.email = updates.email;
+      if (updates.department !== undefined) payload.department = updates.department;
+      if (updates.contactNumber !== undefined) payload.contact_number = updates.contactNumber;
+      if (updates.photo !== undefined) payload.photo = updates.photo;
+      if (updates.password !== undefined && updates.password !== '') {
+        payload.password = updates.password;
+        payload.force_password_change = true;
+      }
+      if (updates.forcePasswordChange !== undefined) {
+        payload.force_password_change = updates.forcePasswordChange;
+      }
+
+      const res = await api.put(`/users/${id}`, payload);
       await fetchUsers();
-      
+
       // If the updated user is the current logged in user, update authStore and localStorage
       const authStore = useAuthStore();
       if (authStore.currentUser && authStore.currentUser.id === id) {
@@ -877,8 +1159,10 @@ export const useDataStore = defineStore('data', () => {
           localStorage.setItem('moph_auth_user', JSON.stringify(authStore.currentUser));
         }
       }
+      return res.data;
     } catch (e) {
       console.error('Error updating user:', e);
+      throw e;
     }
   }
 
@@ -1036,6 +1320,7 @@ export const useDataStore = defineStore('data', () => {
     fetchPatients,
     fetchDishes,
     fetchIngredients,
+    detectAllergens,
     fetchMealAssignments,
     fetchAllMealAssignments,
     fetchPatientMealHistory,
@@ -1056,7 +1341,11 @@ export const useDataStore = defineStore('data', () => {
     deleteDish,
     addPrescription,
     addMealAssignment,
+    clinicalNutritionSettings,
+    fetchClinicalNutritionSettings,
+    updateCalorieTarget,
     addMealAssignmentsBulk,
+    checkDishConflicts,
     updateMealAssignmentStatus,
     addPurchaseOrder,
     addBackflushHistory,
@@ -1072,6 +1361,23 @@ export const useDataStore = defineStore('data', () => {
     deleteMenuCalendarEntry,
     fetchSettings,
     updateSettings,
-    bulkUpdateWardStatus
+    bulkUpdateWardStatus,
+    wards,
+    wardSummary,
+    fetchWards,
+    addWard,
+    updateWard,
+    toggleWardStatus,
+    deleteWard,
+    targetAssignPatientId,
+    targetAssignTimestamp,
+    requestMealAssignment,
+    clearTargetAssignPatient,
+    allergenCategories,
+    ingredientMappings,
+    fetchAllergenCategories,
+    fetchIngredientMappings,
+    saveIngredientMapping,
+    approveIngredientMapping
   };
 });

@@ -20,19 +20,59 @@
         </button>
       </div>
     </div>
-    <!-- Compact Control Bar when embedded -->
-    <div v-else class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 bg-white px-4 py-3 rounded-xl border border-gray-200 shadow-sm">
-      <div class="flex items-center space-x-2 text-sm text-gray-700 font-bold">
-        <UtensilsCrossed :size="16" class="text-emerald-600" />
-        <span>Group Meal Planning & Bulk Production</span>
-      </div>
-      <div class="flex items-center space-x-2.5">
-        <label class="text-xs font-bold text-gray-600 uppercase tracking-wide">Production Date:</label>
-        <input v-model="selectedDate" type="date" :min="todayStr" class="border border-gray-200 bg-gray-50 rounded-lg px-3 py-1 text-xs font-bold text-gray-800 outline-none focus:ring-2 focus:ring-emerald-500" />
-        <button @click="loadCycleMenu" class="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg text-xs font-bold flex items-center space-x-1 transition-colors shadow-sm">
-          <CalendarCheck :size="14" />
-          <span>Load Cycle Menu</span>
-        </button>
+    <!-- Step 2 Workflow Banner & Control Bar -->
+    <div v-else class="flex flex-col gap-3 shrink-0 bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Step 2 Info & Summary Counter -->
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm shadow-xs shrink-0">
+            2
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm font-bold text-gray-900">
+                Step 2: Bulk Production & Kitchen Prep
+              </h2>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                {{ unassignedBulkCount }} for Bulk • {{ individualAssignedTodayCount }} Individual Saved
+              </span>
+            </div>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Automatically calculating daily meals for all inpatients. Individual custom diets are locked & protected.
+            </p>
+          </div>
+        </div>
+
+        <!-- Controls: Date Picker, Load Cycle Menu, & Navigation Steps -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center space-x-1.5 bg-gray-50 px-2.5 py-1.5 rounded-xl border border-gray-200">
+            <label class="text-[11px] font-bold text-gray-600 uppercase">Date:</label>
+            <input v-model="selectedDate" type="date" :min="todayStr" class="bg-white border border-gray-200 rounded-lg px-2 py-0.5 text-xs font-bold text-gray-800 outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button @click="loadCycleMenu" class="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg text-xs font-bold flex items-center space-x-1 transition-colors cursor-pointer">
+              <CalendarCheck :size="13" />
+              <span>Cycle Menu</span>
+            </button>
+          </div>
+
+          <!-- Stepper Navigation Buttons -->
+          <button 
+            type="button" 
+            @click="emit('go-to-assignment')" 
+            class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors cursor-pointer border border-gray-200"
+            title="Return to Step 1: Individual Meal Assignment"
+          >
+            <span>⬅ Step 1</span>
+          </button>
+          <button 
+            type="button" 
+            @click="emit('go-to-review')" 
+            class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer shadow-xs"
+            title="Proceed to Step 3: Meal Review"
+          >
+            <span>Proceed to Meal Review</span>
+            <ChevronRight :size="14" />
+          </button>
+        </div>
       </div>
     </div>
 
@@ -482,7 +522,7 @@
 </template>
 
 <script setup>
-const emit = defineEmits(['go-to-review']);
+const emit = defineEmits(['go-to-review', 'go-to-assignment']);
 import { ref, computed, reactive, watch } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
@@ -490,9 +530,14 @@ import {
   UtensilsCrossed, Users, Sun, Moon, 
   CalendarCheck, AlertTriangle, FileText, CheckCircle, X,
   PanelLeftClose, PanelLeftOpen, Printer,
-  ShieldAlert, ChevronDown
+  ShieldAlert, ChevronDown, ChevronRight
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
+import { 
+  evaluateDishConflicts,
+  extractPatientAllergies,
+  extractPatientRestrictions
+} from '@/utils/conflictChecker';
 
 const props = defineProps({
   hideHeader: { type: Boolean, default: false }
@@ -508,6 +553,34 @@ const selectedGroup = ref(null);
 const isSidebarOpen = ref(true);
 const includeAssignedPatients = ref(false);
 const isSafetyGuardOpen = ref(false);
+
+const activePatientsTotal = computed(() => {
+  return dataStore.patients.filter(p => p.status !== 'Discharged').length;
+});
+
+const individualAssignedTodayCount = computed(() => {
+  return dataStore.mealAssignments.filter(
+    m => m.date === selectedDate.value && (m.assignmentType === 'individual' || m.assignment_type === 'individual')
+  ).length;
+});
+
+const unassignedBulkCount = computed(() => {
+  const individualSet = new Set(
+    dataStore.mealAssignments
+      .filter(m => m.date === selectedDate.value && (m.assignmentType === 'individual' || m.assignment_type === 'individual'))
+      .map(m => String(m.patientId))
+  );
+  return dataStore.patients.filter(p => p.status !== 'Discharged' && !individualSet.has(String(p.id))).length;
+});
+
+function isPatientIndividuallyAssigned(patientId) {
+  return dataStore.mealAssignments.some(
+    m => String(m.patientId) === String(patientId) && 
+         m.date === selectedDate.value && 
+         (m.assignmentType === 'individual' || m.assignment_type === 'individual')
+  );
+}
+
 
 watch(selectedDate, (newVal) => {
   if (newVal < todayStr) {
@@ -549,6 +622,7 @@ function hasGroupAllergies(group) {
   if (!group?.patients) return false;
   return group.patients.some(p => {
     if (p.allergies && isValidValue(p.allergies)) return true;
+    if (p.otherAllergies && isValidValue(p.otherAllergies)) return true;
     const rx = getPatientActivePrescription(p.id);
     if (rx?.allergies) {
       if (Array.isArray(rx.allergies) && rx.allergies.some(a => isValidValue(a))) return true;
@@ -589,6 +663,9 @@ function getGroupPatientsWithAllergies(group) {
 
     if (patient.allergies) {
       patient.allergies.split(',').forEach(a => a.trim() && isValidValue(a.trim()) && allergies.add(a.trim()));
+    }
+    if (patient.otherAllergies) {
+      patient.otherAllergies.split(',').forEach(a => a.trim() && isValidValue(a.trim()) && allergies.add(a.trim()));
     }
     if (rx?.allergies) {
       if (Array.isArray(rx.allergies)) {
@@ -641,18 +718,18 @@ const dietGroups = computed(() => {
   const individuallyAssignedIds = new Set(
     dataStore.mealAssignments
       .filter(ma => ma.date === selectedDate.value)
-      .map(ma => ma.patientId)
+      .map(ma => String(ma.patientId))
   );
   
   const unassignedPatients = activePatients.filter(p => {
     if (includeAssignedPatients.value) return true;
-    return !individuallyAssignedIds.has(p.id);
+    return !individuallyAssignedIds.has(String(p.id));
   });
   
   unassignedPatients.forEach(patient => {
     // Find patient's latest prescription
     const rx = dataStore.prescriptions
-      .filter(p => p.patientId === patient.id && p.status === 'Active')
+      .filter(p => String(p.patientId) === String(patient.id) && p.status === 'Active')
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
     
     // Strict Clinical Guard: Only group patients who have an active doctor prescription!
@@ -998,8 +1075,8 @@ function showPrepSheetPreview() {
     return; // Hard block bulk overwrite of cooked meals
   }
 
-  // 2. Allergen Check across all patients
-  const allergenWarnings = [];
+  // 2. Clinical Safety Check: Allergies AND Dietary Restrictions across all patients
+  const conflictWarnings = [];
   dietGroups.value.forEach(group => {
     const sel = groupSelections[group.dietType];
     const groupDishes = [
@@ -1010,25 +1087,27 @@ function showPrepSheetPreview() {
     
     group.patients.forEach(patient => {
       const rx = dataStore.prescriptions.find(p => p.patientId === patient.id && p.status === 'Active');
-      if (rx && rx.allergies && rx.allergies.length > 0) {
-        groupDishes.forEach(dish => {
-          if (dish.allergens && dish.allergens.length > 0) {
-            const conflict = dish.allergens.find(a => rx.allergies.includes(a));
-            if (conflict) {
-              allergenWarnings.push(`- ${patient.name} (${group.dietType}) is allergic to ${conflict} (found in "${dish.name}")`);
-            }
-          }
-        });
-      }
+      const allergies = extractPatientAllergies(patient, rx);
+      const restrictions = extractPatientRestrictions(patient, rx);
+
+      groupDishes.forEach(dish => {
+        const evalResult = evaluateDishConflicts(dish, allergies, restrictions, dataStore.inventory || []);
+        if (evalResult.hasHardConflict) {
+          evalResult.allergyConflicts.forEach(ac => {
+            conflictWarnings.push(`- Allergy Conflict: ${patient.name} (${group.dietType}) is allergic to ${ac.requirement} — Ingredient found: ${ac.ingredients.join(', ')} (in "${dish.name}").`);
+          });
+          evalResult.restrictionConflicts.forEach(rc => {
+            conflictWarnings.push(`- Dietary Restriction Conflict: ${patient.name} (${group.dietType}) has restriction ${rc.requirement} — Ingredient found: ${rc.ingredients.join(', ')} (in "${dish.name}").`);
+          });
+        }
+      });
     });
   });
 
-  if (allergenWarnings.length > 0) {
-    const uniqueWarnings = [...new Set(allergenWarnings)];
-    const proceed = confirm(`⚠️ ALLERGEN WARNING ⚠️\n\nThe following patients have allergen conflicts with the assigned meals:\n${uniqueWarnings.join('\n')}\n\nDo you still want to proceed and assign these meals?`);
-    if (!proceed) {
-      return;
-    }
+  if (conflictWarnings.length > 0) {
+    const uniqueWarnings = [...new Set(conflictWarnings)];
+    alert(`❌ CANNOT DISPATCH MEALS — CLINICAL CONFLICTS DETECTED ❌\n\nThe following patients have confirmed Allergy or Dietary Restriction conflicts with the selected dishes:\n\n${uniqueWarnings.join('\n')}\n\nHospital safety policy strictly blocks assigning dishes with patient allergy or dietary restriction conflicts. Please adjust the viands or assign these patients individually.`);
+    return;
   }
 
   checkedIngredients.value = []; // Reset checkboxes when modal opens
@@ -1074,7 +1153,8 @@ async function confirmDispatch() {
     await dataStore.addMealAssignmentsBulk(assignments);
     isPreviewModalOpen.value = false;
     localStorage.removeItem('moph_daily_production_draft');
-    alert("Successfully saved! Meal assignments sent to Meal Review for clinical audit.");
+    sessionStorage.setItem('moph_review_toast', 'Bulk meal assignments successfully dispatched and loaded for clinical review!');
+    emit('go-to-review');
   } catch (error) {
     alert("Failed to dispatch meal assignments: " + (error.response?.data?.message || error.message));
   }

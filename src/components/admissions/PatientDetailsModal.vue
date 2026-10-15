@@ -40,9 +40,17 @@
               Personal Information
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
-              <div class="md:col-span-2">
-                <span class="block text-xs font-semibold text-gray-500 mb-1">Full Name</span>
-                <span class="text-sm font-bold text-gray-800">{{ patient.name }}</span>
+              <div>
+                <span class="block text-xs font-semibold text-gray-500 mb-1">First Name</span>
+                <span class="text-sm font-bold text-gray-800">{{ patient.firstName || patient.name }}</span>
+              </div>
+              <div>
+                <span class="block text-xs font-semibold text-gray-500 mb-1">Middle Name / Initial</span>
+                <span class="text-sm font-bold text-gray-800">{{ patient.middleName || 'None' }}</span>
+              </div>
+              <div>
+                <span class="block text-xs font-semibold text-gray-500 mb-1">Last Name</span>
+                <span class="text-sm font-bold text-gray-800">{{ patient.lastName || '—' }}</span>
               </div>
               <div>
                 <span class="block text-xs font-semibold text-gray-500 mb-1">Date of Birth</span>

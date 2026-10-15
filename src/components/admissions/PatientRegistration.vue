@@ -41,9 +41,18 @@
                 Personal Information
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Full Name <span class="text-red-500">*</span></label>
-                  <input v-model="form.name" @input="form.name = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Juan Dela Cruz" />
+                <!-- Separated Name Fields -->
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">First Name <span class="text-red-500">*</span></label>
+                  <input v-model="form.firstName" @input="form.firstName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Juan" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Middle Name / Initial <span class="text-xs text-gray-400 font-normal">(Optional)</span></label>
+                  <input v-model="form.middleName" @input="form.middleName = toTitleCase($event.target.value)" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Santos or S." />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Last Name <span class="text-red-500">*</span></label>
+                  <input v-model="form.lastName" @input="form.lastName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dela Cruz" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Date of Birth</label>
@@ -138,22 +147,27 @@
                   <input v-model="form.admissionDate" type="datetime-local" :min="patientToEdit ? null : localISOTime" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Ward / Section <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="block text-xs font-semibold text-gray-700">Ward / Section <span class="text-red-500">*</span></label>
+                    <span v-if="selectedWardDetails" class="text-[11px] font-bold" :class="selectedWardDetails.available_beds > 0 ? 'text-emerald-600' : 'text-red-500'">
+                      {{ selectedWardDetails.available_beds }} / {{ selectedWardDetails.bed_capacity }} Beds Available
+                    </span>
+                  </div>
                   <select v-model="form.ward" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
-                    <option value="">Select Ward</option>
-                    <option value="Emergency">Emergency</option>
-                    <option value="Male Ward">Male Ward</option>
-                    <option value="Female Ward">Female Ward</option>
-                    <option value="Pedia Respi Ward">Pedia Respi Ward</option>
-                    <option value="Pedia Gastro Ward">Pedia Gastro Ward</option>
-                    <option value="Male Dengue Ward">Male Dengue Ward</option>
-                    <option value="Female Dengue Ward">Female Dengue Ward</option>
-                    <option value="Male surgical Ward">Male Surgical Ward</option>
-                    <option value="Female Surgical Ward">Female Surgical Ward</option>
-                    <option value="OB ward">OB Ward</option>
-                    <option value="Other">Other Ward</option>
+                    <option value="" disabled>Select Ward</option>
+                    <option
+                      v-for="ward in availableWardsForAdmission"
+                      :key="ward.id"
+                      :value="ward.name"
+                      :disabled="isWardFullForAdmission(ward)"
+                      :class="{'text-gray-400 bg-gray-50': isWardFullForAdmission(ward)}"
+                    >
+                      {{ ward.name }} {{ isWardFullForAdmission(ward) ? '(Full - ' + ward.occupied_beds + '/' + ward.bed_capacity + ' Beds)' : '(' + ward.available_beds + ' beds available)' }}
+                    </option>
                   </select>
-                  <input v-if="form.ward === 'Other'" v-model="form.customWard" @input="form.customWard = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" required placeholder="Type Custom Ward Name" class="w-full mt-2 px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
+                  <p v-if="selectedWardDetails && isWardFullForAdmission(selectedWardDetails)" class="text-[11px] text-red-500 mt-1 font-medium">
+                    ⚠️ Puno na ang ward na ito (Full Occupancy). Pumili ng ibang ward na may bakanteng bed.
+                  </p>
                 </div>
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Type</label>
@@ -214,7 +228,7 @@
 
 <script setup>
 
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
 import { UserPlus, X } from 'lucide-vue-next';
@@ -235,6 +249,44 @@ const dataStore = useDataStore();
 
 const isSubmitting = ref(false);
 
+onMounted(async () => {
+  if (!dataStore.wards || dataStore.wards.length === 0) {
+    await dataStore.fetchWards();
+  }
+});
+
+const availableWardsForAdmission = computed(() => {
+  if (dataStore.wards && dataStore.wards.length > 0) {
+    return dataStore.wards.filter(w => w.status === 'Active');
+  }
+  return [
+    { id: 1, name: 'Emergency', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 2, name: 'Male Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 3, name: 'Female Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 4, name: 'Pedia Respi Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 5, name: 'Pedia Gastro Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 6, name: 'Male Dengue Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 7, name: 'Female Dengue Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 8, name: 'Male Surgical Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 9, name: 'Female Surgical Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+    { id: 10, name: 'OB Ward', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
+  ];
+});
+
+function isCurrentPatientWard(wardName) {
+  return props.patientToEdit && props.patientToEdit.ward === wardName;
+}
+
+function isWardFullForAdmission(ward) {
+  if (isCurrentPatientWard(ward.name)) return false;
+  return ward.available_beds <= 0 || ward.is_full;
+}
+
+const selectedWardDetails = computed(() => {
+  if (!form.value.ward) return null;
+  return (dataStore.wards || []).find(w => w.name === form.value.ward);
+});
+
 // Get list of doctors for the dropdown
 const doctors = computed(() => {
   return dataStore.users.filter((u) => u.role === 'Doctor' && u.status === 'Active');
@@ -245,7 +297,22 @@ const now = new Date();
 const offset = now.getTimezoneOffset() * 60000;
 const localISOTime = new Date(now.getTime() - offset).toISOString().slice(0, 16);
 
+function parseNameParts(fullName) {
+  if (!fullName) return { first: '', middle: '', last: '' };
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return { first: parts[0], middle: '', last: '' };
+  if (parts.length === 2) return { first: parts[0], middle: '', last: parts[1] };
+  return {
+    first: parts[0],
+    middle: parts.slice(1, -1).join(' '),
+    last: parts[parts.length - 1]
+  };
+}
+
 const form = ref({
+  firstName: '',
+  middleName: '',
+  lastName: '',
   name: '',
   dob: '',
   age: null,
@@ -271,8 +338,15 @@ const form = ref({
 
 watch(() => props.patientToEdit, (newVal) => {
   if (newVal) {
+    const parsed = parseNameParts(newVal.name);
+    const fName = newVal.firstName || parsed.first;
+    const mName = newVal.middleName || parsed.middle;
+    const lName = newVal.lastName || parsed.last;
     form.value = {
-      name: newVal.name || '',
+      firstName: fName,
+      middleName: mName,
+      lastName: lName,
+      name: newVal.name || [fName, mName, lName].filter(Boolean).join(' '),
       dob: newVal.dob || '',
       age: newVal.age || null,
       gender: newVal.gender || '',
@@ -286,8 +360,7 @@ watch(() => props.patientToEdit, (newVal) => {
       weight: newVal.weight || null,
       bloodType: newVal.bloodType || '',
       allergies: newVal.allergies ? newVal.allergies.split(',').map(s => s.trim()).filter(s => s !== '') : [],
-      ward: (newVal.ward && !['Emergency', 'Male Ward', 'Female Ward', 'Pedia Respi Ward', 'Pedia Gastro Ward', 'Male Dengue Ward', 'Female Dengue Ward', 'Male Surgical Ward', 'Female Surgical Ward', 'OB Ward'].includes(newVal.ward)) ? 'Other' : (newVal.ward || ''),
-      customWard: (newVal.ward && !['Emergency', 'Male Ward', 'Female Ward', 'Pedia Respi Ward', 'Pedia Gastro Ward', 'Male Dengue Ward', 'Female Dengue Ward', 'Male Surgical Ward', 'Female Surgical Ward', 'OB Ward'].includes(newVal.ward)) ? newVal.ward : '',
+      ward: newVal.ward || '',
       admissionDate: newVal.admissionDate || localISOTime,
       admissionType: newVal.admissionType || 'Emergency',
       emergencyContactName: newVal.emergencyContactName || '',
@@ -318,9 +391,11 @@ async function handleSubmit() {
   isSubmitting.value = true;
 
   try {
+    const fullName = [form.value.firstName, form.value.middleName, form.value.lastName].filter(Boolean).join(' ');
     const patientData = {
       ...form.value,
-      ward: form.value.ward === 'Other' ? `Other (${form.value.customWard})` : form.value.ward,
+      name: fullName,
+      ward: form.value.ward,
       allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
       age: form.value.age || 0,
       height: form.value.height || undefined,
@@ -351,6 +426,9 @@ async function handleSubmit() {
 
 function resetForm() {
   form.value = {
+    firstName: '',
+    middleName: '',
+    lastName: '',
     name: '',
     dob: '',
     age: null,

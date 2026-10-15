@@ -161,7 +161,10 @@ const filteredPatients = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase();
     patients = patients.filter((p) =>
-    p.name.toLowerCase().includes(query) ||
+    (p.name && p.name.toLowerCase().includes(query)) ||
+    (p.firstName && p.firstName.toLowerCase().includes(query)) ||
+    (p.lastName && p.lastName.toLowerCase().includes(query)) ||
+    (p.middleName && p.middleName.toLowerCase().includes(query)) ||
     String(p.id).toLowerCase().includes(query) ||
     (p.ward || p.room || '').toLowerCase().includes(query) ||
     p.condition.toLowerCase().includes(query) ||

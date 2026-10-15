@@ -165,15 +165,15 @@
           </thead>
           <tbody>
             <tr v-for="prescription in recentPrescriptions" :key="prescription.id" class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-              <td class="py-3 px-5 text-sm text-slate-500 whitespace-nowrap">{{ formatDate(prescription.createdAt) }}</td>
-              <td class="py-3 px-5 text-sm font-medium text-slate-800">{{ prescription.patientName }}</td>
+              <td class="py-3 px-5 text-sm text-slate-500 whitespace-nowrap">{{ formatDate(prescription.createdAt || prescription.created_at) }}</td>
+              <td class="py-3 px-5 text-sm font-medium text-slate-800">{{ prescription.patientName || prescription.patient_name || 'Patient' }}</td>
               <td class="py-3 px-5 text-sm text-slate-600">
-                <span class="font-semibold">{{ prescription.dietType }}</span>
-                <div v-if="prescription.allergies.length > 0" class="flex flex-wrap gap-1 mt-1">
+                <span class="font-semibold">{{ prescription.dietType || prescription.diet_type || 'Regular Diet' }}</span>
+                <div v-if="Array.isArray(prescription.allergies) && prescription.allergies.length > 0" class="flex flex-wrap gap-1 mt-1">
                   <span v-for="allergy in prescription.allergies" :key="allergy" class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-[10px] font-bold">{{ allergy }}</span>
                 </div>
               </td>
-              <td class="py-3 px-5 text-sm text-slate-500">Dr. {{ prescription.doctorName.split(' ').pop() }}</td>
+              <td class="py-3 px-5 text-sm text-slate-500">{{ formatDoctorName(prescription.doctorName || prescription.doctor_name || prescription.physician) }}</td>
             </tr>
             <tr v-if="recentPrescriptions.length === 0">
               <td colspan="4" class="py-8 text-center text-sm text-slate-400">No recent prescriptions</td>
@@ -201,33 +201,46 @@ const budgetLimit = computed(() => dataStore.settings?.daily_budget_limit ? Numb
 
 const today = getLocalDateStr();
 
-const activePrescriptions = computed(() => dataStore.prescriptions.filter((p) => p.status === 'Active').length);
-const todayMealPlans = computed(() => dataStore.mealAssignments.filter((m) => m.date === today).length);
-const activePatients = computed(() => dataStore.patients.filter((p) => p.status === 'Active').length);
+const activePrescriptions = computed(() => (dataStore.prescriptions || []).filter((p) => p && p.status === 'Active').length);
+const todayMealPlans = computed(() => (dataStore.mealAssignments || []).filter((m) => m && m.date === today).length);
+const activePatients = computed(() => (dataStore.patients || []).filter((p) => p && p.status === 'Active').length);
 
 // Special Meal: patients who have been individually assigned a meal today
 const specialMealPatients = computed(() => {
   const result = [];
-  for (const patient of dataStore.patients.filter(p => p.status === 'Active')) {
-    const meal = dataStore.mealAssignments.find(m => m.patientId === patient.id && m.date === today && (m.assignmentType === 'individual' || m.assignment_type === 'individual'));
+  const pList = (dataStore.patients || []).filter(p => p && p.status === 'Active');
+  const mList = dataStore.mealAssignments || [];
+  const rxList = dataStore.prescriptions || [];
+
+  for (const patient of pList) {
+    const meal = mList.find(m => m && m.patientId === patient.id && m.date === today && (m.assignmentType === 'individual' || m.assignment_type === 'individual'));
     if (!meal) continue;
-    const prescription = dataStore.prescriptions.find(p => p.patientId === patient.id && p.status === 'Active');
+    const prescription = rxList.find(p => p && p.patientId === patient.id && p.status === 'Active');
     result.push({ patient, meal, prescription: prescription || null });
   }
-  return result.sort((a, b) => a.patient.name.localeCompare(b.patient.name));
+  return result.sort((a, b) => (a.patient?.name || '').localeCompare(b.patient?.name || ''));
 });
 
 const specialMealCount = computed(() => specialMealPatients.value.length);
 
 const recentPrescriptions = computed(() => {
-  return [...dataStore.prescriptions].sort((a, b) => {
-    const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
-    const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
+  return [...(dataStore.prescriptions || [])].sort((a, b) => {
+    const timeA = a && a.updatedAt ? new Date(a.updatedAt).getTime() : (a && a.createdAt ? new Date(a.createdAt).getTime() : 0);
+    const timeB = b && b.updatedAt ? new Date(b.updatedAt).getTime() : (b && b.createdAt ? new Date(b.createdAt).getTime() : 0);
     return timeB - timeA;
   }).slice(0, 3);
 });
 
 function formatDate(dateString) {
-  return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (!dateString) return '—';
+  const d = new Date(dateString);
+  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function formatDoctorName(name) {
+  if (!name || typeof name !== 'string') return 'Dr. Attending';
+  const clean = name.trim().replace(/^Dr\.\s*/i, '');
+  const last = clean.split(/\s+/).pop();
+  return `Dr. ${last || clean}`;
 }
 </script>

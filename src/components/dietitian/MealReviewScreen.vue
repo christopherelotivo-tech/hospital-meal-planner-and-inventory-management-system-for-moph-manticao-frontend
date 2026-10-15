@@ -54,48 +54,50 @@
       </div>
     </div>
 
-    <!-- Compact Executive Summary Strip (Single Line, No bulky cards) -->
+    <!-- Compact Executive Summary Strip with Concise Status KPI Badges -->
     <div class="bg-white rounded-xl border border-gray-200 p-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs shadow-sm print:hidden">
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <span class="inline-flex items-center text-gray-600">
-          <Users :size="14" class="mr-1 text-blue-600 shrink-0" />
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <span class="inline-flex items-center text-gray-700 font-semibold px-2 py-0.5 rounded-md bg-gray-50 border border-gray-200">
+          <Users :size="13" class="mr-1 text-blue-600 shrink-0" />
           Inpatients: <strong class="ml-1 text-gray-900 font-bold">{{ auditStats.totalPatients }}</strong>
         </span>
-        <span class="text-gray-300 hidden sm:inline">|</span>
-        <span class="inline-flex items-center text-emerald-700">
-          <CheckCircle2 :size="14" class="mr-1 text-emerald-600 shrink-0" />
-          Ready: <strong class="ml-1 text-emerald-800 font-bold">{{ auditStats.completeCount }}</strong>
-          <span class="text-[10px] text-emerald-600 font-normal ml-0.5">({{ auditStats.completePercent }}%)</span>
+
+        <span class="inline-flex items-center text-purple-700 font-semibold px-2 py-0.5 rounded-md bg-purple-50 border border-purple-200" title="Assigned individually in Step 1">
+          👤 Individual: <strong class="ml-1 text-purple-900 font-bold">{{ individualAssignedCount }}</strong>
         </span>
-        <span class="text-gray-300 hidden sm:inline">|</span>
-        <span 
-          class="inline-flex items-center font-bold px-2 py-0.5 rounded-md text-[11px]"
-          :class="eligibleToProceedCount > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-500'"
-        >
-          <CheckCheck :size="13" class="mr-1 text-emerald-600 shrink-0" />
-          Ready to Proceed: <strong class="ml-1 font-bold">{{ eligibleToProceedCount }}</strong>
+
+        <span class="inline-flex items-center text-blue-700 font-semibold px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200" title="Generated in bulk production in Step 2">
+          📦 Bulk: <strong class="ml-1 text-blue-900 font-bold">{{ bulkAssignedCount }}</strong>
         </span>
-        <span class="text-gray-300 hidden sm:inline">|</span>
-        <span class="inline-flex items-center text-amber-700">
-          <AlertCircle :size="14" class="mr-1 text-amber-600 shrink-0" />
-          Incomplete: <strong class="ml-1 text-amber-800 font-bold">{{ auditStats.incompleteCount }}</strong>
+
+        <!-- Concise Status Labels (Ready, Needs Review, Conflict Detected) -->
+        <span class="inline-flex items-center text-emerald-800 font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-300">
+          <CheckCircle2 :size="13" class="mr-1 text-emerald-600 shrink-0" />
+          Ready: <strong class="ml-1 font-black">{{ auditStats.readyCount }}</strong>
         </span>
-        <span class="text-gray-300 hidden sm:inline">|</span>
-        <span 
-          class="inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[11px]"
-          :class="auditStats.conflictCount > 0 ? 'bg-red-100 text-red-700 animate-pulse' : 'bg-gray-100 text-gray-600'"
-        >
-          <ShieldAlert v-if="auditStats.conflictCount > 0" :size="13" class="mr-1 text-red-600 shrink-0" />
-          <ShieldCheck v-else :size="13" class="mr-1 text-green-600 shrink-0" />
-          Safety Flags: {{ auditStats.conflictCount }}
+
+        <span class="inline-flex items-center text-amber-800 font-bold px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-300">
+          <AlertCircle :size="13" class="mr-1 text-amber-600 shrink-0" />
+          Needs Review: <strong class="ml-1 font-black">{{ auditStats.needsReviewCount }}</strong>
+        </span>
+
+        <span class="inline-flex items-center text-slate-700 font-bold px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-300">
+          <CheckCheck :size="13" class="mr-1 text-slate-600 shrink-0" />
+          Proceeded: <strong class="ml-1 font-black">{{ auditStats.proceededCount }}</strong>
         </span>
       </div>
 
-      <div class="flex items-center space-x-3 text-xs border-t md:border-t-0 pt-1.5 md:pt-0 border-gray-100">
+      <div class="flex items-center space-x-2 text-xs border-t md:border-t-0 pt-1.5 md:pt-0 border-gray-100">
         <span class="text-gray-500">
-          Total Food Cost: <strong class="text-gray-900 font-bold">₱{{ auditStats.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
-          <span class="text-[10px] text-gray-400 font-medium ml-1">(Avg ₱{{ auditStats.avgCost }})</span>
+          Food Cost: <strong class="text-gray-900 font-bold">₱{{ auditStats.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
         </span>
+        <button
+          type="button"
+          @click="expandedRowIds.size === filteredRows.length ? collapseAllRows() : expandAllRows()"
+          class="px-2 py-0.5 rounded text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
+        >
+          {{ expandedRowIds.size === filteredRows.length ? 'Collapse All' : 'Expand All' }}
+        </button>
       </div>
     </div>
 
@@ -191,15 +193,26 @@
           <option v-for="ward in availableWards" :key="ward" :value="ward">{{ ward }}</option>
         </select>
 
-        <!-- Status Filter -->
+        <!-- Status Filter (Simplified: Ready, Needs Review, Proceeded) -->
         <select
           v-model="filterStatus"
-          class="px-2 py-1 border border-gray-200 rounded-lg text-xs font-bold text-gray-700 bg-white focus:outline-none focus:border-indigo-600"
+          class="px-2 py-1 border border-gray-200 rounded-lg text-xs font-bold text-gray-700 bg-white focus:outline-none focus:border-indigo-600 cursor-pointer"
         >
           <option value="all">All Status ({{ reviewRows.length }})</option>
-          <option value="conflict">🚨 Conflicts ({{ auditStats.conflictCount }})</option>
-          <option value="incomplete">⏳ Incomplete ({{ auditStats.incompleteCount }})</option>
-          <option value="complete">✅ Ready ({{ auditStats.completeCount }})</option>
+          <option value="ready">✅ Ready ({{ auditStats.readyCount }})</option>
+          <option value="needs_review">⏳ Needs Review ({{ auditStats.needsReviewCount }})</option>
+          <option value="proceeded">🔒 Proceeded ({{ auditStats.proceededCount }})</option>
+        </select>
+
+        <!-- Assignment Type Filter (Individual vs Bulk) -->
+        <select
+          v-model="filterAssignmentType"
+          class="px-2 py-1 border border-gray-200 rounded-lg text-xs font-bold text-gray-700 bg-white focus:outline-none focus:border-indigo-600 cursor-pointer"
+          title="Filter meals by Assignment Type"
+        >
+          <option value="all">All Types ({{ reviewRows.length }})</option>
+          <option value="individual">👤 Individual ({{ individualAssignedCount }})</option>
+          <option value="bulk">📦 Bulk Production ({{ bulkAssignedCount }})</option>
         </select>
 
         <!-- Proceed All Button in Toolbar -->
@@ -215,6 +228,39 @@
         >
           <CheckCheck :size="13" />
           <span>Proceed All ({{ eligibleToProceedCount }})</span>
+        </button>
+
+        <!-- Print Audit Sheet & Refresh -->
+        <button
+          type="button"
+          @click="printReviewRoster"
+          class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-all shadow-sm shrink-0 cursor-pointer"
+          title="Print official patient audit roster"
+        >
+          <Printer :size="13" class="text-gray-500" />
+          <span>Print</span>
+        </button>
+
+        <button
+          type="button"
+          @click="refreshData"
+          :disabled="isRefreshing"
+          class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-all shadow-sm shrink-0 cursor-pointer disabled:opacity-50"
+          title="Refresh patient meal data"
+        >
+          <RefreshCw :size="13" :class="{ 'animate-spin': isRefreshing }" />
+          <span>Refresh</span>
+        </button>
+
+        <!-- Back to Bulk Production navigation button -->
+        <button
+          type="button"
+          @click="emit('go-to-production')"
+          class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all border border-gray-200 shrink-0 cursor-pointer"
+          title="Return to Step 2: Bulk Production"
+        >
+          <ChevronLeft :size="13" />
+          <span>Back to Bulk</span>
         </button>
 
         <!-- Sort Indicator (Sorted by Date Modified Descending) -->
@@ -233,265 +279,499 @@
       <p class="text-[10px] text-gray-600">Review Date: {{ selectedDate }} | Generated: {{ new Date().toLocaleString() }}</p>
     </div>
 
-    <!-- Master Meal Review Roster Table (NO Horizontal Scroll, NO Inner Vertical Scroll) -->
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden w-full">
-      <table class="w-full table-fixed border-collapse text-xs">
+    <!-- Master Meal Review Summary Roster Table (Revised: Essential-First, Clean & Readable) -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto w-full">
+      <table class="w-full min-w-[950px] table-fixed border-collapse text-xs">
         <colgroup>
-          <col class="w-[19%]" />
+          <col class="w-[20%]" />
+          <col class="w-[11%]" />
           <col class="w-[15%]" />
-          <col class="w-[18%]" />
-          <col class="w-[18%]" />
-          <col class="w-[18%]" />
-          <col class="w-[12%]" />
+          <col class="w-[10%]" />
+          <col class="w-[11%]" />
+          <col class="w-[13%]" />
+          <col class="w-[20%]" />
         </colgroup>
-        <thead class="bg-gray-50 text-gray-700 uppercase tracking-wider text-[10px] font-bold border-b border-gray-200">
+        <thead class="bg-gray-50 text-gray-700 uppercase tracking-wider text-[10px] font-bold border-b border-gray-200 select-none">
           <tr>
-            <th class="px-3 py-2 text-left">Patient & Bed</th>
-            <th class="px-2.5 py-2 text-left">Prescribed Diet</th>
-            <th class="px-2.5 py-2 text-left">
-              <span class="inline-flex items-center text-amber-800">
-                <span class="w-2 h-2 rounded-full bg-amber-400 mr-1"></span>
-                <Sunrise :size="13" class="inline mr-1 text-amber-500" /> Breakfast
-              </span>
-            </th>
-            <th class="px-2.5 py-2 text-left">
-              <span class="inline-flex items-center text-orange-800">
-                <span class="w-2 h-2 rounded-full bg-orange-500 mr-1"></span>
-                <Sun :size="13" class="inline mr-1 text-orange-500" /> Lunch
-              </span>
-            </th>
-            <th class="px-2.5 py-2 text-left">
-              <span class="inline-flex items-center text-indigo-800">
-                <span class="w-2 h-2 rounded-full bg-indigo-500 mr-1"></span>
-                <Moon :size="13" class="inline mr-1 text-indigo-500" /> Dinner
-              </span>
-            </th>
-            <th class="px-2 py-2 text-center print:hidden">Audit / Action</th>
+            <th class="px-3.5 py-2.5 text-left">Patient Name</th>
+            <th class="px-2.5 py-2.5 text-left">Room / Ward</th>
+            <th class="px-2.5 py-2.5 text-left">Prescribed Diet</th>
+            <th class="px-2 py-2.5 text-left">Assignment</th>
+            <th class="px-2 py-2.5 text-center">Status</th>
+            <th class="px-2 py-2.5 text-center">Warning Indicator</th>
+            <th class="px-2 py-2.5 text-center print:hidden">Action</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100">
-          <tr
-            v-for="row in filteredRows"
-            :key="row.patient.id"
-            class="hover:bg-indigo-50/20 transition-colors"
-            :class="{
-              'bg-red-50/25': row.audit.hasConflict,
-              'bg-amber-50/15': !row.audit.hasConflict && row.audit.isIncomplete,
-            }"
-          >
-            <!-- 1. Patient & Bed / Diagnosis -->
-            <td class="px-3 py-2 align-top">
-              <div class="font-bold text-gray-900 text-xs truncate" :title="row.patient.name">
-                {{ row.patient.name }}
-              </div>
-              <div class="flex items-center space-x-1.5 mt-0.5 text-[10px] text-gray-500">
-                <span class="font-semibold text-indigo-700 bg-indigo-50 px-1 py-0.2 rounded border border-indigo-100 shrink-0 truncate max-w-[100px]">
+          <template v-for="row in filteredRows" :key="row.patient.id">
+            <!-- 1. ESSENTIAL SUMMARY ROW (Compact, High Readability) -->
+            <tr
+              class="hover:bg-indigo-50/20 transition-colors border-b border-gray-100/70"
+              :class="{
+                'bg-rose-50/25': row.audit.hasConflict,
+                'bg-amber-50/15': !row.audit.hasConflict && (row.audit.isIncomplete || !row.assignment),
+                'bg-indigo-50/10': isRowExpanded(row.patient.id)
+              }"
+            >
+              <!-- Col 1: Patient Name (Clickable to view full details) -->
+              <td class="px-3.5 py-2.5 align-middle">
+                <div class="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    @click="toggleRowExpand(row.patient.id)"
+                    class="p-1 rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer shrink-0"
+                    :title="isRowExpanded(row.patient.id) ? 'Collapse meal details' : 'Expand full meal details'"
+                  >
+                    <ChevronDown v-if="isRowExpanded(row.patient.id)" :size="15" class="text-indigo-600" />
+                    <ChevronRight v-else :size="15" />
+                  </button>
+                  <div class="min-w-0">
+                    <button
+                      type="button"
+                      @click="toggleRowExpand(row.patient.id)"
+                      class="font-bold text-gray-900 text-xs hover:text-indigo-600 hover:underline transition-colors text-left truncate block max-w-full cursor-pointer"
+                      :title="'Click to view full meal details for ' + row.patient.name"
+                    >
+                      {{ row.patient.name }}
+                    </button>
+                    <div class="text-[10px] text-gray-400 truncate">
+                      ID: {{ row.patient.id }} • {{ row.patient.condition || 'General Inpatient' }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Col 2: Room / Ward -->
+              <td class="px-2.5 py-2.5 align-middle">
+                <span class="font-bold text-indigo-700 bg-indigo-50/80 px-2 py-0.5 rounded-md border border-indigo-100 text-[11px] truncate inline-block max-w-full">
                   {{ row.patient.ward || row.patient.room || 'No Ward' }}
                 </span>
-                <span class="truncate">ID: {{ row.patient.id }}</span>
-              </div>
-              <div class="text-[10px] text-gray-400 truncate mt-0.5" :title="row.patient.condition">
-                Dx: {{ row.patient.condition || 'General' }}
-              </div>
-            </td>
-
-            <!-- 2. Prescribed Diet & Allergies -->
-            <td class="px-2.5 py-2 align-top">
-              <div v-if="row.prescription" class="space-y-0.5">
-                <div class="font-bold text-emerald-800 text-[11px] truncate" :title="row.prescription.dietType">
-                  {{ row.prescription.dietType }}
+                <div v-if="row.patient.bed" class="text-[10px] text-gray-500 font-medium mt-0.5">
+                  Bed: {{ row.patient.bed }}
                 </div>
-                <!-- Allergies Micro Tag -->
-                <div v-if="row.allergiesList.length > 0" class="truncate" :title="'Allergies: ' + row.allergiesList.join(', ')">
-                  <span class="inline-flex items-center px-1 py-0.2 rounded text-[9px] font-bold bg-red-100 text-red-800 border border-red-200">
-                    ⚠️ {{ row.allergiesList.join(', ') }}
+              </td>
+
+              <!-- Col 3: Prescribed Diet -->
+              <td class="px-2.5 py-2.5 align-middle">
+                <div v-if="row.prescription" class="space-y-0.5">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 truncate max-w-full">
+                    {{ row.prescription.dietType }}
                   </span>
+                  <div v-if="row.allergiesList.length > 0" class="truncate text-[10px] text-rose-600 font-bold" :title="'Allergies: ' + row.allergiesList.join(', ')">
+                    🚫 {{ row.allergiesList.join(', ') }}
+                  </div>
+                  <div v-if="row.restrictionsList && row.restrictionsList.length > 0" class="truncate text-[10px] text-amber-700 font-bold" :title="'Dietary Restrictions: ' + row.restrictionsList.join(', ')">
+                    ⚠️ {{ row.restrictionsList.join(', ') }}
+                  </div>
+                  <div v-if="row.allergiesList.length === 0 && (!row.restrictionsList || row.restrictionsList.length === 0)" class="text-[9px] text-gray-400 italic">No Allergies or Restrictions</div>
                 </div>
-                <div v-else class="text-[9px] text-gray-400 italic">No allergies</div>
-              </div>
-              <div v-else class="text-[10px] text-gray-400 italic">
-                No Rx Ordered
-              </div>
-            </td>
+                <div v-else class="text-[10px] text-gray-400 italic">
+                  No Rx Ordered
+                </div>
+              </td>
 
-            <!-- 3. Breakfast -->
-            <td class="px-2.5 py-2 align-top">
-              <div v-if="row.assignment && (row.assignment.breakfastProtein || row.assignment.breakfastCarb)" class="space-y-0.5">
-                <div 
-                  class="font-bold text-xs truncate"
-                  :class="row.audit.conflicts.breakfast ? 'text-red-700 underline font-black' : 'text-gray-900'"
-                  :title="row.assignment.breakfastProtein || 'No Main'"
-                >
-                  {{ row.assignment.breakfastProtein || 'No Main' }}
-                </div>
-                <div class="text-[10px] text-gray-500 truncate" :title="formatSideCarb(row.assignment.breakfastCarb, row.assignment.breakfastSide)">
-                  {{ formatSideCarb(row.assignment.breakfastCarb, row.assignment.breakfastSide) }}
-                </div>
-                <div v-if="row.audit.conflicts.breakfast" class="text-[9px] font-bold text-red-700 truncate" :title="row.audit.conflicts.breakfast">
-                  🚨 {{ row.audit.conflicts.breakfast }}
-                </div>
-              </div>
-              <div v-else class="text-amber-600 font-medium italic text-[10px] py-1">
-                — Not assigned —
-              </div>
-            </td>
-
-            <!-- 4. Lunch -->
-            <td class="px-2.5 py-2 align-top">
-              <div v-if="row.assignment && (row.assignment.lunchProtein || row.assignment.lunchCarb)" class="space-y-0.5">
-                <div 
-                  class="font-bold text-xs truncate"
-                  :class="row.audit.conflicts.lunch ? 'text-red-700 underline font-black' : 'text-gray-900'"
-                  :title="row.assignment.lunchProtein || 'No Main'"
-                >
-                  {{ row.assignment.lunchProtein || 'No Main' }}
-                </div>
-                <div class="text-[10px] text-gray-500 truncate" :title="formatSideCarb(row.assignment.lunchCarb, row.assignment.lunchSide)">
-                  {{ formatSideCarb(row.assignment.lunchCarb, row.assignment.lunchSide) }}
-                </div>
-                <div v-if="row.audit.conflicts.lunch" class="text-[9px] font-bold text-red-700 truncate" :title="row.audit.conflicts.lunch">
-                  🚨 {{ row.audit.conflicts.lunch }}
-                </div>
-              </div>
-              <div v-else class="text-amber-600 font-medium italic text-[10px] py-1">
-                — Not assigned —
-              </div>
-            </td>
-
-            <!-- 5. Dinner -->
-            <td class="px-2.5 py-2 align-top">
-              <div v-if="row.assignment && (row.assignment.dinnerProtein || row.assignment.dinnerCarb)" class="space-y-0.5">
-                <div 
-                  class="font-bold text-xs truncate"
-                  :class="row.audit.conflicts.dinner ? 'text-red-700 underline font-black' : 'text-gray-900'"
-                  :title="row.assignment.dinnerProtein || 'No Main'"
-                >
-                  {{ row.assignment.dinnerProtein || 'No Main' }}
-                </div>
-                <div class="text-[10px] text-gray-500 truncate" :title="formatSideCarb(row.assignment.dinnerCarb, row.assignment.dinnerSide)">
-                  {{ formatSideCarb(row.assignment.dinnerCarb, row.assignment.dinnerSide) }}
-                </div>
-                <div v-if="row.audit.conflicts.dinner" class="text-[9px] font-bold text-red-700 truncate" :title="row.audit.conflicts.dinner">
-                  🚨 {{ row.audit.conflicts.dinner }}
-                </div>
-              </div>
-              <div v-else class="text-amber-600 font-medium italic text-[10px] py-1">
-                — Not assigned —
-              </div>
-            </td>
-
-            <!-- 6. Compact Status & Action -->
-            <td class="px-2 py-2 align-top text-center print:hidden">
-              <div class="flex flex-col items-center space-y-1">
-                <!-- Status Badge -->
+              <!-- Col 4: Assignment Type (Individual vs Bulk) -->
+              <td class="px-2 py-2.5 align-middle">
                 <span 
-                  v-if="row.audit.hasConflict"
-                  class="px-1.5 py-0.2 rounded text-[10px] font-black bg-red-100 text-red-800 border border-red-300 animate-pulse"
-                  title="Allergen or diet conflict flagged"
+                  v-if="row.assignment && (row.assignment.assignmentType === 'individual' || row.assignment.assignment_type === 'individual')"
+                  class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 shrink-0"
+                  title="Assigned individually in Step 1"
                 >
-                  Conflict
+                  👤 Individual
                 </span>
                 <span 
-                  v-else-if="isRowProceeded(row)"
-                  class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center justify-center space-x-0.5"
-                  title="Approved and proceeded to kitchen production"
+                  v-else-if="row.assignment && (row.assignment.assignmentType === 'bulk' || row.assignment.assignment_type === 'bulk')"
+                  class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200 shrink-0"
+                  title="Generated in Bulk Production in Step 2"
                 >
-                  <Check :size="10" />
-                  <span>Proceeded</span>
-                </span>
-                <span 
-                  v-else-if="row.audit.isIncomplete"
-                  class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200"
-                  :title="row.audit.assignedCount + '/3 meals assigned'"
-                >
-                  {{ row.audit.assignedCount }}/3
-                </span>
-                <span 
-                  v-else-if="row.audit.isComplete"
-                  class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200"
-                  title="All 3 meals assigned"
-                >
-                  Ready
+                  📦 Bulk
                 </span>
                 <span 
                   v-else
-                  class="px-1.5 py-0.2 rounded text-[10px] font-medium bg-gray-100 text-gray-500"
+                  class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-gray-100 text-gray-500 border border-gray-200 shrink-0"
                 >
-                  No Rx
+                  Unassigned
                 </span>
+              </td>
 
-                <!-- Action Buttons: Edit and Proceed -->
-                <div v-if="row.prescription && row.assignment" class="flex items-center space-x-1 w-full mt-0.5">
-                  <!-- Case 1: Already Proceeded -> Both Edit and Done are GREYED OUT & LOCKED -->
+              <!-- Col 5: Concise Status Labels (Ready, Needs Review, Conflict Detected, Proceeded) -->
+              <td class="px-2 py-2.5 align-middle text-center">
+                <span 
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] border shadow-2xs"
+                  :class="getRowStatus(row).badgeClass"
+                >
+                  <ShieldAlert v-if="getRowStatus(row).type === 'conflict'" :size="12" class="mr-1 shrink-0 text-rose-600" />
+                  <CheckCheck v-else-if="getRowStatus(row).type === 'proceeded'" :size="12" class="mr-1 shrink-0 text-slate-600" />
+                  <AlertCircle v-else-if="getRowStatus(row).type === 'needs_review'" :size="12" class="mr-1 shrink-0 text-amber-600" />
+                  <CheckCircle2 v-else-if="getRowStatus(row).type === 'ready'" :size="12" class="mr-1 shrink-0 text-emerald-600" />
+                  <span>{{ getRowStatus(row).label }}</span>
+                </span>
+              </td>
+
+              <!-- Col 6: Warning Indicator (Clear Icon & Label) -->
+              <td class="px-2 py-2.5 align-middle text-center">
+                <span 
+                  class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] border shadow-2xs truncate max-w-full"
+                  :class="getWarningIndicator(row).badgeClass"
+                  :title="getWarningIndicator(row).text"
+                >
+                  <ShieldAlert v-if="getWarningIndicator(row).type === 'conflict'" :size="12" class="mr-1 shrink-0 text-rose-600" />
+                  <AlertCircle v-else-if="getWarningIndicator(row).type === 'incomplete'" :size="12" class="mr-1 shrink-0 text-amber-600" />
+                  <CheckCircle2 v-else-if="getWarningIndicator(row).type === 'safe'" :size="12" class="mr-1 shrink-0 text-emerald-600" />
+                  <Info v-else :size="12" class="mr-1 shrink-0 text-gray-400" />
+                  <span class="truncate">{{ getWarningIndicator(row).text }}</span>
+                </span>
+              </td>
+
+              <!-- Col 7: Actions (View Details, Edit, Proceed) -->
+              <td class="px-2.5 py-2.5 align-middle text-center print:hidden">
+                <div class="flex items-center justify-center space-x-1.5 whitespace-nowrap">
+                  <!-- View Details Button -->
+                  <button
+                    type="button"
+                    @click="toggleRowExpand(row.patient.id)"
+                    class="px-2 py-1 rounded-md text-[11px] font-bold border transition-colors shadow-2xs cursor-pointer flex items-center space-x-1 shrink-0 whitespace-nowrap"
+                    :class="isRowExpanded(row.patient.id) ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'"
+                    :title="isRowExpanded(row.patient.id) ? 'Hide meal details' : 'View full meal details'"
+                  >
+                    <Eye v-if="!isRowExpanded(row.patient.id)" :size="12" />
+                    <EyeOff v-else :size="12" />
+                    <span>{{ isRowExpanded(row.patient.id) ? 'Hide' : 'Details' }}</span>
+                  </button>
+
+                  <!-- Edit Button -->
                   <template v-if="isRowProceeded(row)">
                     <button
                       type="button"
                       disabled
-                      class="flex-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed select-none"
-                      title="Meal has already proceeded. Modification is locked."
+                      class="px-2 py-1 rounded-md text-[11px] font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed select-none shrink-0"
+                      title="Meal has already proceeded to kitchen. Locked."
                     >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled
-                      class="flex-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed select-none flex items-center justify-center space-x-0.5"
-                      title="Meal has already proceeded."
-                    >
-                      <Check :size="10" />
-                      <span>Done</span>
+                      <Lock :size="12" />
                     </button>
                   </template>
-
-                  <!-- Case 2: Not yet proceeded -> Active Edit & Proceed buttons -->
-                  <template v-else>
-                    <!-- Edit Button -->
+                  <template v-else-if="row.assignment">
                     <button
                       type="button"
                       @click="openQuickEdit(row)"
-                      class="flex-1 px-1.5 py-0.5 rounded text-[10px] font-bold transition-all shadow-sm"
+                      class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
                       :class="row.audit.hasConflict 
-                        ? 'bg-red-600 text-white hover:bg-red-700' 
-                        : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200'"
-                      :title="row.audit.hasConflict ? 'Fix conflict immediately' : 'Edit meal tray'"
+                        ? 'bg-rose-600 text-white hover:bg-rose-700' 
+                        : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'"
+                      :title="row.audit.hasConflict ? 'Fix safety conflict' : 'Edit meal tray'"
                     >
                       {{ row.audit.hasConflict ? 'Fix' : 'Edit' }}
                     </button>
-
-                    <!-- Proceed Button -->
-                    <button
-                      type="button"
-                      @click="handleProceed(row)"
-                      :disabled="row.audit.hasConflict || isProceeding"
-                      class="flex-1 px-1.5 py-0.5 rounded text-[10px] font-bold transition-all shadow-sm flex items-center justify-center space-x-0.5"
-                      :class="row.audit.hasConflict
-                        ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed opacity-60'
-                        : 'bg-emerald-600 text-white hover:bg-emerald-700'"
-                      :title="row.audit.hasConflict ? 'Cannot proceed: fix allergen or prescription conflict first' : 'Double-check and proceed to kitchen production'"
-                    >
-                      <span>Proceed</span>
-                    </button>
                   </template>
-                </div>
 
-                <!-- Unassigned (Assign button removed) -->
-                <div v-else-if="!row.assignment" class="text-[10px] text-gray-400 italic mt-0.5">
-                  Unassigned
+                  <!-- Proceed Button -->
+                  <button
+                    v-if="!isRowProceeded(row) && row.assignment"
+                    type="button"
+                    @click="handleProceed(row)"
+                    :disabled="row.audit.hasConflict || isProceeding"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all shadow-2xs flex items-center space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap"
+                    :class="row.audit.hasConflict 
+                      ? 'bg-gray-100 text-gray-400 border border-gray-200' 
+                      : 'bg-emerald-600 text-white hover:bg-emerald-700'"
+                    :title="row.audit.hasConflict ? 'Cannot proceed: fix conflict first' : 'Proceed to kitchen production'"
+                  >
+                    <span>Proceed</span>
+                  </button>
                 </div>
-              </div>
-            </td>
-          </tr>
+              </td>
+            </tr>
+
+            <!-- 2. EXPANDED FULL MEAL DETAILS VIEW (Shown when Patient Name or Details button is clicked) -->
+            <tr v-if="isRowExpanded(row.patient.id)" class="bg-indigo-50/20 border-b-2 border-indigo-200">
+              <td colspan="7" class="p-4 sm:p-5">
+                <div class="bg-white rounded-xl border border-indigo-150 p-4 shadow-sm space-y-4">
+                  <!-- Header Strip inside Expanded View -->
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-150 gap-2">
+                    <div class="flex items-center space-x-2.5">
+                      <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold">
+                        <Utensils :size="16" />
+                      </div>
+                      <div>
+                        <div class="flex items-center space-x-2">
+                          <h4 class="text-sm font-bold text-gray-900">
+                            Full Meal Details: {{ row.patient.name }}
+                          </h4>
+                          <span class="px-2 py-0.5 rounded text-[10px] font-bold" :class="getRowStatus(row).badgeClass">
+                            {{ getRowStatus(row).label }}
+                          </span>
+                        </div>
+                        <p class="text-xs text-gray-500">
+                          Ward: <strong class="text-gray-700">{{ row.patient.ward || row.patient.room }}</strong> (Bed {{ row.patient.bed || '—' }}) • Prescribed Diet: <strong class="text-emerald-700">{{ row.prescription?.dietType || 'Regular' }}</strong>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center space-x-2 shrink-0">
+                      <!-- Total Calories Badge -->
+                      <div class="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs">
+                        <span class="text-emerald-800 font-medium">Daily Intake:</span>
+                        <strong class="text-emerald-950 font-bold ml-1">{{ row.calories }} kcal</strong>
+                        <span v-if="row.assignment?.calorieTarget" class="text-emerald-700 text-[11px] ml-1">
+                          / {{ row.assignment.calorieTarget.toLocaleString() }} kcal target
+                        </span>
+                      </div>
+
+                      <!-- Food Cost -->
+                      <div class="px-3 py-1 rounded-lg bg-gray-50 border border-gray-200 text-xs font-bold text-gray-800">
+                        ₱{{ (row.assignment?.totalCost || 0).toFixed(2) }}
+                      </div>
+
+                      <!-- Quick Edit Button inside Expanded Card -->
+                      <button
+                        v-if="!isRowProceeded(row) && row.assignment"
+                        type="button"
+                        @click="openQuickEdit(row)"
+                        class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-colors cursor-pointer"
+                      >
+                        ✏️ Quick Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        @click="toggleRowExpand(row.patient.id)"
+                        class="p-1 text-gray-400 hover:text-gray-600 rounded-md hover:bg-gray-100 transition-colors"
+                        title="Close details"
+                      >
+                        <X :size="16" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 3-Column Meal Cards (Breakfast, Lunch, Dinner) -->
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <!-- Breakfast Card -->
+                    <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/30 space-y-2">
+                      <div class="flex items-center justify-between pb-1.5 border-b border-amber-200/60 text-xs font-bold text-amber-900">
+                        <span class="flex items-center">
+                          <Sunrise :size="14" class="mr-1 text-amber-600" /> Breakfast
+                        </span>
+                        <span class="text-[11px] font-semibold text-gray-500">
+                          {{ calculateMealSlotCalories(row.assignment?.breakfastCarb, row.assignment?.breakfastProtein, row.assignment?.breakfastSide, row.assignment?.breakfastPortion) }} kcal
+                        </span>
+                      </div>
+                      <div v-if="row.assignment && (row.assignment.breakfastProtein || row.assignment.breakfastCarb)" class="space-y-1.5 text-xs">
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Main Viand / Protein</span>
+                          <span class="font-bold text-gray-900" :class="{ 'text-rose-700 underline': row.audit.conflicts.breakfast }">
+                            {{ row.assignment.breakfastProtein || 'None Assigned' }}
+                          </span>
+                        </div>
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Carbohydrate</span>
+                          <span class="font-medium text-gray-800">{{ row.assignment.breakfastCarb || 'None Assigned' }}</span>
+                        </div>
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Side / Beverage</span>
+                          <span class="font-medium text-gray-800">{{ row.assignment.breakfastSide || 'None' }}</span>
+                        </div>
+                        <div class="pt-1 border-t border-amber-200/50 flex justify-between text-[11px] text-gray-500">
+                          <span>Portion: <strong>{{ row.assignment.breakfastPortion || 1.0 }}x</strong></span>
+                          <span>Cost: <strong>₱{{ (row.assignment.breakfastCost || 0).toFixed(2) }}</strong></span>
+                        </div>
+                        <!-- Breakfast Conflict Alert (Allergy AND/OR Dietary Restriction) -->
+                        <div v-if="row.audit.conflicts.breakfast" class="p-2 bg-rose-100 border border-rose-300 rounded-lg text-rose-800 text-[11px] font-bold">
+                          🚨 Clinical Safety Conflict:
+                          <template v-if="row.audit.conflicts.breakfast_details">
+                            <div v-for="(ac, i) in row.audit.conflicts.breakfast_details.allergyConflicts" :key="'ba'+i">
+                              Allergy: {{ ac.requirement }} — Ingredient found: {{ ac.ingredients.join(', ') }}.
+                            </div>
+                            <div v-for="(rc, i) in row.audit.conflicts.breakfast_details.restrictionConflicts" :key="'br'+i">
+                              Restriction: {{ rc.requirement }} — Ingredient found: {{ rc.ingredients.join(', ') }}.
+                            </div>
+                          </template>
+                          <template v-else>{{ row.audit.conflicts.breakfast }}</template>
+                        </div>
+                      </div>
+                      <div v-else class="text-xs text-amber-700 italic py-3 text-center">
+                        — No breakfast items assigned —
+                      </div>
+                    </div>
+
+                    <!-- Lunch Card -->
+                    <div class="p-3.5 rounded-xl border border-orange-200 bg-orange-50/30 space-y-2">
+                      <div class="flex items-center justify-between pb-1.5 border-b border-orange-200/60 text-xs font-bold text-orange-900">
+                        <span class="flex items-center">
+                          <Sun :size="14" class="mr-1 text-orange-600" /> Lunch
+                        </span>
+                        <span class="text-[11px] font-semibold text-gray-500">
+                          {{ calculateMealSlotCalories(row.assignment?.lunchCarb, row.assignment?.lunchProtein, row.assignment?.lunchSide, row.assignment?.lunchPortion) }} kcal
+                        </span>
+                      </div>
+                      <div v-if="row.assignment && (row.assignment.lunchProtein || row.assignment.lunchCarb)" class="space-y-1.5 text-xs">
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Main Viand / Protein</span>
+                          <span class="font-bold text-gray-900" :class="{ 'text-rose-700 underline': row.audit.conflicts.lunch }">
+                            {{ row.assignment.lunchProtein || 'None Assigned' }}
+                          </span>
+                        </div>
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Carbohydrate</span>
+                          <span class="font-medium text-gray-800">{{ row.assignment.lunchCarb || 'None Assigned' }}</span>
+                        </div>
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Side / Beverage</span>
+                          <span class="font-medium text-gray-800">{{ row.assignment.lunchSide || 'None' }}</span>
+                        </div>
+                        <div class="pt-1 border-t border-orange-200/50 flex justify-between text-[11px] text-gray-500">
+                          <span>Portion: <strong>{{ row.assignment.lunchPortion || 1.0 }}x</strong></span>
+                          <span>Cost: <strong>₱{{ (row.assignment.lunchCost || 0).toFixed(2) }}</strong></span>
+                        </div>
+                        <!-- Lunch Conflict Alert (Allergy AND/OR Dietary Restriction) -->
+                        <div v-if="row.audit.conflicts.lunch" class="p-2 bg-rose-100 border border-rose-300 rounded-lg text-rose-800 text-[11px] font-bold">
+                          🚨 Clinical Safety Conflict:
+                          <template v-if="row.audit.conflicts.lunch_details">
+                            <div v-for="(ac, i) in row.audit.conflicts.lunch_details.allergyConflicts" :key="'la'+i">
+                              Allergy: {{ ac.requirement }} — Ingredient found: {{ ac.ingredients.join(', ') }}.
+                            </div>
+                            <div v-for="(rc, i) in row.audit.conflicts.lunch_details.restrictionConflicts" :key="'lr'+i">
+                              Restriction: {{ rc.requirement }} — Ingredient found: {{ rc.ingredients.join(', ') }}.
+                            </div>
+                          </template>
+                          <template v-else>{{ row.audit.conflicts.lunch }}</template>
+                        </div>
+                      </div>
+                      <div v-else class="text-xs text-orange-700 italic py-3 text-center">
+                        — No lunch items assigned —
+                      </div>
+                    </div>
+
+                    <!-- Dinner Card -->
+                    <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/30 space-y-2">
+                      <div class="flex items-center justify-between pb-1.5 border-b border-indigo-200/60 text-xs font-bold text-indigo-900">
+                        <span class="flex items-center">
+                          <Moon :size="14" class="mr-1 text-indigo-600" /> Dinner
+                        </span>
+                        <span class="text-[11px] font-semibold text-gray-500">
+                          {{ calculateMealSlotCalories(row.assignment?.dinnerCarb, row.assignment?.dinnerProtein, row.assignment?.dinnerSide, row.assignment?.dinnerPortion) }} kcal
+                        </span>
+                      </div>
+                      <div v-if="row.assignment && (row.assignment.dinnerProtein || row.assignment.dinnerCarb)" class="space-y-1.5 text-xs">
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Main Viand / Protein</span>
+                          <span class="font-bold text-gray-900" :class="{ 'text-rose-700 underline': row.audit.conflicts.dinner }">
+                            {{ row.assignment.dinnerProtein || 'None Assigned' }}
+                          </span>
+                        </div>
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Carbohydrate</span>
+                          <span class="font-medium text-gray-800">{{ row.assignment.dinnerCarb || 'None Assigned' }}</span>
+                        </div>
+                        <div>
+                          <span class="text-[10px] uppercase font-bold text-gray-500 block">Side / Beverage</span>
+                          <span class="font-medium text-gray-800">{{ row.assignment.dinnerSide || 'None' }}</span>
+                        </div>
+                        <div class="pt-1 border-t border-indigo-200/50 flex justify-between text-[11px] text-gray-500">
+                          <span>Portion: <strong>{{ row.assignment.dinnerPortion || 1.0 }}x</strong></span>
+                          <span>Cost: <strong>₱{{ (row.assignment.dinnerCost || 0).toFixed(2) }}</strong></span>
+                        </div>
+                        <!-- Dinner Conflict Alert (Allergy AND/OR Dietary Restriction) -->
+                        <div v-if="row.audit.conflicts.dinner" class="p-2 bg-rose-100 border border-rose-300 rounded-lg text-rose-800 text-[11px] font-bold">
+                          🚨 Clinical Safety Conflict:
+                          <template v-if="row.audit.conflicts.dinner_details">
+                            <div v-for="(ac, i) in row.audit.conflicts.dinner_details.allergyConflicts" :key="'da'+i">
+                              Allergy: {{ ac.requirement }} — Ingredient found: {{ ac.ingredients.join(', ') }}.
+                            </div>
+                            <div v-for="(rc, i) in row.audit.conflicts.dinner_details.restrictionConflicts" :key="'dr'+i">
+                              Restriction: {{ rc.requirement }} — Ingredient found: {{ rc.ingredients.join(', ') }}.
+                            </div>
+                          </template>
+                          <template v-else>{{ row.audit.conflicts.dinner }}</template>
+                        </div>
+                      </div>
+                      <div v-else class="text-xs text-indigo-700 italic py-3 text-center">
+                        — No dinner items assigned —
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Two-Column Clinical Metadata: Allergens & Audit/Review History -->
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                    <!-- Col 1: Allergens & Dietary Restrictions -->
+                    <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
+                      <h5 class="text-xs font-bold text-gray-900 flex items-center">
+                        <ShieldAlert :size="14" class="mr-1.5 text-rose-600" /> Allergens & Dietary Restrictions
+                      </h5>
+                      <div class="text-xs space-y-1.5">
+                        <div>
+                          <span class="text-gray-500 font-semibold block text-[11px]">Recorded Allergies:</span>
+                          <div v-if="row.allergiesList.length > 0" class="flex flex-wrap gap-1 mt-0.5">
+                            <span v-for="alg in row.allergiesList" :key="alg" class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                              ⚠️ {{ alg }}
+                            </span>
+                          </div>
+                          <span v-else class="text-emerald-700 font-semibold text-[11px]">✓ No Known Allergies</span>
+                        </div>
+                        <div v-if="row.prescription?.restrictions">
+                          <span class="text-gray-500 font-semibold block text-[11px]">Prescription Restrictions:</span>
+                          <span class="text-gray-800 font-medium">{{ row.prescription.restrictions }}</span>
+                        </div>
+                        <div v-if="row.assignment?.feedingInstructions || row.prescription?.feedingInstructions">
+                          <span class="text-gray-500 font-semibold block text-[11px]">Feeding Instructions:</span>
+                          <span class="text-gray-800 font-medium italic">{{ row.assignment?.feedingInstructions || row.prescription?.feedingInstructions }}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Col 2: Review History & Assignment Audit -->
+                    <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
+                      <h5 class="text-xs font-bold text-gray-900 flex items-center">
+                        <Clock :size="14" class="mr-1.5 text-indigo-600" /> Review History & Assignment Audit
+                      </h5>
+                      <div class="text-xs space-y-1.5 text-gray-700">
+                        <div class="flex justify-between">
+                          <span class="text-gray-500">Assignment Type:</span>
+                          <span class="font-bold text-gray-900">
+                            {{ (row.assignment?.assignmentType === 'individual' || row.assignment?.assignment_type === 'individual') ? '👤 Individual Meal Assignment' : '📦 Bulk Production' }}
+                          </span>
+                        </div>
+                        <div class="flex justify-between">
+                          <span class="text-gray-500">Assigned By:</span>
+                          <span class="font-bold text-gray-900">{{ row.assignment?.assignedBy || 'Dietitian' }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                          <span class="text-gray-500">Assigned / Updated:</span>
+                          <span class="font-medium text-gray-900">{{ formatDateTime(row.assignment?.assignedAt || row.assignment?.updatedAt || row.assignment?.createdAt) }}</span>
+                        </div>
+                        <div v-if="row.assignment?.calorieTarget" class="flex justify-between">
+                          <span class="text-gray-500">Calorie Target:</span>
+                          <span class="font-bold text-gray-900">
+                            {{ row.assignment.calorieTarget.toLocaleString() }} kcal ({{ row.assignment.targetSource === 'manual' ? 'Manually Adjusted' : 'Auto BMI' }})
+                          </span>
+                        </div>
+                        <div v-if="row.assignment?.targetAdjustmentReason" class="text-[11px] p-2 bg-blue-50 border border-blue-200 rounded-lg text-blue-900">
+                          <span class="font-bold block">Adjustment Reason:</span>
+                          <span>{{ row.assignment.targetAdjustmentReason }}</span>
+                        </div>
+                        <div class="flex justify-between pt-1 border-t border-gray-200">
+                          <span class="text-gray-500">Kitchen Dispatch:</span>
+                          <span class="font-bold" :class="isRowProceeded(row) ? 'text-emerald-700' : 'text-amber-700'">
+                            {{ isRowProceeded(row) ? 'Dispatched to Kitchen' : 'Pending Review' }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </template>
 
           <!-- Empty State -->
           <tr v-if="filteredRows.length === 0">
-            <td colspan="6" class="px-4 py-8 text-center text-gray-500">
-              <ClipboardCheck :size="24" class="mx-auto text-gray-300 mb-1" />
+            <td colspan="7" class="px-4 py-10 text-center text-gray-500">
+              <ClipboardCheck :size="28" class="mx-auto text-gray-300 mb-1.5" />
               <p class="text-xs font-semibold text-gray-700">No patient meal records match your filter criteria.</p>
+              <p class="text-[11px] text-gray-400 mt-0.5">Try adjusting your search query, ward, or status filter.</p>
             </td>
           </tr>
         </tbody>
       </table>
-
       <!-- Compact Footer -->
       <div class="px-3 py-1.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500">
         <span>
@@ -543,35 +823,45 @@
           <div class="p-5 space-y-3.5 max-h-[72vh] overflow-y-auto text-xs">
             <!-- Patient Allergy & Safety Status Banner (Real-time Audit) -->
             <div 
-              v-if="editingRow.allergiesList.length > 0 && quickEditAllergenConflicts.length > 0"
+              v-if="quickEditAllergenConflicts.length > 0"
               class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-medium space-y-1 shadow-2xs"
             >
               <div class="flex items-center space-x-2 font-bold text-rose-800">
                 <AlertCircle :size="16" class="text-rose-600 shrink-0" />
-                <span>⚠️ Allergen Conflict Detected in Selected Dishes</span>
+                <span>⚠️ Clinical Safety Conflict Detected in Selected Dishes</span>
               </div>
               <p class="text-[11px] text-rose-800">
-                Patient has recorded allergies to: <strong class="font-bold">{{ editingRow.allergiesList.join(', ') }}</strong>.
+                Patient has recorded:
+                <template v-if="editingRow.allergiesList.length > 0">
+                  Allergies: <strong class="font-bold">{{ editingRow.allergiesList.join(', ') }}</strong>.
+                </template>
+                <template v-if="editingRow.restrictionsList?.length > 0">
+                  Dietary Restrictions: <strong class="font-bold">{{ editingRow.restrictionsList.join(', ') }}</strong>.
+                </template>
               </p>
               <ul class="list-disc pl-5 text-[11px] text-rose-900 font-semibold space-y-0.5">
                 <li v-for="(cf, idx) in quickEditAllergenConflicts" :key="idx">
-                  <strong>{{ cf.dishName }}</strong> ({{ cf.slot }}) contains <strong>{{ cf.allergen }}</strong>!
+                  <strong>{{ cf.dishName }}</strong> ({{ cf.slot }}) — 
+                  <template v-if="cf.type === 'allergy'">🚫 Allergy: <strong>{{ cf.allergen }}</strong> found in {{ cf.ingredientFound }}!</template>
+                  <template v-else>⚠️ Restriction: <strong>{{ cf.allergen }}</strong> found in {{ cf.ingredientFound }}!</template>
                 </li>
               </ul>
               <p class="text-[10px] text-rose-700 italic">Please select an alternative dish to resolve the conflict before saving.</p>
             </div>
             <div 
-              v-else-if="editingRow.allergiesList.length > 0"
+              v-else-if="editingRow.allergiesList.length > 0 || (editingRow.restrictionsList && editingRow.restrictionsList.length > 0)"
               class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center justify-between shadow-2xs"
             >
               <div class="flex items-center space-x-2">
                 <CheckCircle2 :size="16" class="text-emerald-600 shrink-0" />
                 <span class="text-xs">
-                  Patient Allergies: <strong class="font-bold text-gray-900">{{ editingRow.allergiesList.join(', ') }}</strong>
+                  <span v-if="editingRow.allergiesList.length > 0">Allergies: <strong class="font-bold text-gray-900">{{ editingRow.allergiesList.join(', ') }}</strong></span>
+                  <span v-if="editingRow.allergiesList.length > 0 && editingRow.restrictionsList?.length > 0"> | </span>
+                  <span v-if="editingRow.restrictionsList?.length > 0">Restrictions: <strong class="font-bold text-gray-900">{{ editingRow.restrictionsList.join(', ') }}</strong></span>
                 </span>
               </div>
               <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                ✅ Allergen-Safe Selection
+                ✅ Safe Selection
               </span>
             </div>
 
@@ -854,10 +1144,15 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onActivated, watch } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import api from '@/utils/api';
+import {
+  evaluateDishConflicts,
+  extractPatientAllergies,
+  extractPatientRestrictions
+} from '@/utils/conflictChecker';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
 import {
   ClipboardCheck,
@@ -869,6 +1164,8 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Search,
   Printer,
   RefreshCw,
@@ -879,8 +1176,18 @@ import {
   EyeOff,
   X,
   Save,
-  CheckCheck
+  CheckCheck,
+  Clock,
+  Flame,
+  Info,
+  ExternalLink,
+  Lock,
+  Sunrise,
+  Sun,
+  Moon
 } from 'lucide-vue-next';
+
+const emit = defineEmits(['go-to-assignment', 'go-to-production']);
 
 const props = defineProps({
   hideHeader: {
@@ -897,6 +1204,165 @@ const selectedDate = ref(getLocalDateStr());
 const searchQuery = ref('');
 const filterWard = ref('all');
 const filterStatus = ref('all');
+const filterAssignmentType = ref('all');
+const expandedRowIds = ref(new Set());
+const activeDetailModalRow = ref(null);
+
+function isRowExpanded(patientId) {
+  return expandedRowIds.value.has(patientId);
+}
+
+function toggleRowExpand(patientId) {
+  if (expandedRowIds.value.has(patientId)) {
+    expandedRowIds.value.delete(patientId);
+  } else {
+    expandedRowIds.value.add(patientId);
+  }
+}
+
+function expandAllRows() {
+  filteredRows.value.forEach(r => expandedRowIds.value.add(r.patient.id));
+}
+
+function collapseAllRows() {
+  expandedRowIds.value.clear();
+}
+
+function openDetailModal(row) {
+  activeDetailModalRow.value = row;
+}
+
+function closeDetailModal() {
+  activeDetailModalRow.value = null;
+}
+
+// Concise status mapping: Ready, Needs Review, Proceeded
+function getRowStatus(row) {
+  if (isRowProceeded(row)) {
+    return {
+      label: 'Proceeded',
+      code: 'proceeded',
+      badgeClass: 'bg-slate-100 text-slate-700 border-slate-300 font-bold',
+      iconClass: 'text-slate-600',
+      type: 'proceeded'
+    };
+  }
+  if (row.audit.hasConflict) {
+    return {
+      label: 'Needs Review',
+      code: 'needs_review',
+      badgeClass: 'bg-rose-100 text-rose-800 border-rose-300 font-bold',
+      iconClass: 'text-rose-600',
+      type: 'needs_review'
+    };
+  }
+  if (row.audit.isIncomplete || !row.assignment) {
+    return {
+      label: 'Needs Review',
+      code: 'needs_review',
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-300 font-bold',
+      iconClass: 'text-amber-600',
+      type: 'needs_review'
+    };
+  }
+  if (row.audit.isComplete) {
+    return {
+      label: 'Ready',
+      code: 'ready',
+      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold',
+      iconClass: 'text-emerald-600',
+      type: 'ready'
+    };
+  }
+  return {
+    label: 'Needs Review',
+    code: 'needs_review',
+    badgeClass: 'bg-gray-100 text-gray-700 border-gray-300 font-medium',
+    iconClass: 'text-gray-500',
+    type: 'needs_review'
+  };
+}
+
+// Clear Warning Indicator helper
+function getWarningIndicator(row) {
+  if (row.audit.hasConflict) {
+    const list = Object.values(row.audit.conflicts).filter(Boolean);
+    const summary = list.length > 0 ? list.join(', ') : 'Allergen Conflict';
+    return {
+      type: 'conflict',
+      text: `Conflict (${summary})`,
+      badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 font-bold',
+      icon: 'ShieldAlert',
+      iconColor: 'text-rose-600'
+    };
+  }
+  if (!row.prescription) {
+    return {
+      type: 'no_rx',
+      text: 'No Active Rx',
+      badgeClass: 'bg-gray-100 text-gray-600 border-gray-200 font-medium',
+      icon: 'AlertCircle',
+      iconColor: 'text-gray-500'
+    };
+  }
+  if (row.audit.isIncomplete) {
+    return {
+      type: 'incomplete',
+      text: `Incomplete (${row.audit.assignedCount}/3)`,
+      badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 font-semibold',
+      icon: 'AlertCircle',
+      iconColor: 'text-amber-600'
+    };
+  }
+  return {
+    type: 'safe',
+    text: 'Safe & Clear',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold',
+    icon: 'CheckCircle2',
+    iconColor: 'text-emerald-600'
+  };
+}
+
+function calculateMealSlotCalories(carbName, proteinName, sideName, portion = 1.0) {
+  const items = [carbName, proteinName, sideName].filter(Boolean);
+  let cals = 0;
+  items.forEach(name => {
+    const d = dataStore.dishes.find(dish => dish.name === name);
+    if (d && d.calories) {
+      cals += Number(d.calories);
+    }
+  });
+  return Math.round(cals * (Number(portion) || 1.0));
+}
+
+function formatDateTime(dateStr) {
+  if (!dateStr) return '—';
+  try {
+    const d = new Date(dateStr);
+    return d.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch (e) {
+    return dateStr;
+  }
+}
+
+
+const individualAssignedCount = computed(() => {
+  return reviewRows.value.filter(
+    row => row.assignment && (row.assignment.assignmentType === 'individual' || row.assignment.assignment_type === 'individual')
+  ).length;
+});
+
+const bulkAssignedCount = computed(() => {
+  return reviewRows.value.filter(
+    row => row.assignment && (row.assignment.assignmentType === 'bulk' || row.assignment.assignment_type === 'bulk')
+  ).length;
+});
 const isRefreshing = ref(false);
 const isProceeding = ref(false);
 
@@ -1072,41 +1538,16 @@ async function handleProceed(row) {
   }
 }
 
-// Allergen Conflict Detection
-function checkDishAllergenConflict(dishName, allergies) {
-  if (!dishName || !allergies || allergies.length === 0) return null;
+// ─────────────────────────────────────────────────────────────────────────
+// Clinical Conflict Detection — checks BOTH allergies AND dietary restrictions
+// Uses evaluateDishConflicts from conflictChecker.js
+// ─────────────────────────────────────────────────────────────────────────
+function getDishConflictResult(dishName, patientAllergies, patientRestrictions) {
+  if (!dishName) return null;
   const dish = dataStore.dishes.find(d => d.name === dishName);
   if (!dish) return null;
-
-  const normAllergies = allergies.map(a => a.toLowerCase().trim()).filter(Boolean);
-  if (normAllergies.length === 0) return null;
-
-  const dishAllergens = (dish.allergens || []).map(a => a.toLowerCase().trim());
-  for (const a of normAllergies) {
-    if (dishAllergens.includes(a)) return a;
-  }
-
-  const lowerName = (dish.name || '').toLowerCase();
-  for (const a of normAllergies) {
-    if (a.length >= 3) {
-      const baseA = a.endsWith('s') && a.length > 4 ? a.slice(0, -1) : a;
-      if (lowerName.includes(a) || lowerName.includes(baseA)) return a;
-    }
-  }
-
-  if (Array.isArray(dish.ingredients)) {
-    for (const ing of dish.ingredients) {
-      const ingName = (ing.name || '').toLowerCase();
-      for (const a of normAllergies) {
-        if (a.length >= 3) {
-          const baseA = a.endsWith('s') && a.length > 4 ? a.slice(0, -1) : a;
-          if (ingName.includes(a) || ingName.includes(baseA)) return a;
-        }
-      }
-    }
-  }
-
-  return null;
+  const inventory = dataStore.inventory || [];
+  return evaluateDishConflicts(dish, patientAllergies, patientRestrictions, inventory);
 }
 
 // Dish calorie calculator
@@ -1143,37 +1584,60 @@ const reviewRows = computed(() => {
       m => m.patientId === patient.id && m.date === selectedDate.value
     );
 
-    // Extract Allergies
-    const allergiesList = [];
-    if (prescription?.allergies) {
-      prescription.allergies.forEach(a => a && allergiesList.push(a.trim()));
-    }
-    if (patient.allergies && patient.allergies !== 'None') {
-      patient.allergies.split(',').forEach(a => {
-        const clean = a.trim();
-        if (clean && !allergiesList.includes(clean)) allergiesList.push(clean);
-      });
-    }
+    // Extract BOTH allergies and dietary restrictions using conflictChecker helpers
+    const allergiesList = extractPatientAllergies(patient, prescription);
+    const restrictionsList = extractPatientRestrictions(patient, prescription);
+    const inventory = dataStore.inventory || [];
 
-    // Audit Conflict Checking for each slot
+    // Audit Conflict Checking for BOTH allergies AND dietary restrictions per meal slot
     const conflicts = {
       breakfast: null,
+      breakfast_details: null,
       lunch: null,
-      dinner: null
+      lunch_details: null,
+      dinner: null,
+      dinner_details: null
     };
 
     if (assignment) {
-      for (const item of [assignment.breakfastProtein, assignment.breakfastCarb, assignment.breakfastSide]) {
-        const c = checkDishAllergenConflict(item, allergiesList);
-        if (c) { conflicts.breakfast = `${c}`; break; }
+      // Breakfast slots
+      for (const dishName of [assignment.breakfastProtein, assignment.breakfastCarb, assignment.breakfastSide]) {
+        const result = getDishConflictResult(dishName, allergiesList, restrictionsList);
+        if (result?.hasHardConflict) {
+          const labels = [
+            ...result.allergyConflicts.map(ac => `Allergy: ${ac.requirement} (${ac.ingredients.join(', ')})`),
+            ...result.restrictionConflicts.map(rc => `Restriction: ${rc.requirement} (${rc.ingredients.join(', ')})`)
+          ];
+          conflicts.breakfast = labels.join(' | ');
+          conflicts.breakfast_details = result;
+          break;
+        }
       }
-      for (const item of [assignment.lunchProtein, assignment.lunchCarb, assignment.lunchSide]) {
-        const c = checkDishAllergenConflict(item, allergiesList);
-        if (c) { conflicts.lunch = `${c}`; break; }
+      // Lunch slots
+      for (const dishName of [assignment.lunchProtein, assignment.lunchCarb, assignment.lunchSide]) {
+        const result = getDishConflictResult(dishName, allergiesList, restrictionsList);
+        if (result?.hasHardConflict) {
+          const labels = [
+            ...result.allergyConflicts.map(ac => `Allergy: ${ac.requirement} (${ac.ingredients.join(', ')})`),
+            ...result.restrictionConflicts.map(rc => `Restriction: ${rc.requirement} (${rc.ingredients.join(', ')})`)
+          ];
+          conflicts.lunch = labels.join(' | ');
+          conflicts.lunch_details = result;
+          break;
+        }
       }
-      for (const item of [assignment.dinnerProtein, assignment.dinnerCarb, assignment.dinnerSide]) {
-        const c = checkDishAllergenConflict(item, allergiesList);
-        if (c) { conflicts.dinner = `${c}`; break; }
+      // Dinner slots
+      for (const dishName of [assignment.dinnerProtein, assignment.dinnerCarb, assignment.dinnerSide]) {
+        const result = getDishConflictResult(dishName, allergiesList, restrictionsList);
+        if (result?.hasHardConflict) {
+          const labels = [
+            ...result.allergyConflicts.map(ac => `Allergy: ${ac.requirement} (${ac.ingredients.join(', ')})`),
+            ...result.restrictionConflicts.map(rc => `Restriction: ${rc.requirement} (${rc.ingredients.join(', ')})`)
+          ];
+          conflicts.dinner = labels.join(' | ');
+          conflicts.dinner_details = result;
+          break;
+        }
       }
     }
 
@@ -1192,6 +1656,7 @@ const reviewRows = computed(() => {
       prescription,
       assignment,
       allergiesList,
+      restrictionsList,
       calories: calculateTotalCalories(assignment),
       audit: {
         hasConflict,
@@ -1231,12 +1696,21 @@ const filteredRows = computed(() => {
       if (pWard !== filterWard.value) return false;
     }
 
-    if (filterStatus.value === 'conflict') {
-      return row.audit.hasConflict;
-    } else if (filterStatus.value === 'incomplete') {
-      return row.audit.isIncomplete;
-    } else if (filterStatus.value === 'complete') {
-      return row.audit.isComplete && !row.audit.hasConflict;
+    if (filterAssignmentType.value === 'individual') {
+      const isInd = row.assignment && (row.assignment.assignmentType === 'individual' || row.assignment.assignment_type === 'individual');
+      if (!isInd) return false;
+    } else if (filterAssignmentType.value === 'bulk') {
+      const isBulk = row.assignment && (row.assignment.assignmentType === 'bulk' || row.assignment.assignment_type === 'bulk');
+      if (!isBulk) return false;
+    }
+
+    const rowSt = getRowStatus(row);
+    if (filterStatus.value === 'needs_review') {
+      return rowSt.code === 'needs_review';
+    } else if (filterStatus.value === 'ready') {
+      return rowSt.code === 'ready';
+    } else if (filterStatus.value === 'proceeded') {
+      return rowSt.code === 'proceeded';
     }
 
     return true;
@@ -1259,30 +1733,36 @@ const filteredRows = computed(() => {
   });
 });
 
-// Summary KPI Statistics
+// Summary KPI Statistics (Simplified: Ready, Needs Review, Proceeded)
 const auditStats = computed(() => {
   const rows = reviewRows.value;
   const total = rows.length;
-  let completeCount = 0;
-  let incompleteCount = 0;
-  let conflictCount = 0;
+  let readyCount = 0;
+  let needsReviewCount = 0;
+  let proceededCount = 0;
   let totalCost = 0;
 
   rows.forEach(r => {
-    if (r.audit.hasConflict) conflictCount++;
-    if (r.audit.isComplete && !r.audit.hasConflict) completeCount++;
-    if (r.audit.isIncomplete) incompleteCount++;
+    const st = getRowStatus(r);
+    if (st.code === 'proceeded') {
+      proceededCount++;
+    } else if (st.code === 'ready') {
+      readyCount++;
+    } else {
+      needsReviewCount++;
+    }
+
     if (r.assignment?.totalCost) totalCost += Number(r.assignment.totalCost);
   });
 
-  const completePercent = total > 0 ? Math.round((completeCount / total) * 100) : 0;
+  const completePercent = total > 0 ? Math.round((readyCount / total) * 100) : 0;
   const avgCost = total > 0 ? (totalCost / total).toFixed(2) : '0.00';
 
   return {
     totalPatients: total,
-    completeCount,
-    incompleteCount,
-    conflictCount,
+    readyCount,
+    needsReviewCount,
+    proceededCount,
     totalCost,
     completePercent,
     avgCost
@@ -1330,7 +1810,10 @@ function closeQuickEdit() {
 }
 
 const quickEditAllergenConflicts = computed(() => {
-  if (!editingRow.value || (editingRow.value.allergiesList || []).length === 0) return [];
+  const allergies = editingRow.value?.allergiesList || [];
+  const restrictions = editingRow.value?.restrictionsList || [];
+  if (allergies.length === 0 && restrictions.length === 0) return [];
+
   const selectedItems = [
     { slot: 'Breakfast Carbohydrate', name: editForm.value.breakfastCarb },
     { slot: 'Breakfast Main Viand', name: editForm.value.breakfastProtein },
@@ -1343,12 +1826,31 @@ const quickEditAllergenConflicts = computed(() => {
     { slot: 'Dinner Side', name: editForm.value.dinnerSide }
   ].filter(i => Boolean(i.name));
 
+  const inventory = dataStore.inventory || [];
   const conflicts = [];
-  const allergies = editingRow.value.allergiesList || [];
   for (const item of selectedItems) {
-    const conflict = checkDishAllergenConflict(item.name, allergies);
-    if (conflict) {
-      conflicts.push({ slot: item.slot, dishName: item.name, allergen: conflict });
+    const result = getDishConflictResult(item.name, allergies, restrictions);
+    if (result?.hasHardConflict) {
+      // Allergy conflicts
+      result.allergyConflicts.forEach(ac => {
+        conflicts.push({
+          slot: item.slot,
+          dishName: item.name,
+          allergen: ac.requirement,
+          ingredientFound: ac.ingredients.join(', '),
+          type: 'allergy'
+        });
+      });
+      // Dietary restriction conflicts
+      result.restrictionConflicts.forEach(rc => {
+        conflicts.push({
+          slot: item.slot,
+          dishName: item.name,
+          allergen: rc.requirement,
+          ingredientFound: rc.ingredients.join(', '),
+          type: 'restriction'
+        });
+      });
     }
   }
   return conflicts;
@@ -1357,7 +1859,7 @@ const quickEditAllergenConflicts = computed(() => {
 function startDoubleAuth() {
   modalError.value = '';
 
-  // Validate Allergies first
+  // Validate BOTH allergies AND dietary restrictions before confirming save
   const selectedItems = [
     editForm.value.breakfastCarb, editForm.value.breakfastProtein, editForm.value.breakfastSide,
     editForm.value.lunchCarb, editForm.value.lunchProtein, editForm.value.lunchSide,
@@ -1365,11 +1867,21 @@ function startDoubleAuth() {
   ].filter(Boolean);
 
   const allergies = editingRow.value?.allergiesList || [];
-  for (const item of selectedItems) {
-    const conflict = checkDishAllergenConflict(item, allergies);
-    if (conflict) {
-      const pName = editingRow.value?.patient?.name || 'the patient';
-      modalError.value = `Cannot assign "${item}" because ${pName} is allergic to ${conflict}. Please select an alternative dish.`;
+  const restrictions = editingRow.value?.restrictionsList || [];
+  const pName = editingRow.value?.patient?.name || 'the patient';
+
+  for (const dishName of selectedItems) {
+    const result = getDishConflictResult(dishName, allergies, restrictions);
+    if (result?.hasHardConflict) {
+      const lines = [`Cannot assign "${dishName}" for ${pName}:`];
+      result.allergyConflicts.forEach(ac => {
+        lines.push(`- Allergy Conflict: ${ac.requirement} — Ingredient found: ${ac.ingredients.join(', ')}.`);
+      });
+      result.restrictionConflicts.forEach(rc => {
+        lines.push(`- Dietary Restriction Conflict: ${rc.requirement} — Ingredient found: ${rc.ingredients.join(', ')}.`);
+      });
+      lines.push('Please select an alternative dish to resolve the conflict.');
+      modalError.value = lines.join('\n');
       return;
     }
   }
@@ -1494,9 +2006,11 @@ async function executeSaveQuickEdit() {
   }
 }
 
-// Meal Options for SearchableSelect
+// Meal Options for SearchableSelect — filters out dishes conflicting with BOTH allergies AND restrictions
 function getMealOptions(mealType, compKey) {
-  const patientAllergies = editingRow.value?.allergiesList || [];
+  const allergies = editingRow.value?.allergiesList || [];
+  const restrictions = editingRow.value?.restrictionsList || [];
+  const hasRequirements = allergies.length > 0 || restrictions.length > 0;
 
   return dataStore.dishes.filter(d => {
     const mType = (d.mealType || '').toLowerCase();
@@ -1515,11 +2029,10 @@ function getMealOptions(mealType, compKey) {
     }
     if (!compMatches) return false;
 
-    if (patientAllergies.length > 0) {
-      const conflict = checkDishAllergenConflict(d.name, patientAllergies);
-      if (conflict) {
-        return false;
-      }
+    // Block dishes that conflict with patient allergies OR dietary restrictions
+    if (hasRequirements) {
+      const result = getDishConflictResult(d.name, allergies, restrictions);
+      if (result?.hasHardConflict) return false;
     }
 
     return true;
@@ -1555,13 +2068,29 @@ function recalcEditCost() {
   editForm.value.totalCost = editForm.value.breakfastCost + editForm.value.lunchCost + editForm.value.dinnerCost;
 }
 
-onMounted(async () => {
+async function loadReviewData() {
   initProceededState();
+  const savedToast = sessionStorage.getItem('moph_review_toast');
+  if (savedToast) {
+    proceedToast.value = savedToast;
+    sessionStorage.removeItem('moph_review_toast');
+    setTimeout(() => {
+      proceedToast.value = '';
+    }, 4500);
+  }
   await Promise.all([
     dataStore.fetchDishes(),
     dataStore.fetchPatients(),
     dataStore.fetchMealAssignments(selectedDate.value)
   ]);
+}
+
+onMounted(async () => {
+  await loadReviewData();
+});
+
+onActivated(async () => {
+  await loadReviewData();
 });
 </script>
 

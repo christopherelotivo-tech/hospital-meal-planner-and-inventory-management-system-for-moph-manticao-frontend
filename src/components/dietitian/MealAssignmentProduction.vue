@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
-    <!-- Unified Hub Navigation Bar / Segmented Switch -->
-    <div class="bg-white rounded-2xl border border-gray-200/90 shadow-sm p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- Guided 3-Step Workflow Stepper Header -->
+    <div class="bg-white rounded-2xl border border-gray-200/90 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       
       <!-- Left: Title, Icon & Description -->
       <div class="flex items-center space-x-3.5">
@@ -14,7 +14,7 @@
               {{ currentTitle }}
             </h1>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-              Unified Workspace
+              Step {{ currentStepNumber }} of 3
             </span>
           </div>
           <p class="text-xs text-gray-500 mt-0.5">
@@ -23,66 +23,116 @@
         </div>
       </div>
 
-      <!-- Right: Modern Segmented Tab Switch (3-Tabs) -->
-      <div class="inline-flex p-1 bg-gray-100 rounded-xl border border-gray-200/80 shadow-inner self-stretch md:self-auto shrink-0">
-        <!-- Tab 1: Individual Assignment -->
+      <!-- Right: Step-by-Step Stepper Navigation -->
+      <!-- Right: Step-by-Step Stepper (Display-only, non-clickable as requested) -->
+      <div class="flex items-center p-1.5 bg-gray-100/90 rounded-2xl border border-gray-200/80 shadow-inner self-stretch lg:self-auto overflow-x-auto gap-1 select-none">
+        
+        <!-- Step 1: Individual Assignment -->
         <button
           type="button"
-          @click="setTab('assignment')"
-          class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center space-x-2 transition-all duration-200 whitespace-nowrap"
+          @click="handleTabClick('assignment')"
+          class="flex items-center space-x-2.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
           :class="activeTab === 'assignment' 
             ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-black/5' 
-            : 'text-gray-500 hover:text-gray-800 hover:bg-white/40'"
+            : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'"
         >
-          <Utensils :size="16" class="shrink-0" :class="activeTab === 'assignment' ? 'text-emerald-600' : 'text-gray-400'" />
-          <span>Individual Assignment</span>
-          <span 
-            class="ml-1.5 px-2 py-0.5 text-[11px] font-bold rounded-full transition-colors"
-            :class="activeTab === 'assignment' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'"
+          <div 
+            class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 transition-colors"
+            :class="activeTab === 'assignment' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-gray-200 text-gray-600'"
           >
-            {{ activePatientsCount }}
-          </span>
+            1
+          </div>
+          <div class="text-left">
+            <div class="leading-tight">Individual Assignment</div>
+            <div class="text-[10px] font-normal" :class="activeTab === 'assignment' ? 'text-emerald-700' : 'text-gray-400'">
+              {{ individualAssignedCount }}/{{ activePatientsCount }} Assigned
+            </div>
+          </div>
         </button>
 
-        <!-- Tab 2: Bulk Production -->
+        <!-- Divider Chevron -->
+        <ChevronRight :size="16" class="text-gray-300 shrink-0" />
+
+        <!-- Step 2: Bulk Production (Locked until 'Proceed to Bulk Production' is pressed) -->
         <button
           type="button"
-          @click="setTab('production')"
-          class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center space-x-2 transition-all duration-200 whitespace-nowrap"
-          :class="activeTab === 'production' 
-            ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-black/5' 
-            : 'text-gray-500 hover:text-gray-800 hover:bg-white/40'"
+          :disabled="!isProductionUnlocked"
+          @click="handleTabClick('production')"
+          class="flex items-center space-x-2.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all"
+          :class="[
+            !isProductionUnlocked
+              ? 'opacity-40 cursor-not-allowed select-none text-gray-400'
+              : (activeTab === 'production' 
+                  ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-black/5 cursor-pointer' 
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/60 cursor-pointer')
+          ]"
+          :title="!isProductionUnlocked ? 'Locked: Click \'Proceed to Bulk Production\' in Step 1 to continue' : 'Step 2: Bulk Production'"
         >
-          <UtensilsCrossed :size="16" class="shrink-0" :class="activeTab === 'production' ? 'text-emerald-600' : 'text-gray-400'" />
-          <span>Bulk Production</span>
-          <span 
-            class="ml-1.5 px-2 py-0.5 text-[11px] font-bold rounded-full transition-colors"
-            :class="activeTab === 'production' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'"
+          <div 
+            class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 transition-colors"
+            :class="[
+              activeTab === 'production' 
+                ? 'bg-emerald-600 text-white shadow-xs' 
+                : (!isProductionUnlocked ? 'bg-gray-200 text-gray-400' : 'bg-gray-200 text-gray-600')
+            ]"
           >
-            {{ dietGroupsCount }} Groups
-          </span>
+            <Lock v-if="!isProductionUnlocked" :size="11" />
+            <span v-else>2</span>
+          </div>
+          <div class="text-left">
+            <div class="leading-tight flex items-center gap-1.5">
+              <span>Bulk Production</span>
+              <Lock v-if="!isProductionUnlocked" :size="10" class="text-gray-400 inline" />
+            </div>
+            <div class="text-[10px] font-normal" :class="activeTab === 'production' ? 'text-emerald-700' : 'text-gray-400'">
+              <span v-if="!isProductionUnlocked">Locked (Click Proceed)</span>
+              <span v-else>{{ dietGroupsCount }} Diet Groups</span>
+            </div>
+          </div>
         </button>
 
-        <!-- Tab 3: Meal Review -->
+        <!-- Divider Chevron -->
+        <ChevronRight :size="16" class="text-gray-300 shrink-0" />
+
+        <!-- Step 3: Meal Review (Locked until Bulk Production is dispatched) -->
         <button
           type="button"
-          @click="setTab('review')"
-          class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center space-x-2 transition-all duration-200 whitespace-nowrap"
-          :class="activeTab === 'review' 
-            ? 'bg-white text-indigo-800 shadow-sm ring-1 ring-black/5' 
-            : 'text-gray-500 hover:text-gray-800 hover:bg-white/40'"
+          :disabled="!isReviewUnlocked"
+          @click="handleTabClick('review')"
+          class="flex items-center space-x-2.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all"
+          :class="[
+            !isReviewUnlocked
+              ? 'opacity-40 cursor-not-allowed select-none text-gray-400'
+              : (activeTab === 'review' 
+                  ? 'bg-white text-indigo-800 shadow-sm ring-1 ring-black/5 cursor-pointer' 
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/60 cursor-pointer')
+          ]"
+          :title="!isReviewUnlocked ? 'Locked: Dispatch Bulk Production in Step 2 to continue' : 'Step 3: Meal Review'"
         >
-          <ClipboardCheck :size="16" class="shrink-0" :class="activeTab === 'review' ? 'text-indigo-600' : 'text-gray-400'" />
-          <span>Meal Review</span>
-          <span 
-            class="ml-1.5 px-2 py-0.5 text-[11px] font-bold rounded-full transition-colors"
-            :class="activeTab === 'review' ? 'bg-indigo-100 text-indigo-800' : 'bg-gray-200 text-gray-600'"
+          <div 
+            class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 transition-colors"
+            :class="[
+              activeTab === 'review' 
+                ? 'bg-indigo-600 text-white shadow-xs' 
+                : (!isReviewUnlocked ? 'bg-gray-200 text-gray-400' : 'bg-gray-200 text-gray-600')
+            ]"
           >
-            {{ reviewBadgeText }}
-          </span>
+            <Lock v-if="!isReviewUnlocked" :size="11" />
+            <span v-else>3</span>
+          </div>
+          <div class="text-left">
+            <div class="leading-tight flex items-center gap-1.5">
+              <span>Meal Review</span>
+              <Lock v-if="!isReviewUnlocked" :size="10" class="text-gray-400 inline" />
+            </div>
+            <div class="text-[10px] font-normal" :class="activeTab === 'review' ? 'text-indigo-700' : 'text-gray-400'">
+              <span v-if="!isReviewUnlocked">Locked</span>
+              <span v-else>{{ reviewBadgeText }} Ready</span>
+            </div>
+          </div>
         </button>
+
       </div>
-
     </div>
 
     <!-- Screen Content Container with KeepAlive for State Persistence -->
@@ -92,18 +142,22 @@
         key="assignment"
         :highlight-patient-id="props.highlightPatientId" 
         :hide-header="true"
-        @go-to-review="setTab('review')"
+        @go-to-bulk="unlockBulkAndProceed"
+        @go-to-review="unlockReviewAndProceed"
       />
       <DailyProduction 
         v-else-if="activeTab === 'production'" 
         key="production"
         :hide-header="true"
-        @go-to-review="setTab('review')"
+        @go-to-assignment="handleTabClick('assignment')"
+        @go-to-review="unlockReviewAndProceed"
       />
       <MealReviewScreen
         v-else-if="activeTab === 'review'"
         key="review"
         :hide-header="true"
+        @go-to-assignment="handleTabClick('assignment')"
+        @go-to-production="handleTabClick('production')"
       />
     </keep-alive>
   </div>
@@ -112,7 +166,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
-import { Utensils, UtensilsCrossed, ClipboardCheck } from 'lucide-vue-next';
+import { Utensils, UtensilsCrossed, ClipboardCheck, ChevronRight, Lock } from 'lucide-vue-next';
 import MealAssignmentScreen from '@/components/dietitian/MealAssignmentScreen.vue';
 import DailyProduction from '@/components/dietitian/DailyProduction.vue';
 import MealReviewScreen from '@/components/dietitian/MealReviewScreen.vue';
@@ -130,6 +184,34 @@ const props = defineProps({
 
 const dataStore = useDataStore();
 
+// Step Unlocking State: Guided progressive workflow
+// Step 2 & 3 are locked until the user advances through the workflow buttons
+const isProductionUnlocked = ref(false);
+const isReviewUnlocked = ref(false);
+
+// If existing bulk meals exist in the database for today, allow direct review access
+const hasBulkMealsToday = computed(() => {
+  const today = getLocalDateStr();
+  return dataStore.mealAssignments.some(
+    m => m.date === today && (m.assignmentType === 'bulk' || m.assignment_type === 'bulk')
+  );
+});
+
+watch(hasBulkMealsToday, (has) => {
+  if (has) {
+    isProductionUnlocked.value = true;
+    isReviewUnlocked.value = true;
+  }
+}, { immediate: true });
+
+// Prop override if explicit initial tab provided
+if (props.initialTab === 'production') {
+  isProductionUnlocked.value = true;
+} else if (props.initialTab === 'review') {
+  isProductionUnlocked.value = true;
+  isReviewUnlocked.value = true;
+}
+
 // Tab state
 const activeTab = ref(
   ['production', 'review'].includes(props.initialTab) ? props.initialTab : 'assignment'
@@ -138,6 +220,33 @@ const activeTab = ref(
 function setTab(tab) {
   activeTab.value = tab;
 }
+
+function handleTabClick(tab) {
+  if (tab === 'production' && !isProductionUnlocked.value) {
+    return; // Strictly disabled until user presses "Proceed to Bulk Production" in Step 1
+  }
+  if (tab === 'review' && !isReviewUnlocked.value) {
+    return; // Strictly disabled until Bulk Production is dispatched
+  }
+  activeTab.value = tab;
+}
+
+function unlockBulkAndProceed() {
+  isProductionUnlocked.value = true;
+  activeTab.value = 'production';
+}
+
+function unlockReviewAndProceed() {
+  isProductionUnlocked.value = true;
+  isReviewUnlocked.value = true;
+  activeTab.value = 'review';
+}
+
+const currentStepNumber = computed(() => {
+  if (activeTab.value === 'review') return 3;
+  if (activeTab.value === 'production') return 2;
+  return 1;
+});
 
 const currentIcon = computed(() => {
   if (activeTab.value === 'review') return ClipboardCheck;
@@ -185,6 +294,17 @@ watch(
 // Real-time badge counters
 const activePatientsCount = computed(() => {
   return dataStore.patients.filter((p) => p.status !== 'Discharged').length;
+});
+
+const individualAssignedCount = computed(() => {
+  const today = getLocalDateStr();
+  const activePatientIds = new Set(
+    dataStore.patients.filter((p) => p.status !== 'Discharged').map((p) => p.id)
+  );
+  return dataStore.mealAssignments.filter(
+    (m) => m.date === today && activePatientIds.has(m.patientId) && 
+    (m.assignmentType === 'individual' || m.assignment_type === 'individual')
+  ).length;
 });
 
 const dietGroupsCount = computed(() => {

@@ -13,6 +13,37 @@
       </div>
     </div>
 
+    <!-- Step 1 Guided Banner: Individual Meal Assignment Priority -->
+    <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-green-50 border border-emerald-200/90 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm shadow-xs shrink-0 mt-0.5 sm:mt-0">
+          1
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm font-bold text-emerald-950">
+              Step 1: Individual Meal Assignment
+            </h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-emerald-800 border border-emerald-200 shadow-2xs">
+              {{ assignedIndividualCount }} of {{ activeInpatientsCount }} Assigned Individually
+            </span>
+          </div>
+          <p class="text-xs text-emerald-800/80 mt-0.5">
+            Assign custom trays to patients with complex clinical diets or allergies first. Once finished, proceed to Bulk Production for remaining patients.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        @click="proceedToBulk"
+        class="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer shrink-0"
+        title="Proceed to Step 2: Bulk Production"
+      >
+        <span>Proceed to Bulk Production</span>
+        <ChevronRight :size="16" />
+      </button>
+    </div>
+
     <!-- Patient Table -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -38,7 +69,7 @@
               <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Ward</th>
               <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Diagnosis</th>
               <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Diet Prescription</th>
-              <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Allergies</th>
+              <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Allergies & Restrictions</th>
               <th class="px-6 py-3 shadow-[0_1px_0_#e5e7eb]">Current Assignment</th>
               <th class="px-6 py-3 text-right shadow-[0_1px_0_#e5e7eb]">Action</th>
             </tr>
@@ -72,7 +103,36 @@
                   <AlertCircle :size="12" class="mr-1" /> Not Prescribed
                 </span>
               </td>
-              <td class="px-6 py-4 text-sm text-gray-600">{{ item.patientAllergies }}</td>
+              <td class="px-6 py-4 text-xs">
+                <div class="space-y-1.5">
+                  <div class="flex items-start gap-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700 shrink-0">Allergies:</span>
+                    <div v-if="item.allergiesList.length > 0" class="flex flex-wrap gap-1">
+                      <span
+                        v-for="al in item.allergiesList"
+                        :key="al"
+                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200"
+                      >
+                        🚫 {{ al }}
+                      </span>
+                    </div>
+                    <span v-else class="text-[11px] text-gray-400 italic">None</span>
+                  </div>
+                  <div class="flex items-start gap-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 shrink-0">Restrictions:</span>
+                    <div v-if="item.restrictionsList.length > 0" class="flex flex-wrap gap-1">
+                      <span
+                        v-for="re in item.restrictionsList"
+                        :key="re"
+                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+                      >
+                        ⚠️ {{ re }}
+                      </span>
+                    </div>
+                    <span v-else class="text-[11px] text-gray-400 italic">None</span>
+                  </div>
+                </div>
+              </td>
               <td class="px-6 py-4">
                 <div v-if="item.todayMeal" class="space-y-2">
                   <div v-if="item.todayMeal.breakfastProtein" class="flex items-start text-xs text-gray-600">
@@ -111,13 +171,14 @@
                 </button>
                 <button 
                   v-else
+                  type="button"
                   @click="openAssignModal(item.patient, item.todayMeal)"
-                  class="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg text-sm font-bold text-white shadow-sm transition-colors"
+                  class="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg text-sm font-bold text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer select-none"
                   :class="item.todayMeal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'"
                 >
-                  <Pencil v-if="item.todayMeal" :size="14" />
-                  <span>{{ item.todayMeal ? 'Edit Meals' : 'Assign Meals' }}</span>
-                  <ChevronRight :size="14" />
+                  <Pencil v-if="item.todayMeal" :size="14" class="pointer-events-none" />
+                  <span class="pointer-events-none">{{ item.todayMeal ? 'Edit Meals' : 'Assign Meals' }}</span>
+                  <ChevronRight :size="14" class="pointer-events-none" />
                 </button>
               </td>
             </tr>
@@ -127,32 +188,57 @@
           </tbody>
         </table>
       </div>
+      <!-- Bottom Workflow Action Bar -->
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center space-x-2 text-xs text-gray-600">
+          <span class="font-bold text-gray-800">{{ assignedIndividualCount }} of {{ activeInpatientsCount }} patients</span>
+          <span>individually assigned for today. Remaining patients will be batched in Bulk Production.</span>
+        </div>
+        <button
+          type="button"
+          @click="proceedToBulk"
+          class="inline-flex items-center justify-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer"
+        >
+          <span>Proceed to Bulk Production</span>
+          <ChevronRight :size="15" />
+        </button>
+      </div>
     </div>
 
     <!-- Assign/Edit Modal -->
     <transition name="fade">
-      <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div v-if="isModalOpen" @click="closeModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" @click.stop>
-          <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
-            <div>
-              <div class="flex items-center space-x-2.5">
-                <h2 class="text-lg font-bold text-gray-900">{{ editingMeal ? 'Edit Meals' : 'Assign Meals' }}</h2>
-                <button 
-                  type="button"
-                  @click="openPatientProfile(modalPatient)"
-                  class="inline-flex items-center space-x-1 px-2.5 py-1 bg-white hover:bg-gray-100 border border-gray-200 text-emerald-800 text-xs font-bold rounded-lg shadow-2xs transition-colors"
-                  title="View full medical profile & physician history"
-                >
-                  <Eye :size="13" class="text-emerald-600" />
-                  <span>View Medical Profile (Read-Only)</span>
-                </button>
+          <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-emerald-50/70 shrink-0">
+            <div class="flex items-center space-x-3.5">
+              <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
+                {{ modalPatient?.name ? modalPatient.name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase() : 'PT' }}
               </div>
-              <p class="text-xs text-gray-500 mt-0.5">{{ modalPatient?.name }} — {{ modalPatient?.ward || modalPatient?.room }} • Attending: {{ modalPatient?.physician || 'Doctor' }}</p>
+              <div>
+                <div class="flex items-center space-x-2.5">
+                  <h2 class="text-lg font-black text-gray-900">{{ editingMeal ? 'Edit Meals' : 'Assign Meals' }}</h2>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    {{ modalPatient?.name }}
+                  </span>
+                  <button 
+                    type="button"
+                    @click="openPatientProfile(modalPatient)"
+                    class="inline-flex items-center space-x-1 px-2.5 py-1 bg-white hover:bg-gray-100 border border-gray-200 text-emerald-800 text-xs font-bold rounded-lg shadow-2xs transition-colors"
+                    title="View full medical profile & physician history"
+                  >
+                    <Eye :size="13" class="text-emerald-600" />
+                    <span>View Profile</span>
+                  </button>
+                </div>
+                <p class="text-xs text-emerald-950 font-medium mt-0.5">
+                  ID: {{ modalPatient?.id }} • {{ modalPatient?.ward || modalPatient?.room }} • Attending: {{ modalPatient?.physician || 'Doctor' }}
+                </p>
+              </div>
             </div>
             <div class="flex items-center space-x-3">
               <span v-if="editingMeal && isMealLocked" class="px-2.5 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-lg border border-red-200 uppercase tracking-wider flex items-center"><AlertTriangle :size="14" class="mr-1"/> Locked (Already Produced)</span>
               <button @click="closeModal" class="text-gray-400 hover:text-gray-600"><X :size="22" /></button>
-                      </div>
+            </div>
           </div>
 
           <!-- CONSTANT VISIBILITY RESTRICTIONS & ALLERGIES BAR (Sticky & Persistent at Top) -->
@@ -175,6 +261,10 @@
 
               <!-- Quick Badges Count -->
               <div class="flex items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-black border border-blue-300 flex items-center gap-1 shadow-2xs">
+                  <span>🎯</span>
+                  <span>Goal: {{ targetCalories }} kcal</span>
+                </span>
                 <span v-if="patientAllergiesList.length > 0" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-800 font-black border border-red-300 flex items-center gap-1 shadow-2xs">
                   <span>🚫</span>
                   <span>{{ patientAllergiesList.length }} Allergies Blocked</span>
@@ -352,59 +442,129 @@
               </div>
             </div>
 
-            <!-- Right Side: Sticky Calorie Ring -->
-            <div class="md:w-1/3 bg-gray-50 p-6 flex flex-col items-center shrink-0 overflow-y-auto">
-              <h3 class="text-sm font-bold text-gray-700 w-full mb-6 text-center uppercase tracking-wider">Daily Calorie Target</h3>
+            <!-- Right Side: Sticky Calorie Ring & BMI-Based Target Panel -->
+            <div class="md:w-1/3 bg-gray-50/80 p-5 flex flex-col items-center shrink-0 overflow-y-auto border-l border-gray-150">
+              <h3 class="text-xs font-black text-gray-800 w-full text-center uppercase tracking-wider">DAILY CALORIE TARGET</h3>
+
+              <!-- BMI Category Badge (Prominent) -->
+              <div class="mt-2 mb-4 flex justify-center w-full">
+                <span 
+                  class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold shadow-2xs border"
+                  :class="patientBmiInfo.colorClass"
+                >
+                  <span class="mr-1.5">🌱</span> BMI Category: {{ patientBmiInfo.label }}
+                </span>
+              </div>
               
-              <div class="relative w-40 h-40 mb-8">
-                <!-- SVG Ring -->
-                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="40" stroke="#E5E7EB" stroke-width="8" fill="none" />
-                  <circle cx="50" cy="50" r="40" :stroke="calorieRingColor" stroke-width="8" fill="none" stroke-linecap="round"
-                    :stroke-dasharray="251.2"
-                    :stroke-dashoffset="251.2 - (251.2 * Math.min(100, caloriePercent)) / 100"
-                    class="transition-all duration-700 ease-out" />
-                </svg>
-                <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <span class="text-3xl font-black tracking-tighter" :class="calorieTextColor">{{ totalCalories }}</span>
-                  <span class="text-[10px] text-gray-500 font-bold uppercase mt-1">/ 1,800 kcal</span>
+              <!-- Circular Gauge + Edit Target Button (Side by side as shown in mockup) -->
+              <div class="flex items-center justify-center space-x-3 w-full mb-3">
+                <div class="relative w-36 h-36 shrink-0">
+                  <!-- SVG Ring -->
+                  <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="40" stroke="#E5E7EB" stroke-width="8" fill="none" />
+                    <circle 
+                      cx="50" cy="50" r="40" 
+                      :stroke="calorieRingColor" 
+                      stroke-width="8" 
+                      fill="none" 
+                      stroke-linecap="round"
+                      :stroke-dasharray="251.2"
+                      :stroke-dashoffset="251.2 - (251.2 * Math.min(100, caloriePercent)) / 100"
+                      class="transition-all duration-700 ease-out" 
+                    />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span class="text-2xl font-black tracking-tight text-gray-900 leading-none">
+                      {{ currentCalorieTarget.toLocaleString() }}
+                    </span>
+                    <span class="text-[10px] text-gray-500 font-bold uppercase mt-1">KCAL / day</span>
+                  </div>
+                </div>
+
+                <!-- Edit Target Button (Authorized Dietitians only) -->
+                <div v-if="isAuthorizedDietitian" class="shrink-0">
+                  <button
+                    type="button"
+                    @click="openEditCalorieTargetModal"
+                    class="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                    title="Edit Daily Calorie Target"
+                  >
+                    <Pencil :size="13" />
+                    <span>Edit Target</span>
+                  </button>
                 </div>
               </div>
 
-              <div class="w-full space-y-3 mb-6 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+              <!-- Target Source & Clinical Status Card -->
+              <div 
+                class="w-full p-2.5 rounded-xl text-[11px] leading-tight mb-4 border transition-colors"
+                :class="calorieTargetSource === 'manual' ? 'bg-blue-50/90 border-blue-200 text-blue-950' : 'bg-emerald-50/90 border-emerald-200 text-emerald-950'"
+              >
+                <div class="flex items-start space-x-1.5">
+                  <span v-if="calorieTargetSource === 'manual'" class="shrink-0 text-blue-600 font-bold text-xs">✏️</span>
+                  <CheckCircle v-else :size="14" class="shrink-0 text-emerald-600 mt-0.5" />
+                  <div class="min-w-0">
+                    <p class="font-bold">
+                      {{ calorieTargetSource === 'manual' ? 'Manually adjusted by Dietitian.' : "Auto-assigned based on patient's BMI category." }}
+                    </p>
+                    <p v-if="calorieTargetSource === 'manual' && calorieTargetReason" class="text-[10px] text-blue-800/80 mt-0.5 font-medium truncate" :title="calorieTargetReason">
+                      Reason: {{ calorieTargetReason }}
+                    </p>
+                    <p v-else class="text-[10px] text-gray-500 mt-0.5">
+                      ({{ clinicalNutritionSettings.status_label }})
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Intake Breakdown -->
+              <div class="w-full space-y-2.5 mb-4 bg-white p-3.5 rounded-xl border border-gray-200 shadow-2xs">
                 <div class="flex justify-between items-center text-xs">
-                  <span class="text-gray-500 font-semibold flex items-center"><span class="w-2 h-2 rounded-full bg-yellow-400 mr-2"></span>Breakfast</span>
-                  <span class="font-bold text-gray-800">{{ bCals }} kcal</span>
+                  <span class="text-gray-600 font-medium flex items-center">
+                    <span class="w-2 h-2 rounded-full bg-yellow-400 mr-2"></span>Breakfast
+                  </span>
+                  <span class="font-bold text-gray-900">{{ bCals }} kcal</span>
                 </div>
                 <div class="flex justify-between items-center text-xs">
-                  <span class="text-gray-500 font-semibold flex items-center"><span class="w-2 h-2 rounded-full bg-orange-400 mr-2"></span>Lunch</span>
-                  <span class="font-bold text-gray-800">{{ lCals }} kcal</span>
+                  <span class="text-gray-600 font-medium flex items-center">
+                    <span class="w-2 h-2 rounded-full bg-orange-400 mr-2"></span>Lunch
+                  </span>
+                  <span class="font-bold text-gray-900">{{ lCals }} kcal</span>
                 </div>
                 <div class="flex justify-between items-center text-xs">
-                  <span class="text-gray-500 font-semibold flex items-center"><span class="w-2 h-2 rounded-full bg-blue-400 mr-2"></span>Dinner</span>
-                  <span class="font-bold text-gray-800">{{ dCals }} kcal</span>
+                  <span class="text-gray-600 font-medium flex items-center">
+                    <span class="w-2 h-2 rounded-full bg-blue-400 mr-2"></span>Dinner
+                  </span>
+                  <span class="font-bold text-gray-900">{{ dCals }} kcal</span>
                 </div>
-                <div class="border-t border-gray-100 pt-2 flex justify-between text-sm font-black">
-                  <span class="text-gray-800">Total Intake</span>
+                <div class="border-t border-gray-100 pt-2 flex justify-between text-xs font-black">
+                  <span class="text-gray-900">Total Intake</span>
                   <span :class="calorieTextColor">{{ totalCalories }} kcal</span>
                 </div>
               </div>
               
+              <!-- Cost & Clinical Warnings -->
               <div class="w-full mt-auto">
-                <div class="flex items-center justify-between px-4 py-3 rounded-xl mb-3 shadow-sm border" :class="modalForm.totalCost > budgetLimit ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'">
-                  <span class="text-xs font-bold uppercase tracking-wider" :class="modalForm.totalCost > budgetLimit ? 'text-rose-900' : 'text-emerald-900'">Daily Cost</span>
-                  <span class="text-lg font-black" :class="modalForm.totalCost > budgetLimit ? 'text-rose-700' : 'text-emerald-700'">₱{{ modalForm.totalCost.toFixed(2) }}</span>
+                <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-2.5 shadow-2xs border" :class="modalForm.totalCost > budgetLimit ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'">
+                  <span class="text-xs font-bold uppercase tracking-wider" :class="modalForm.totalCost > budgetLimit ? 'text-rose-900' : 'text-emerald-900'">DAILY COST</span>
+                  <span class="text-base font-black" :class="modalForm.totalCost > budgetLimit ? 'text-rose-700' : 'text-emerald-700'">₱{{ modalForm.totalCost.toFixed(2) }}</span>
                 </div>
-                <div v-if="modalForm.totalCost > budgetLimit" class="mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs font-bold flex items-start gap-1.5 shadow-2xs">
-                  <AlertCircle :size="16" class="shrink-0 mt-0.5 text-rose-600" />
+                <div v-if="modalForm.totalCost > budgetLimit" class="mb-2.5 p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs font-bold flex items-start gap-1.5 shadow-2xs">
+                  <AlertCircle :size="15" class="shrink-0 mt-0.5 text-rose-600" />
                   <span>Budget limit of ₱{{ budgetLimit.toFixed(2) }} exceeded! Cannot assign meal. Please adjust portions or choose lower cost dishes.</span>
                 </div>
-                <div v-else-if="modalForm.date < today" class="mb-3 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs font-bold flex items-start gap-1.5 shadow-2xs">
-                  <AlertTriangle :size="16" class="shrink-0 mt-0.5 text-amber-600" />
+                <div v-else-if="modalForm.date < today" class="mb-2.5 p-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs font-bold flex items-start gap-1.5 shadow-2xs">
+                  <AlertTriangle :size="15" class="shrink-0 mt-0.5 text-amber-600" />
                   <span>Cannot assign meals for a past date. Please select today or a future date.</span>
                 </div>
-                <div v-else-if="mealValidationMessage" class="mb-3 p-2.5 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold flex items-start gap-1.5 shadow-2xs leading-relaxed">
-                  <AlertTriangle :size="16" class="shrink-0 mt-0.5 text-amber-600" />
+                <!-- Conflict Warning Banner (Allergies OR Dietary Restrictions) -->
+                <div v-if="activeDishConflictsReason" class="mb-2.5 p-2.5 bg-red-50 border-2 border-red-300 rounded-xl text-red-950 text-xs font-semibold flex items-start gap-2 shadow-2xs leading-relaxed">
+                  <ShieldAlert :size="16" class="shrink-0 mt-0.5 text-red-600" />
+                  <div class="whitespace-pre-line leading-relaxed text-left font-bold">{{ activeDishConflictsReason }}</div>
+                </div>
+
+                <div v-else-if="mealValidationMessage" class="mb-2.5 p-2 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold flex items-start gap-1.5 shadow-2xs leading-relaxed">
+                  <AlertTriangle :size="15" class="shrink-0 mt-0.5 text-amber-600" />
                   <span>{{ mealValidationMessage }}</span>
                 </div>
                 <p class="text-[11px] text-center font-bold px-2 py-1.5 rounded-lg border" :class="calorieMessageStyle">{{ calorieMessage }}</p>
@@ -415,11 +575,12 @@
           <!-- Footer -->
           <div class="p-4 border-t border-gray-100 bg-white shrink-0">
 
-            <div v-if="modalError" class="flex items-center space-x-2 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">
-              <AlertCircle :size="14" class="shrink-0" /><span>{{ modalError }}</span>
+            <div v-if="modalError" class="flex items-start space-x-2.5 px-3.5 py-2.5 bg-red-50 border border-red-300 rounded-xl text-xs text-red-900 font-medium shadow-2xs mb-2">
+              <AlertCircle :size="16" class="shrink-0 text-red-600 mt-0.5" />
+              <div class="whitespace-pre-line leading-relaxed font-semibold text-left">{{ modalError }}</div>
             </div>
 
-            <div v-if="modalSuccess" class="flex items-center space-x-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
+            <div v-if="modalSuccess" class="flex items-center space-x-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800 mb-2">
               <CheckCircle :size="14" /><span>Meal assigned successfully!</span>
             </div>
 
@@ -427,9 +588,9 @@
               <button @click="closeModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm">Cancel</button>
               <button 
                 @click="handleModalSubmit" 
-                :disabled="isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid" 
+                :disabled="isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid || !!activeDishConflictsReason" 
                 class="px-5 py-2 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors" 
-                :class="(isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'"
+                :class="(isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid || !!activeDishConflictsReason) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'"
               >
                 <Save :size="16" /><span>{{ editingMeal ? 'Update' : 'Assign' }} Meals</span>
               </button>
@@ -484,12 +645,24 @@
                     <p class="text-[10px] text-gray-500 font-medium">Licensed Physician Clinical Directives (Read-Only Access)</p>
                   </div>
                 </div>
-                <span v-if="viewingPrescription" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                  ✓ Active Physician Order
-                </span>
-                <span v-else class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                  ⚠ Pending Doctor Prescription
-                </span>
+                <div class="flex items-center space-x-2">
+                  <span v-if="viewingPrescription" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    ✓ Active Physician Order
+                  </span>
+                  <button 
+                    v-if="viewingPrescription"
+                    type="button"
+                    @click="assignMealFromProfileModal"
+                    class="hidden sm:inline-flex items-center px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-2xs hover:shadow-xs transition-colors cursor-pointer"
+                    title="Assign meals for this patient"
+                  >
+                    <Utensils :size="12" class="mr-1.5" />
+                    <span>Assign Meals</span>
+                  </button>
+                  <span v-else class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                    ⚠ Pending Doctor Prescription
+                  </span>
+                </div>
               </div>
 
               <div v-if="viewingPrescription" class="space-y-4">
@@ -638,15 +811,262 @@
               <ShieldCheck :size="16" class="text-emerald-600 shrink-0" />
               <span><strong>Read-Only Clinical View:</strong> Dietitians cannot alter physician prescriptions or medical diagnoses.</span>
             </div>
-            <button
-              type="button"
-              @click="closePatientProfile"
-              class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors"
+            <div class="flex items-center space-x-3">
+              <button
+                type="button"
+                @click="closePatientProfile"
+                class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              >
+                Close View
+              </button>
+              <button
+                v-if="!viewingPrescription"
+                disabled
+                class="px-5 py-2.5 bg-gray-100 text-gray-400 text-xs font-bold rounded-xl border border-gray-200 cursor-not-allowed flex items-center space-x-1.5"
+                title="Attending doctor must prescribe a diet before meals can be assigned"
+              >
+                <Lock :size="13" class="text-gray-400" />
+                <span>Prescription Required to Assign Meals</span>
+              </button>
+              <button
+                v-else
+                type="button"
+                @click="assignMealFromProfileModal"
+                class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center space-x-1.5 shadow-sm cursor-pointer"
+              >
+                <Utensils :size="14" />
+                <span>Assign Meals for this Patient</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </transition>
+    <!-- Proceed to Bulk Production Confirmation Modal (Yes/No Confirmation) -->
+    <transition name="fade">
+      <div 
+        v-if="isProceedBulkModalOpen" 
+        class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4" style="z-index: 9999 !important;"
+        @click.self="isProceedBulkModalOpen = false"
+      >
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-150 animate-scale-up" @click.stop>
+          <!-- Modal Header -->
+          <div class="p-5 bg-gradient-to-r from-emerald-50 via-teal-50 to-green-50 border-b border-emerald-100 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                <UtensilsCrossed :size="20" />
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-gray-900 leading-tight">Proceed to Bulk Production?</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Step 2: Group Meal Preparation</p>
+              </div>
+            </div>
+            <button 
+              type="button" 
+              @click="isProceedBulkModalOpen = false" 
+              class="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-white/80 transition-colors cursor-pointer"
             >
-              Close View
+              <X :size="20" />
             </button>
           </div>
 
+          <!-- Modal Body -->
+          <div class="p-5 space-y-4">
+            <p class="text-sm text-gray-700 leading-relaxed">
+              Are you sure you want to proceed to <strong>Step 2: Bulk Production</strong>?
+            </p>
+
+            <!-- Status Card -->
+            <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-200/80 space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-600 font-medium">Individually Assigned (Step 1):</span>
+                <span class="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                  {{ assignedIndividualCount }} of {{ activeInpatientsCount }} Patients
+                </span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-gray-600 font-medium">Remaining for Bulk Production:</span>
+                <span class="font-bold text-blue-800 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+                  {{ Math.max(0, activeInpatientsCount - assignedIndividualCount) }} Patients
+                </span>
+              </div>
+            </div>
+
+            <div class="p-3 bg-amber-50 rounded-xl border border-amber-200/80 flex items-start space-x-2.5 text-xs text-amber-900">
+              <ShieldCheck :size="16" class="text-amber-600 shrink-0 mt-0.5" />
+              <p class="leading-relaxed">
+                Existing individual meal assignments will be <strong>strictly protected and preserved</strong> without duplicates.
+              </p>
+            </div>
+          </div>
+
+          <!-- Modal Footer (Yes / No Actions) -->
+          <div class="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end space-x-2.5">
+            <button
+              type="button"
+              @click="isProceedBulkModalOpen = false"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 transition-colors cursor-pointer shadow-2xs"
+            >
+              No, Stay on Step 1
+            </button>
+            <button
+              type="button"
+              @click="confirmProceedToBulk"
+              class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all duration-150 active:scale-95 cursor-pointer flex items-center space-x-1.5"
+            >
+              <span>Yes, Proceed to Bulk Production</span>
+              <ChevronRight :size="15" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <!-- Edit Daily Calorie Target Modal (Matching Mockup Image) -->
+    <transition name="fade">
+      <div
+        v-if="isEditTargetModalOpen"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+        @click.self="closeEditTargetModal"
+      >
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-150 animate-scale-up" @click.stop>
+          <!-- Modal Header -->
+          <div class="px-5 py-4 border-b border-gray-150 flex items-center justify-between bg-white">
+            <div class="flex items-center space-x-2.5">
+              <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <Pencil :size="16" />
+              </div>
+              <h3 class="text-base font-bold text-gray-900">Edit Daily Calorie Target</h3>
+            </div>
+            <button
+              type="button"
+              @click="closeEditTargetModal"
+              class="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+            >
+              <X :size="18" />
+            </button>
+          </div>
+
+          <!-- Modal Body -->
+          <div class="p-5 space-y-4">
+            <!-- Info Notice -->
+            <div class="p-3 bg-blue-50/80 rounded-xl border border-blue-100 flex items-start space-x-2.5 text-xs text-blue-900 leading-relaxed">
+              <AlertCircle :size="16" class="text-blue-500 shrink-0 mt-0.5" />
+              <p>
+                The default calorie target is based on the patient's BMI category. You can edit the value if necessary. Please provide a reason for the adjustment.
+              </p>
+            </div>
+
+            <!-- Patient -->
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Patient</label>
+              <input
+                :value="modalPatient?.name"
+                type="text"
+                readonly
+                class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 outline-none select-none cursor-not-allowed"
+              />
+            </div>
+
+            <!-- BMI Category -->
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">BMI Category</label>
+              <div>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold" :class="patientBmiInfo.colorClass">
+                  {{ patientBmiInfo.label }}
+                </span>
+              </div>
+            </div>
+
+            <!-- 2 Columns: Automatic vs Current -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Automatic Target (from BMI)</label>
+                <input
+                  :value="`${originalCalorieTarget.toLocaleString()} kcal/day`"
+                  type="text"
+                  readonly
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 outline-none select-none cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Current Assigned Target</label>
+                <input
+                  :value="`${currentCalorieTarget.toLocaleString()} kcal/day`"
+                  type="text"
+                  readonly
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 outline-none select-none cursor-not-allowed"
+                />
+              </div>
+            </div>
+
+            <!-- New Target (kcal/day) -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-gray-800">
+                  New Target (kcal/day) <span class="text-rose-500">*</span>
+                </label>
+                <span class="text-[11px] text-gray-400">
+                  Allowed range: {{ clinicalNutritionSettings.min_limit?.toLocaleString() || '1,200' }} – {{ clinicalNutritionSettings.max_limit?.toLocaleString() || '3,000' }} kcal/day
+                </span>
+              </div>
+              <input
+                v-model.number="editTargetForm.newTarget"
+                type="number"
+                :min="clinicalNutritionSettings.min_limit || 1200"
+                :max="clinicalNutritionSettings.max_limit || 3000"
+                step="50"
+                class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm font-bold text-gray-900 transition-all"
+                placeholder="Enter target in kcal"
+              />
+            </div>
+
+            <!-- Reason for Adjustment -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-gray-800">
+                  Reason for Adjustment <span class="text-rose-500" v-if="editTargetForm.newTarget !== originalCalorieTarget">*</span>
+                </label>
+                <span class="text-[11px] text-gray-400">
+                  {{ (editTargetForm.reason || '').length }}/500
+                </span>
+              </div>
+              <textarea
+                v-model="editTargetForm.reason"
+                rows="3"
+                maxlength="500"
+                placeholder="e.g. Patient has decreased appetite due to illness, increased catabolism, or physician prescription..."
+                class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-xs text-gray-800 resize-none transition-all leading-relaxed"
+              ></textarea>
+            </div>
+
+            <!-- Error Notice -->
+            <div v-if="editTargetError" class="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-medium text-red-700 flex items-start space-x-2">
+              <AlertCircle :size="15" class="shrink-0 mt-0.5 text-red-500" />
+              <span>{{ editTargetError }}</span>
+            </div>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end space-x-2.5">
+            <button
+              type="button"
+              @click="closeEditTargetModal"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 transition-colors cursor-pointer shadow-2xs"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              @click="saveCalorieTargetAdjustment"
+              :disabled="isSavingTarget"
+              class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all duration-150 active:scale-95 cursor-pointer flex items-center space-x-1.5 disabled:opacity-50"
+            >
+              <Save :size="14" />
+              <span>{{ isSavingTarget ? 'Saving...' : 'Save Changes' }}</span>
+            </button>
+          </div>
         </div>
       </div>
     </transition>
@@ -654,17 +1074,23 @@
 </template>
 
 <script setup>
-const emit = defineEmits(['go-to-review']);
+const emit = defineEmits(['go-to-review', 'go-to-bulk']);
 
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import { 
   ShieldAlert,
-  Utensils, Calendar, ChevronRight, X, UserX, AlertCircle, Link as LinkIcon, AlertTriangle, UserPlus, CheckCircle, Pencil, Search, ClipboardList, Save, Eye, Lock, Stethoscope, ShieldCheck, User,
+  Utensils, UtensilsCrossed, Calendar, ChevronRight, X, UserX, AlertCircle, Link as LinkIcon, AlertTriangle, UserPlus, CheckCircle, Pencil, Search, ClipboardList, Save, Eye, Lock, Stethoscope, ShieldCheck, User,
   Sunrise, Sun, Moon
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
+import { 
+  evaluateDishConflicts,
+  checkPatientDishConflicts,
+  extractPatientAllergies,
+  extractPatientRestrictions
+} from '@/utils/conflictChecker';
 
 const props = defineProps({
   highlightPatientId: { type: [String, Number], default: null },
@@ -681,6 +1107,150 @@ const modalError = ref('');
 const viewingPatient = ref(null);
 const isProfileModalOpen = ref(false);
 
+const isProceedBulkModalOpen = ref(false);
+
+// ── Calorie Target State & Clinical BMI Mapping ───────────────────────────
+const currentCalorieTarget = ref(2000);
+const originalCalorieTarget = ref(2000);
+const calorieTargetSource = ref('automatic'); // 'automatic' | 'manual'
+const calorieTargetReason = ref('');
+const calorieTargetAdjustedBy = ref('');
+const calorieTargetAdjustedAt = ref('');
+
+const isEditTargetModalOpen = ref(false);
+const isSavingTarget = ref(false);
+const editTargetError = ref('');
+const editTargetForm = ref({
+  newTarget: 2000,
+  reason: ''
+});
+
+const isAuthorizedDietitian = computed(() => {
+  const role = authStore.currentUser?.role;
+  return role === 'Dietitian' || role === 'Admissions Admin';
+});
+
+const clinicalNutritionSettings = computed(() => {
+  return dataStore.clinicalNutritionSettings || {
+    defaults: {
+      'Underweight': 2200,
+      'Healthy Weight': 2000,
+      'Overweight': 1800,
+      'Obesity': 1600
+    },
+    status: 'provisional',
+    min_limit: 1200,
+    max_limit: 3000,
+    status_label: 'Provisional values — pending clinical approval'
+  };
+});
+
+function getPatientBmiInfo(patient) {
+  if (!patient || !patient.height || !patient.weight || patient.height <= 0 || patient.weight <= 0) {
+    return {
+      value: 'N/A',
+      numericValue: null,
+      category: 'Unknown',
+      label: 'BMI Pending',
+      colorClass: 'bg-gray-100 text-gray-700 border border-gray-200'
+    };
+  }
+  return calculateBMI(patient.height, patient.weight) || {
+    value: 'N/A',
+    numericValue: null,
+    category: 'Unknown',
+    label: 'BMI Pending',
+    colorClass: 'bg-gray-100 text-gray-700 border border-gray-200'
+  };
+}
+
+const patientBmiInfo = computed(() => {
+  return getPatientBmiInfo(modalPatient.value);
+});
+
+function getDefaultKcalForBmiCategory(category) {
+  const defaults = clinicalNutritionSettings.value?.defaults || {
+    'Underweight': 2200,
+    'Healthy Weight': 2000,
+    'Overweight': 1800,
+    'Obesity': 1600
+  };
+  return defaults[category] || 2000;
+}
+
+function openEditCalorieTargetModal() {
+  editTargetError.value = '';
+  editTargetForm.value = {
+    newTarget: currentCalorieTarget.value,
+    reason: calorieTargetReason.value || ''
+  };
+  isEditTargetModalOpen.value = true;
+}
+
+function closeEditTargetModal() {
+  isEditTargetModalOpen.value = false;
+  editTargetError.value = '';
+}
+
+async function saveCalorieTargetAdjustment() {
+  editTargetError.value = '';
+  const val = Number(editTargetForm.value.newTarget);
+  const minLimit = clinicalNutritionSettings.value?.min_limit || 1200;
+  const maxLimit = clinicalNutritionSettings.value?.max_limit || 3000;
+
+  if (isNaN(val) || val < minLimit || val > maxLimit) {
+    editTargetError.value = `Target must be a valid number between ${minLimit.toLocaleString()} and ${maxLimit.toLocaleString()} kcal/day.`;
+    return;
+  }
+
+  // Require reason if target differs from original automatic target
+  if (val !== originalCalorieTarget.value && (!editTargetForm.value.reason || editTargetForm.value.reason.trim().length < 3)) {
+    editTargetError.value = 'Please provide a clinical reason for adjusting the calorie target from the BMI default.';
+    return;
+  }
+
+  isSavingTarget.value = true;
+  try {
+    // If meal assignment is already persisted in DB, save immediately via API
+    if (editingMeal.value?.id) {
+      await dataStore.updateCalorieTarget(editingMeal.value.id, val, editTargetForm.value.reason);
+      if (editingMeal.value) {
+        editingMeal.value.calorieTarget = val;
+        editingMeal.value.targetSource = 'manual';
+        editingMeal.value.targetAdjustmentReason = editTargetForm.value.reason;
+      }
+    }
+
+    currentCalorieTarget.value = val;
+    calorieTargetSource.value = (val === originalCalorieTarget.value) ? 'automatic' : 'manual';
+    calorieTargetReason.value = editTargetForm.value.reason;
+    calorieTargetAdjustedBy.value = authStore.currentUser?.name || 'Dietitian';
+    calorieTargetAdjustedAt.value = new Date().toISOString();
+
+    closeEditTargetModal();
+  } catch (err) {
+    console.error('Failed to update calorie target:', err);
+    editTargetError.value = err.response?.data?.message || 'Failed to update calorie target. Please try again.';
+  } finally {
+    isSavingTarget.value = false;
+  }
+}
+
+
+function proceedToBulk() {
+  console.log('proceedToBulk called, emitting go-to-bulk');
+  isProceedBulkModalOpen.value = false;
+  emit('go-to-bulk');
+}
+
+function openProceedBulkConfirm() {
+  proceedToBulk();
+}
+
+function confirmProceedToBulk() {
+  proceedToBulk();
+}
+
 function openPatientProfile(patient) {
   if (!patient) return;
   viewingPatient.value = patient;
@@ -690,6 +1260,17 @@ function openPatientProfile(patient) {
 function closePatientProfile() {
   isProfileModalOpen.value = false;
   setTimeout(() => { viewingPatient.value = null; }, 200);
+}
+
+function assignMealFromProfileModal() {
+  if (!viewingPatient.value) return;
+  const p = viewingPatient.value;
+  isProfileModalOpen.value = false;
+  viewingPatient.value = null;
+  const todayMeal = dataStore.mealAssignments.find(
+    (m) => String(m.patientId) === String(p.id) && m.date === today
+  );
+  openAssignModal(p, todayMeal);
 }
 
 
@@ -758,38 +1339,38 @@ function calculateBMI(heightCm, weightKg) {
   const bmiVal = (weightKg / (hM * hM)).toFixed(1);
   const num = parseFloat(bmiVal);
 
+  // Standard 4 Adult BMI Categories (Asian/Philippine Reference):
+  // Underweight: < 18.5
+  // Healthy Weight: 18.5 - 22.9
+  // Overweight: 23.0 - 24.9
+  // Obesity: >= 25.0
   if (num < 18.5) {
-    return { value: `${bmiVal} kg/m²`, label: 'Underweight', colorClass: 'bg-blue-100 text-blue-800' };
-  } else if (num < 25) {
-    return { value: `${bmiVal} kg/m²`, label: 'Normal', colorClass: 'bg-emerald-100 text-emerald-800' };
-  } else if (num < 30) {
-    return { value: `${bmiVal} kg/m²`, label: 'Overweight', colorClass: 'bg-amber-100 text-amber-800' };
+    return { value: `${bmiVal} kg/m²`, numericValue: num, category: 'Underweight', label: 'Underweight', colorClass: 'bg-blue-100 text-blue-800 border-blue-200' };
+  } else if (num <= 22.9) {
+    return { value: `${bmiVal} kg/m²`, numericValue: num, category: 'Healthy Weight', label: 'Healthy Weight', colorClass: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+  } else if (num <= 24.9) {
+    return { value: `${bmiVal} kg/m²`, numericValue: num, category: 'Overweight', label: 'Overweight', colorClass: 'bg-amber-100 text-amber-800 border-amber-200' };
   } else {
-    return { value: `${bmiVal} kg/m²`, label: 'Obese', colorClass: 'bg-red-100 text-red-800' };
+    return { value: `${bmiVal} kg/m²`, numericValue: num, category: 'Obesity', label: 'Obesity', colorClass: 'bg-red-100 text-red-800 border-red-200' };
   }
 }
 
 const modalPatient = ref(null);
 const editingMeal = ref(null);
 
-onMounted(async () => {
-  await dataStore.fetchSettings();
-  if (props.highlightPatientId) {
-    await nextTick();
-    const highlighted = document.querySelector('.ring-emerald-400');
-    if (highlighted) highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-});
-
-watch(() => props.highlightPatientId, async () => {
-  if (props.highlightPatientId) {
-    await nextTick();
-    const highlighted = document.querySelector('.ring-emerald-400');
-    if (highlighted) highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-});
-
 const today = getLocalDateStr();
+const activeInpatientsCount = computed(() => {
+  return dataStore.patients.filter(p => p.status !== 'Discharged').length;
+});
+
+const assignedIndividualCount = computed(() => {
+  const activeIds = new Set(dataStore.patients.filter(p => p.status !== 'Discharged').map(p => p.id));
+  return dataStore.mealAssignments.filter(m => 
+    m.date === today && activeIds.has(m.patientId) && 
+    (m.assignmentType === 'individual' || m.assignment_type === 'individual')
+  ).length;
+});
+
 const budgetLimit = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150);
 
 const breakfastOptions = computed(() => dataStore.dishes.filter((d) => d.mealType === 'Breakfast' || d.mealType.toLowerCase() === 'all meals'));
@@ -807,70 +1388,103 @@ const modalForm = ref({ date: today, breakfastCarb: '', breakfastProtein: '', br
 const activePatients = computed(() => dataStore.patients.filter((p) => p.status === 'Active'));
 
 function getPrescription(patientId) {
-  return dataStore.prescriptions.find((rx) => rx.patientId === patientId && rx.status === 'Active');
+  return dataStore.prescriptions.find((rx) => String(rx.patientId) === String(patientId) && rx.status === 'Active');
 }
 
 
 const patientAllergiesList = computed(() => {
-  const list = new Set();
-  const addFiltered = (val) => {
-    if (!val) return;
-    const str = String(val).trim();
-    if (str && !placeholderKeywords.includes(str.toLowerCase())) {
-      list.add(str);
-    }
-  };
-
-  if (modalPrescription.value?.allergies) {
-    const arr = Array.isArray(modalPrescription.value.allergies) ? modalPrescription.value.allergies : [modalPrescription.value.allergies];
-    arr.forEach(a => {
-      if (typeof a === 'string') {
-        a.split(',').forEach(sub => addFiltered(sub));
-      } else {
-        addFiltered(a);
-      }
-    });
-  }
-  if (modalPatient.value?.allergies) {
-    modalPatient.value.allergies.split(',').forEach(a => addFiltered(a));
-  }
-  return Array.from(list);
+  return extractPatientAllergies(modalPatient.value, modalPrescription.value);
 });
 
 const patientRestrictionsList = computed(() => {
-  const list = new Set();
-  const addFiltered = (val) => {
-    if (!val) return;
-    const str = String(val).trim();
-    if (str && !placeholderKeywords.includes(str.toLowerCase())) {
-      list.add(str);
-    }
-  };
+  return extractPatientRestrictions(modalPatient.value, modalPrescription.value);
+});
 
-  if (modalPrescription.value?.restrictions) {
-    const arr = Array.isArray(modalPrescription.value.restrictions) ? modalPrescription.value.restrictions : [modalPrescription.value.restrictions];
-    arr.forEach(r => {
-      if (typeof r === 'string') {
-        r.split(',').forEach(sub => addFiltered(sub));
-      } else {
-        addFiltered(r);
-      }
-    });
+// Active Dish Conflicts Evaluation (checks ALL selected dishes for BOTH allergies and dietary restrictions)
+const activeDishConflictsReason = computed(() => {
+  const selectedDishes = [
+    modalForm.value.breakfastCarb, modalForm.value.breakfastProtein, modalForm.value.breakfastSide,
+    modalForm.value.lunchCarb, modalForm.value.lunchProtein, modalForm.value.lunchSide,
+    modalForm.value.dinnerCarb, modalForm.value.dinnerProtein, modalForm.value.dinnerSide
+  ].filter(Boolean);
+
+  if (selectedDishes.length === 0) return null;
+
+  const allergies = patientAllergiesList.value;
+  const restrictions = patientRestrictionsList.value;
+  const inventory = dataStore.inventory || [];
+
+  const allAllergyConflicts = [];
+  const allRestrictionConflicts = [];
+  const allReviewWarnings = [];
+
+  for (const dishName of selectedDishes) {
+    const dish = dataStore.dishes.find(d => d.name === dishName);
+    if (!dish) continue;
+
+    const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory);
+    if (evalResult.hasHardConflict) {
+      evalResult.allergyConflicts.forEach(ac => allAllergyConflicts.push(ac));
+      evalResult.restrictionConflicts.forEach(rc => allRestrictionConflicts.push(rc));
+    } else if (evalResult.reviewWarnings.length > 0) {
+      evalResult.reviewWarnings.forEach(rw => allReviewWarnings.push(rw));
+    }
   }
-  return Array.from(list);
+
+  if (allAllergyConflicts.length === 0 && allRestrictionConflicts.length === 0 && allReviewWarnings.length === 0) {
+    return null;
+  }
+
+  const lines = ['Cannot Assign This Dish'];
+
+  // De-duplicate conflicts
+  const seenAllergies = new Set();
+  allAllergyConflicts.forEach(ac => {
+    const key = `${ac.requirement}-${ac.ingredients.slice().sort().join(',')}`;
+    if (!seenAllergies.has(key)) {
+      seenAllergies.add(key);
+      lines.push(`- Allergy Conflict: ${ac.requirement} — Ingredient found: ${ac.ingredients.join(', ')}.`);
+    }
+  });
+
+  const seenRestrictions = new Set();
+  allRestrictionConflicts.forEach(rc => {
+    const key = `${rc.requirement}-${rc.ingredients.slice().sort().join(',')}`;
+    if (!seenRestrictions.has(key)) {
+      seenRestrictions.add(key);
+      lines.push(`- Dietary Restriction Conflict: ${rc.requirement} — Ingredient found: ${rc.ingredients.join(', ')}.`);
+    }
+  });
+
+  if (lines.length === 1 && allReviewWarnings.length > 0) {
+    const uniqueWarns = Array.from(new Set(allReviewWarnings)).join(', ');
+    lines.push(`- Review Warning: Dish contains unverified ingredient(s): ${uniqueWarns}. Please verify allergen and dietary safety before assigning.`);
+  }
+
+  return lines.length > 1 ? lines.join('\n') : null;
+});
+
+// Sync activeDishConflictsReason to modalError so it's immediately visible
+watch(activeDishConflictsReason, (newReason) => {
+  if (newReason) {
+    modalError.value = newReason;
+  } else if (modalError.value && modalError.value.startsWith('Cannot Assign This Dish')) {
+    modalError.value = '';
+  }
 });
 
 const modalPrescription = computed(() => {
   if (!modalPatient.value) return null;
-  return dataStore.prescriptions.find((p) => p.patientId === modalPatient.value.id && p.status === 'Active');
+  return dataStore.prescriptions.find((p) => String(p.patientId) === String(modalPatient.value.id) && p.status === 'Active');
 });
 
 const tableData = computed(() => {
   return activePatients.value.map((patient) => {
-    const prescription = dataStore.prescriptions.find((rx) => rx.patientId === patient.id && rx.status === 'Active');
-    const todayMeal = dataStore.mealAssignments.find((m) => m.patientId === patient.id && m.date === today);
-    const patientAllergies = prescription?.allergies.join(', ') || 'None';
-    return { patient, prescription, todayMeal, patientAllergies };
+    const prescription = dataStore.prescriptions.find((rx) => String(rx.patientId) === String(patient.id) && rx.status === 'Active');
+    const todayMeal = dataStore.mealAssignments.find((m) => String(m.patientId) === String(patient.id) && m.date === today);
+    const allergiesList = extractPatientAllergies(patient, prescription);
+    const restrictionsList = extractPatientRestrictions(patient, prescription);
+    return { patient, prescription, todayMeal, allergiesList, restrictionsList };
   });
 });
 
@@ -882,7 +1496,9 @@ const filteredTableData = computed(() => {
       item.patient.name.toLowerCase().includes(q) ||
       (item.patient.ward || item.patient.room || '').toLowerCase().includes(q) ||
       item.patient.condition.toLowerCase().includes(q) ||
-      (item.prescription?.dietType ?? '').toLowerCase().includes(q)
+      (item.prescription?.dietType ?? '').toLowerCase().includes(q) ||
+      item.allergiesList.some(a => a.toLowerCase().includes(q)) ||
+      item.restrictionsList.some(r => r.toLowerCase().includes(q))
     );
   }
   return [...list].sort((a, b) => {
@@ -892,50 +1508,13 @@ const filteredTableData = computed(() => {
   });
 });
 
-// Helper to detect allergen conflicts (case-insensitive & matches custom allergens like 'Mangoes')
+// Helper to detect allergen conflicts
 function isDishAllergenConflict(dish, allergies) {
-  if (!dish || !allergies || allergies.length === 0) return null;
-  const normAllergies = allergies.map(a => a.toLowerCase().trim()).filter(Boolean);
-  if (normAllergies.length === 0) return null;
-
-  // 1. Check dish.allergens
-  const dishAllergens = (dish.allergens || []).map(a => a.toLowerCase().trim());
-  for (const a of normAllergies) {
-    if (dishAllergens.includes(a)) return a;
-  }
-
-  // 2. Check dish name for keyword (e.g. "Mango" matches "Mangoes")
-  const dishName = (dish.name || '').toLowerCase();
-  for (const a of normAllergies) {
-    if (a.length >= 3) {
-      const baseA = a.endsWith('s') && a.length > 4 ? a.slice(0, -1) : a;
-      if (dishName.includes(a) || dishName.includes(baseA)) return a;
-    }
-  }
-
-  // 3. Check ingredients list if available
-  if (Array.isArray(dish.ingredients)) {
-    for (const ing of dish.ingredients) {
-      const ingName = (ing.name || '').toLowerCase();
-      for (const a of normAllergies) {
-        if (a.length >= 3) {
-          const baseA = a.endsWith('s') && a.length > 4 ? a.slice(0, -1) : a;
-          if (ingName.includes(a) || ingName.includes(baseA)) return a;
-        }
-      }
-    }
-  }
-
-  return null;
+  return checkPatientDishConflicts(dish, allergies, [], dataStore.inventory || []);
 }
 
 function getComponentOptions(opts, componentType) {
   let filteredOpts = opts.filter(o => o.componentType === componentType);
-  
-  // Hard block: filter out dishes containing allergens the patient is allergic to (including custom ones)
-  if (modalPrescription.value && modalPrescription.value.allergies && modalPrescription.value.allergies.length > 0) {
-    filteredOpts = filteredOpts.filter(dish => !isDishAllergenConflict(dish, modalPrescription.value.allergies));
-  }
 
   // Filter or prioritize by prescribed diet if matching dishes exist
   if (modalPrescription.value && modalPrescription.value.dietType) {
@@ -947,8 +1526,20 @@ function getComponentOptions(opts, componentType) {
       filteredOpts = dietFiltered;
     }
   }
-  
-  return filteredOpts;
+
+  // Annotate options with hasConflict flag for SearchableSelect visual badge
+  const allergies = patientAllergiesList.value;
+  const restrictions = patientRestrictionsList.value;
+  const inventory = dataStore.inventory || [];
+
+  return filteredOpts.map(dish => {
+    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory);
+    return {
+      ...dish,
+      hasConflict: !!conflictMsg,
+      conflictDetails: conflictMsg
+    };
+  });
 }
 
 function getMealCost(opts, carb, protein, side, portion = 1.0) {
@@ -981,13 +1572,26 @@ function calcModalCost() {
 const bCals = computed(() => getMealCalories(breakfastOptions.value, modalForm.value.breakfastCarb, modalForm.value.breakfastProtein, modalForm.value.breakfastSide, modalForm.value.breakfastPortion));
 const lCals = computed(() => getMealCalories(lunchOptions.value, modalForm.value.lunchCarb, modalForm.value.lunchProtein, modalForm.value.lunchSide, modalForm.value.lunchPortion));
 const dCals = computed(() => getMealCalories(dinnerOptions.value, modalForm.value.dinnerCarb, modalForm.value.dinnerProtein, modalForm.value.dinnerSide, modalForm.value.dinnerPortion));
-const totalCalories = computed(() => bCals.value + lCals.value + dCals.value);
-const caloriePercent = computed(() => (totalCalories.value / 1800) * 100);
+
+const totalCalories = computed(() => (bCals.value || 0) + (lCals.value || 0) + (dCals.value || 0));
+
+const targetCalories = computed(() => {
+  return currentCalorieTarget.value || 2000;
+});
+
+const caloriePercent = computed(() => {
+  const target = targetCalories.value || 1800;
+  return ((totalCalories.value || 0) / target) * 100;
+});
 
 const calorieStatus = computed(() => {
-  if (totalCalories.value === 0) return 'empty';
-  if (totalCalories.value > 1980) return 'over'; // +10%
-  if (totalCalories.value < 1620) return 'under'; // -10%
+  const total = totalCalories.value || 0;
+  if (total === 0) return 'empty';
+  const target = targetCalories.value || 1800;
+  const highThreshold = target * 1.1;
+  const lowThreshold = target * 0.9;
+  if (total > highThreshold) return 'over'; // +10%
+  if (total < lowThreshold) return 'under'; // -10%
   return 'target'; // within ±10%
 });
 
@@ -1135,11 +1739,39 @@ const isMealPlanInvalid = computed(() => {
   return isMealPlanIncomplete.value || !!duplicateViandReason.value;
 });
 
+let closeTimeout = null;
+
 function openAssignModal(patient, existingMeal) {
+  if (closeTimeout) {
+    clearTimeout(closeTimeout);
+    closeTimeout = null;
+  }
   modalPatient.value = patient;
   editingMeal.value = existingMeal ?? null;
   modalSuccess.value = false;
   modalError.value = '';
+
+  // 1. Determine patient's BMI and default kcal target
+  const bmi = getPatientBmiInfo(patient);
+  const defaultTarget = getDefaultKcalForBmiCategory(bmi.category);
+
+  // 2. Initialize or preserve target
+  if (existingMeal?.calorieTarget) {
+    currentCalorieTarget.value = parseInt(existingMeal.calorieTarget);
+    originalCalorieTarget.value = existingMeal.originalCalorieTarget ? parseInt(existingMeal.originalCalorieTarget) : defaultTarget;
+    calorieTargetSource.value = existingMeal.targetSource || (currentCalorieTarget.value === originalCalorieTarget.value ? 'automatic' : 'manual');
+    calorieTargetReason.value = existingMeal.targetAdjustmentReason || '';
+    calorieTargetAdjustedBy.value = existingMeal.adjustedBy || '';
+    calorieTargetAdjustedAt.value = existingMeal.adjustedAt || '';
+  } else {
+    currentCalorieTarget.value = defaultTarget;
+    originalCalorieTarget.value = defaultTarget;
+    calorieTargetSource.value = 'automatic';
+    calorieTargetReason.value = '';
+    calorieTargetAdjustedBy.value = '';
+    calorieTargetAdjustedAt.value = '';
+  }
+
   modalForm.value = {
     date: existingMeal?.date ?? today,
     breakfastCarb: existingMeal?.breakfastCarb ?? '',
@@ -1165,10 +1797,37 @@ function openAssignModal(patient, existingMeal) {
 
 function closeModal() {
   isModalOpen.value = false;
-  setTimeout(() => {modalPatient.value = null;editingMeal.value = null;}, 200);
+  if (closeTimeout) {
+    clearTimeout(closeTimeout);
+  }
+  closeTimeout = setTimeout(() => {
+    modalPatient.value = null;
+    editingMeal.value = null;
+    closeTimeout = null;
+  }, 200);
 }
 
 function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) {
+  // 🚨 Clinical Safety: Patient Allergies AND Dietary Restrictions Check (STRICT)
+  if (activeDishConflictsReason.value) {
+    return activeDishConflictsReason.value;
+  }
+
+  const allergies = patientAllergiesList.value;
+  const restrictions = patientRestrictionsList.value;
+  const inventory = dataStore.inventory || [];
+
+  const selectedDishes = selectedDishesList
+    .map(name => dataStore.dishes.find(d => d.name === name))
+    .filter(Boolean);
+
+  for (const dish of selectedDishes) {
+    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory);
+    if (conflictMsg) {
+      return conflictMsg;
+    }
+  }
+
   // 🍽️ Rule 0: Completeness & Viand Duplicate Check (STRICT) - Prevent empty, incomplete, or repeated viand meal assignments
   if (isMealPlanInvalid.value) {
     return mealValidationMessage.value;
@@ -1185,31 +1844,16 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
     return `This meal plan costs ₱${totalCost.toFixed(2)}, which exceeds the admin daily budget limit of ₱${budgetLimit.value.toFixed(2)}. Please adjust the dishes to stay within budget.`;
   }
 
-  // 🚨 Rule 2 & 🍽️ Rule 3: Allergen + Dietary Prescription Rules
+  // 🍽️ Prescription Rule (Dietary Category Match)
   const rx = getPrescription(patientId);
-  if (rx) {
-    const selectedDishes = selectedDishesList
-      .map(name => dataStore.dishes.find(d => d.name === name))
-      .filter(Boolean);
-
-    for (const dish of selectedDishes) {
-      // 🚨 Allergen Rule - Hard block validation (case-insensitive & custom keywords)
-      if (rx.allergies && rx.allergies.length > 0) {
-        const conflict = isDishAllergenConflict(dish, rx.allergies);
-        if (conflict) {
-          const pName = selectedPatient.value?.name || 'the patient';
-          return `Cannot assign ${dish.name} because ${pName} is allergic to ${conflict.charAt(0).toUpperCase() + conflict.slice(1)}. Please choose an alternative dish.`;
-        }
-      }
-      // 🍽️ Prescription Rule (Dietary Category Match)
-      if (rx.dietType) {
-        const prescribedDiets = rx.dietType.split(', ').map((d) => d.trim().toLowerCase()).filter(Boolean);
-        if (prescribedDiets.length > 0) {
-          const dishCats = (dish.dietCategories || []).map(c => c.trim().toLowerCase());
-          const hasMatch = prescribedDiets.some(diet => dishCats.includes(diet));
-          if (!hasMatch) {
-            return `Cannot assign ${dish.name} because it does not match the patient's prescribed ${rx.dietType} diet. Please choose a suitable dish.`;
-          }
+  if (rx && rx.dietType) {
+    const prescribedDiets = rx.dietType.split(', ').map((d) => d.trim().toLowerCase()).filter(Boolean);
+    if (prescribedDiets.length > 0) {
+      for (const dish of selectedDishes) {
+        const dishCats = (dish.dietCategories || []).map(c => c.trim().toLowerCase());
+        const hasMatch = prescribedDiets.some(diet => dishCats.includes(diet));
+        if (!hasMatch) {
+          return `Cannot assign ${dish.name} because it does not match the patient's prescribed ${rx.dietType} diet. Please choose a suitable dish.`;
         }
       }
     }
@@ -1222,6 +1866,10 @@ async function handleModalSubmit() {
   if (!modalPatient.value) return;
 
   modalError.value = '';
+  if (activeDishConflictsReason.value) {
+    modalError.value = activeDishConflictsReason.value;
+    return;
+  }
   if (isMealPlanInvalid.value) {
     modalError.value = mealValidationMessage.value;
     return;
@@ -1264,7 +1912,14 @@ async function handleModalSubmit() {
     assignment_type: 'individual',
     assignedBy: authStore.currentUser?.name ?? 'Dietitian',
     assignedAt: new Date().toISOString(),
-    feedingInstructions: modalForm.value.feedingInstructions || undefined
+    feedingInstructions: modalForm.value.feedingInstructions || undefined,
+    bmiCategory: patientBmiInfo.value.category,
+    originalCalorieTarget: originalCalorieTarget.value,
+    calorieTarget: currentCalorieTarget.value,
+    targetSource: calorieTargetSource.value,
+    targetAdjustmentReason: calorieTargetReason.value || undefined,
+    adjustedBy: calorieTargetAdjustedBy.value || undefined,
+    adjustedAt: calorieTargetAdjustedAt.value || undefined
   };
 
   try {
@@ -1273,13 +1928,62 @@ async function handleModalSubmit() {
     setTimeout(() => {
       modalSuccess.value = false;
       closeModal();
-      emit('go-to-review');
     }, 1200);
   } catch (err) {
     console.error('Failed to save meal assignment:', err);
     modalError.value = err.response?.data?.message || 'Failed to save meal assignment. Please try again.';
   }
 }
+
+function autoOpenPatientMeal(patientId) {
+  if (!patientId) return;
+  const p = dataStore.patients.find((pt) => String(pt.id) === String(patientId));
+  if (p) {
+    const todayMeal = dataStore.mealAssignments.find(
+      (m) => String(m.patientId) === String(p.id) && m.date === today
+    );
+    openAssignModal(p, todayMeal);
+    nextTick(() => {
+      const highlighted = document.querySelector('.ring-emerald-400');
+      if (highlighted) highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+}
+
+// Watch store timestamp so every navigation request immediately triggers
+watch(
+  () => dataStore.targetAssignTimestamp,
+  (ts) => {
+    if (ts && dataStore.targetAssignPatientId) {
+      const pid = dataStore.targetAssignPatientId;
+      dataStore.clearTargetAssignPatient();
+      autoOpenPatientMeal(pid);
+    }
+  }
+);
+
+// Watch props.highlightPatientId
+watch(
+  () => props.highlightPatientId,
+  (newId) => {
+    if (newId) {
+      autoOpenPatientMeal(newId);
+    }
+  },
+  { immediate: true }
+);
+
+onMounted(async () => {
+  dataStore.fetchClinicalNutritionSettings();
+  await dataStore.fetchSettings();
+  if (dataStore.targetAssignPatientId) {
+    const pid = dataStore.targetAssignPatientId;
+    dataStore.clearTargetAssignPatient();
+    autoOpenPatientMeal(pid);
+  } else if (props.highlightPatientId) {
+    autoOpenPatientMeal(props.highlightPatientId);
+  }
+});
 
 function toTitleCase(str) {
   if (!str) return '';
@@ -1288,6 +1992,15 @@ function toTitleCase(str) {
 </script>
 
 <style scoped>
-.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
+.fade-enter-active {
+  transition: opacity 0.2s ease;
+}
+.fade-leave-active {
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
 </style>

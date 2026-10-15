@@ -79,7 +79,7 @@
     </div>
 
     <!-- Force Password Change Modal (Global) -->
-    <ForcePasswordChangeModal v-if="authStore.currentUser?.force_password_change" />
+    <ForcePasswordChangeModal v-if="Boolean(authStore.currentUser?.force_password_change)" />
   </div>
 </template>
 

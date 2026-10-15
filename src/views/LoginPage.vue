@@ -114,8 +114,9 @@
       </div>
 
       <!-- Demo Account Hint -->
-      <p class="text-[10px] text-gray-400 text-center mt-5 font-dm-mono">
-        DEMO: <span class="text-gray-500 font-semibold">{{ getDemoCredentials() }}</span> / <span class="text-gray-500 font-semibold">{{ getDemoPassword() }}</span>
+      <p @click="fillDemoCredentials" class="text-[11px] text-gray-400 hover:text-[#1b4332] text-center mt-5 font-dm-mono cursor-pointer transition-colors" title="Click to auto-fill credentials">
+        DEMO: <span class="text-gray-600 font-semibold underline decoration-dotted">{{ getDemoCredentials() }}</span> / <span class="text-gray-600 font-semibold underline decoration-dotted">{{ getDemoPassword() }}</span>
+        <span class="block text-[10px] text-gray-400 mt-0.5">(click to auto-fill)</span>
       </p>
     </div>
   </div>
@@ -161,6 +162,12 @@ function getDemoCredentials() {
 
 function getDemoPassword() {
   return authStore.selectedRole === 'Admissions Admin' ? 'admin' : 'password';
+}
+
+function fillDemoCredentials() {
+  email.value = getDemoCredentials();
+  password.value = getDemoPassword();
+  errorMessage.value = '';
 }
 
 async function handleLogin() {

@@ -35,7 +35,12 @@
           class="px-3 py-2.5 text-xs cursor-pointer hover:bg-emerald-50 text-gray-800 border-b border-gray-50 last:border-0 truncate flex items-center justify-between group"
           :class="{ 'bg-emerald-50/50 font-bold': (valueKey ? modelValue === option[valueKey] : modelValue?.id === option.id) }"
         >
-          <span>{{ option.name }}</span>
+          <div class="flex items-center gap-1.5 truncate">
+            <span :class="{ 'text-red-700 font-semibold': option.hasConflict }">{{ option.name }}</span>
+            <span v-if="option.hasConflict" class="shrink-0 text-[9px] font-black uppercase tracking-wide bg-red-100 text-red-700 border border-red-200 px-1.5 py-0.2 rounded">
+              🚫 Conflict
+            </span>
+          </div>
           <span class="text-gray-400 group-hover:text-emerald-600 transition-colors ml-2 font-mono">₱{{ option.cost.toFixed(2) }}</span>
         </div>
       </div>
