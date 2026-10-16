@@ -575,6 +575,25 @@
           <!-- Footer -->
           <div class="p-4 border-t border-gray-100 bg-white shrink-0">
 
+            <!-- Non-blocking Ingredient Safety Advisory Banner -->
+            <div v-if="activeDishReviewAdvisory && !modalError" class="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 shadow-2xs mb-2">
+              <div class="flex items-start space-x-2">
+                <AlertCircle :size="16" class="shrink-0 text-amber-600 mt-0.5" />
+                <div class="text-left font-medium leading-relaxed">
+                  <span class="font-bold">Ingredient review needed:</span> {{ activeDishReviewAdvisory.ingredients.join(', ') }} has no recorded dietary restrictions.
+                  <span class="text-amber-700 text-[11px] block mt-0.5">Treated as unrestricted by default. You may review and acknowledge safety below.</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                @click="acknowledgeAdvisoryReview(activeDishReviewAdvisory.ingredients)"
+                :disabled="isAcknowledgingReview"
+                class="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold text-[11px] shrink-0 transition-colors shadow-2xs cursor-pointer"
+              >
+                {{ isAcknowledgingReview ? 'Saving...' : '✓ Acknowledge & Verify' }}
+              </button>
+            </div>
+
             <div v-if="modalError" class="flex items-start space-x-2.5 px-3.5 py-2.5 bg-red-50 border border-red-300 rounded-xl text-xs text-red-900 font-medium shadow-2xs mb-2">
               <AlertCircle :size="16" class="shrink-0 text-red-600 mt-0.5" />
               <div class="whitespace-pre-line leading-relaxed font-semibold text-left">{{ modalError }}</div>
@@ -1413,25 +1432,23 @@ const activeDishConflictsReason = computed(() => {
   const allergies = patientAllergiesList.value;
   const restrictions = patientRestrictionsList.value;
   const inventory = dataStore.inventory || [];
+  const mappings = dataStore.ingredientMappings || [];
 
   const allAllergyConflicts = [];
   const allRestrictionConflicts = [];
-  const allReviewWarnings = [];
 
   for (const dishName of selectedDishes) {
     const dish = dataStore.dishes.find(d => d.name === dishName);
     if (!dish) continue;
 
-    const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory);
+    const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory, mappings);
     if (evalResult.hasHardConflict) {
       evalResult.allergyConflicts.forEach(ac => allAllergyConflicts.push(ac));
       evalResult.restrictionConflicts.forEach(rc => allRestrictionConflicts.push(rc));
-    } else if (evalResult.reviewWarnings.length > 0) {
-      evalResult.reviewWarnings.forEach(rw => allReviewWarnings.push(rw));
     }
   }
 
-  if (allAllergyConflicts.length === 0 && allRestrictionConflicts.length === 0 && allReviewWarnings.length === 0) {
+  if (allAllergyConflicts.length === 0 && allRestrictionConflicts.length === 0) {
     return null;
   }
 
@@ -1456,13 +1473,52 @@ const activeDishConflictsReason = computed(() => {
     }
   });
 
-  if (lines.length === 1 && allReviewWarnings.length > 0) {
-    const uniqueWarns = Array.from(new Set(allReviewWarnings)).join(', ');
-    lines.push(`- Review Warning: Dish contains unverified ingredient(s): ${uniqueWarns}. Please verify allergen and dietary safety before assigning.`);
-  }
-
   return lines.length > 1 ? lines.join('\n') : null;
 });
+
+const activeDishReviewAdvisory = computed(() => {
+  if (!isModalOpen.value) return null;
+
+  const selectedDishes = [
+    modalForm.value.breakfastCarb, modalForm.value.breakfastProtein, modalForm.value.breakfastSide,
+    modalForm.value.lunchCarb, modalForm.value.lunchProtein, modalForm.value.lunchSide,
+    modalForm.value.dinnerCarb, modalForm.value.dinnerProtein, modalForm.value.dinnerSide
+  ].filter(Boolean);
+
+  if (selectedDishes.length === 0) return null;
+
+  const allergies = patientAllergiesList.value;
+  const restrictions = patientRestrictionsList.value;
+  const inventory = dataStore.inventory || [];
+  const mappings = dataStore.ingredientMappings || [];
+
+  const unreviewed = new Set();
+  for (const dishName of selectedDishes) {
+    const dish = dataStore.dishes.find(d => d.name === dishName);
+    if (!dish) continue;
+    const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory, mappings);
+    (evalResult.reviewWarnings || []).forEach(w => unreviewed.add(w));
+  }
+
+  if (unreviewed.size === 0) return null;
+
+  return {
+    ingredients: Array.from(unreviewed),
+    message: `Ingredient review needed: ${Array.from(unreviewed).join(', ')} has no recorded dietary restrictions. Please review its safety information before proceeding.`
+  };
+});
+
+const isAcknowledgingReview = ref(false);
+async function acknowledgeAdvisoryReview(names) {
+  isAcknowledgingReview.value = true;
+  try {
+    await dataStore.acknowledgeIngredientReview(names);
+  } catch (e) {
+    console.error('Failed to acknowledge review:', e);
+  } finally {
+    isAcknowledgingReview.value = false;
+  }
+}
 
 // Sync activeDishConflictsReason to modalError so it's immediately visible
 watch(activeDishConflictsReason, (newReason) => {
@@ -1514,32 +1570,39 @@ function isDishAllergenConflict(dish, allergies) {
 }
 
 function getComponentOptions(opts, componentType) {
-  let filteredOpts = opts.filter(o => o.componentType === componentType);
+  // 1. Initial filter by component type (Carb, Viand/Protein, Side/Fruit)
+  let baseOpts = opts.filter(o => o.componentType === componentType);
 
-  // Filter or prioritize by prescribed diet if matching dishes exist
-  if (modalPrescription.value && modalPrescription.value.dietType) {
-    const prescribedDiets = modalPrescription.value.dietType.split(', ').map(d => d.trim().toLowerCase()).filter(Boolean);
-    const dietFiltered = filteredOpts.filter(dish => 
-      (dish.dietCategories || []).some(cat => prescribedDiets.includes(cat.toLowerCase().trim()))
-    );
-    if (dietFiltered.length > 0) {
-      filteredOpts = dietFiltered;
-    }
-  }
-
-  // Annotate options with hasConflict flag for SearchableSelect visual badge
+  // 2. CLINICAL SAFETY FILTER: Exclude ANY food that is forbidden for the patient (allergies and dietary restrictions)
   const allergies = patientAllergiesList.value;
   const restrictions = patientRestrictionsList.value;
   const inventory = dataStore.inventory || [];
+  const hasRequirements = allergies.length > 0 || restrictions.length > 0;
 
-  return filteredOpts.map(dish => {
-    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory);
-    return {
-      ...dish,
-      hasConflict: !!conflictMsg,
-      conflictDetails: conflictMsg
-    };
-  });
+  let safeDishes = baseOpts;
+  if (hasRequirements) {
+    safeDishes = baseOpts.filter(dish => {
+      const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory, dataStore.ingredientMappings || []);
+      return !evalResult.hasHardConflict;
+    });
+  }
+
+  // 3. Filter or prioritize by prescribed diet among the safe dishes
+  if (modalPrescription.value && modalPrescription.value.dietType) {
+    const prescribedDiets = modalPrescription.value.dietType.split(', ').map(d => d.trim().toLowerCase()).filter(Boolean);
+    const dietFiltered = safeDishes.filter(dish => 
+      (dish.dietCategories || []).some(cat => prescribedDiets.includes(cat.toLowerCase().trim()))
+    );
+    if (dietFiltered.length > 0) {
+      safeDishes = dietFiltered;
+    }
+  }
+
+  return safeDishes.map(dish => ({
+    ...dish,
+    hasConflict: false,
+    conflictDetails: null
+  }));
 }
 
 function getMealCost(opts, carb, protein, side, portion = 1.0) {
@@ -1822,7 +1885,7 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
     .filter(Boolean);
 
   for (const dish of selectedDishes) {
-    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory);
+    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory, dataStore.ingredientMappings || []);
     if (conflictMsg) {
       return conflictMsg;
     }

@@ -195,6 +195,7 @@ onMounted(async () => {
     dataStore.fetchDishes(),
     dataStore.fetchMealAssignments(),
     dataStore.fetchIngredients(),
+    dataStore.fetchIngredientMappings(),
     dataStore.fetchSettings(),
     dataStore.fetchMenuCalendar()
   ]);

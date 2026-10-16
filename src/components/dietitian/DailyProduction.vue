@@ -828,7 +828,7 @@ const selectedGroupDuplicateViandWarning = computed(() => {
 
 function getDishesByComponent(mealType, dietCategory, componentType) {
   const prescribedDiets = dietCategory.split(', ').map(s => s.trim());
-  return dataStore.dishes.filter(d => 
+  let dishes = dataStore.dishes.filter(d => 
     (d.mealType === mealType || d.mealType.toLowerCase() === 'all meals') && 
     d.componentType === componentType &&
     (
@@ -836,6 +836,29 @@ function getDishesByComponent(mealType, dietCategory, componentType) {
       d.dietCategories.includes('Normal Diet (Regular Diet)')
     )
   );
+
+  // Filter out any dishes that conflict with any active patient in this diet group
+  if (selectedGroup.value && selectedGroup.value.patients) {
+    const groupPatients = selectedGroup.value.patients;
+    const inventory = dataStore.inventory || [];
+    
+    dishes = dishes.filter(dish => {
+      for (const pt of groupPatients) {
+        const rx = dataStore.prescriptions.find(p => String(p.patientId) === String(pt.id) && p.status === 'Active');
+        const allergies = extractPatientAllergies(pt, rx);
+        const restrictions = extractPatientRestrictions(pt, rx);
+        if (allergies.length > 0 || restrictions.length > 0) {
+          const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory);
+          if (evalResult.hasHardConflict) {
+            return false;
+          }
+        }
+      }
+      return true;
+    });
+  }
+
+  return dishes;
 }
 
 function loadCycleMenu() {

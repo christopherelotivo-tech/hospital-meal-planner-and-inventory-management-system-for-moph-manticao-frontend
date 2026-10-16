@@ -313,9 +313,62 @@ export const useDataStore = defineStore('data', () => {
       const response = await api.post('/ingredient-mappings', mappingData);
       await fetchIngredientMappings();
       await fetchIngredients();
+      await fetchDishes();
       return response.data;
     } catch (e) {
       console.error('Error saving ingredient mapping:', e);
+      throw e;
+    }
+  }
+
+  async function updateIngredientMapping(mappingId, data) {
+    try {
+      const response = await api.put(`/ingredient-mappings/${mappingId}`, data);
+      await fetchIngredientMappings();
+      await fetchIngredients();
+      await fetchDishes();
+      return response.data;
+    } catch (e) {
+      console.error('Error updating ingredient mapping:', e);
+      throw e;
+    }
+  }
+
+  async function deleteIngredientMapping(mappingId) {
+    try {
+      const response = await api.delete(`/ingredient-mappings/${mappingId}`);
+      await fetchIngredientMappings();
+      await fetchIngredients();
+      await fetchDishes();
+      return response.data;
+    } catch (e) {
+      console.error('Error deleting ingredient mapping:', e);
+      throw e;
+    }
+  }
+
+  async function verifyIngredient(ingredientId) {
+    try {
+      const response = await api.patch(`/ingredients/${ingredientId}/verify`);
+      await fetchIngredients();
+      await fetchIngredientMappings();
+      await fetchDishes();
+      return response.data;
+    } catch (e) {
+      console.error('Error verifying ingredient:', e);
+      throw e;
+    }
+  }
+
+  async function acknowledgeIngredientReview(names) {
+    try {
+      const response = await api.post('/ingredients/acknowledge-review', { names });
+      await fetchIngredients();
+      await fetchIngredientMappings();
+      await fetchDishes();
+      return response.data;
+    } catch (e) {
+      console.error('Error acknowledging ingredient review:', e);
       throw e;
     }
   }
@@ -325,6 +378,7 @@ export const useDataStore = defineStore('data', () => {
       const response = await api.post('/ingredient-mappings/approve', data);
       await fetchIngredientMappings();
       await fetchIngredients();
+      await fetchDishes();
       return response.data;
     } catch (e) {
       console.error('Error approving ingredient mapping:', e);
@@ -1378,6 +1432,10 @@ export const useDataStore = defineStore('data', () => {
     fetchAllergenCategories,
     fetchIngredientMappings,
     saveIngredientMapping,
+    updateIngredientMapping,
+    deleteIngredientMapping,
+    verifyIngredient,
+    acknowledgeIngredientReview,
     approveIngredientMapping
   };
 });

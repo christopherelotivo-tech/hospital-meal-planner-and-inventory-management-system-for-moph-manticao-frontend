@@ -385,46 +385,68 @@
                       <div
                         v-for="(ing, idx) in form.ingredients"
                         :key="idx"
-                        class="grid grid-cols-[1fr_80px_80px_32px] gap-2 items-center"
+                        class="p-2.5 rounded-xl border border-gray-100 bg-gray-50/50 space-y-1.5"
                       >
-                        <input
-                          v-model="ing.name" @input="ing.name = toTitleCase($event.target.value)"
-                          type="text"
-                          :list="'inv-list-' + idx"
-                          placeholder="Type ingredient name..."
-                          class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-orange-400 focus:ring-1 focus:ring-orange-100 outline-none text-xs"
-                        />
-                        <datalist :id="'inv-list-' + idx">
-                          <option v-for="item in inventoryItems" :key="item.id" :value="item.name" />
-                        </datalist>
-                        <input
-                          v-model.number="ing.qty"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          placeholder="0.00"
-                          class="w-full px-2 py-2 border border-gray-200 rounded-lg focus:border-orange-400 outline-none text-xs text-center"
-                        />
-                        <select
-                          v-model="ing.unit"
-                          class="w-full px-1 py-2 border border-gray-200 rounded-lg focus:border-orange-400 outline-none text-xs bg-white"
-                        >
-                          <option>kg</option>
-                          <option>g</option>
-                          <option>liters</option>
-                          <option>ml</option>
-                          <option>pcs</option>
-                          <option>tbsp</option>
-                          <option>cups</option>
-                          <option>bundles</option>
-                        </select>
-                        <button
-                          @click="removeIngredient(idx)"
-                          type="button"
-                          class="w-8 h-8 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        >
-                          <Trash2 :size="13" />
-                        </button>
+                        <div class="grid grid-cols-[1fr_80px_80px_32px] gap-2 items-center">
+                          <input
+                            v-model="ing.name" @input="ing.name = toTitleCase($event.target.value)"
+                            type="text"
+                            :list="'inv-list-' + idx"
+                            placeholder="Type ingredient name..."
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-orange-400 focus:ring-1 focus:ring-orange-100 outline-none text-xs bg-white"
+                          />
+                          <datalist :id="'inv-list-' + idx">
+                            <option v-for="item in inventoryItems" :key="item.id" :value="item.name" />
+                          </datalist>
+                          <input
+                            v-model.number="ing.qty"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            class="w-full px-2 py-2 border border-gray-200 rounded-lg focus:border-orange-400 outline-none text-xs text-center bg-white"
+                          />
+                          <select
+                            v-model="ing.unit"
+                            class="w-full px-1 py-2 border border-gray-200 rounded-lg focus:border-orange-400 outline-none text-xs bg-white"
+                          >
+                            <option>kg</option>
+                            <option>g</option>
+                            <option>liters</option>
+                            <option>ml</option>
+                            <option>pcs</option>
+                            <option>tbsp</option>
+                            <option>cups</option>
+                            <option>bundles</option>
+                          </select>
+                          <button
+                            @click="removeIngredient(idx)"
+                            type="button"
+                            class="w-8 h-8 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Trash2 :size="13" />
+                          </button>
+                        </div>
+
+                        <!-- Optional Dietary Restriction & Allergen Mapping for this Ingredient -->
+                        <div v-if="ing.name && ing.name.trim()" class="flex items-center justify-between pt-1 border-t border-gray-200/50 text-[11px]">
+                          <div class="flex items-center space-x-1.5">
+                            <span class="text-gray-500 font-medium">Restrictions:</span>
+                            <span
+                              :class="getIngredientMappingSummary(ing.name).badgeClass"
+                              class="px-2 py-0.5 rounded-md font-semibold border inline-flex items-center gap-1"
+                            >
+                              {{ getIngredientMappingSummary(ing.name).label }}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            @click="openMappingModal(ing.name)"
+                            class="text-orange-600 hover:text-orange-800 font-bold hover:underline cursor-pointer"
+                          >
+                            {{ getIngredientMappingSummary(ing.name).isMapped ? 'Edit Mapping' : '+ Map / Verify' }}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -701,100 +723,150 @@
     <!-- ═══════════════════════════════════════════════════════ -->
     <transition name="fade">
       <div v-if="isMappingModalOpen" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4" @click="isMappingModalOpen = false">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-100" @click.stop>
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-100" @click.stop>
           <div class="p-4 bg-orange-50 border-b border-orange-100 flex items-center justify-between">
             <div class="flex items-center space-x-2">
               <ChefHat :size="18" class="text-orange-600" />
-              <h3 class="font-bold text-gray-900 text-sm">Add Allergen / Restriction Mapping</h3>
+              <h3 class="font-bold text-gray-900 text-sm">Ingredient Restriction Mapping & Verification</h3>
             </div>
-            <button @click="isMappingModalOpen = false" class="text-gray-400 hover:text-gray-600"><X :size="18" /></button>
+            <button @click="isMappingModalOpen = false" class="text-gray-400 hover:text-gray-600 cursor-pointer"><X :size="18" /></button>
           </div>
-          <div class="p-5 space-y-4">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Ingredient Name</label>
-              <input
-                v-model="mappingForm.ingredient_name"
-                type="text"
-                readonly
-                class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-xl text-sm font-semibold text-gray-800 outline-none"
-              />
+          <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+            <!-- Ingredient Info Card -->
+            <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-1">
+              <div class="flex justify-between items-center">
+                <span class="text-xs text-gray-500 font-semibold uppercase tracking-wider">Ingredient Name</span>
+                <span :class="getIngredientMappingSummary(mappingForm.ingredient_name).badgeClass" class="text-[11px] font-bold px-2 py-0.5 rounded border">
+                  {{ getIngredientMappingSummary(mappingForm.ingredient_name).label }}
+                </span>
+              </div>
+              <p class="text-base font-bold text-gray-900">{{ mappingForm.ingredient_name }}</p>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Category Type</label>
-              <div class="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  @click="mappingForm.category_type = 'allergen'"
-                  :class="mappingForm.category_type === 'allergen' ? 'bg-red-50 border-red-500 text-red-700 font-bold' : 'bg-gray-50 border-gray-200 text-gray-600'"
-                  class="p-2.5 rounded-xl border-2 text-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
+
+            <!-- Existing Mappings for this ingredient (with Delete option) -->
+            <div v-if="activeIngredientMappings.length > 0" class="space-y-2">
+              <label class="block text-xs font-bold text-gray-700">Existing Saved Mappings for {{ mappingForm.ingredient_name }}:</label>
+              <div class="space-y-1.5">
+                <div
+                  v-for="mapItem in activeIngredientMappings"
+                  :key="mapItem.id"
+                  class="flex items-center justify-between p-2.5 rounded-xl border text-xs"
+                  :class="mapItem.category_type === 'none' ? 'bg-green-50 border-green-200 text-green-900' : (mapItem.category_type === 'dietary_restriction' ? 'bg-purple-50 border-purple-200 text-purple-900' : 'bg-red-50 border-red-200 text-red-900')"
                 >
-                  <span>🚫 Food Allergen</span>
-                </button>
-                <button
-                  type="button"
-                  @click="mappingForm.category_type = 'dietary_restriction'"
-                  :class="mappingForm.category_type === 'dietary_restriction' ? 'bg-purple-50 border-purple-500 text-purple-700 font-bold' : 'bg-gray-50 border-gray-200 text-gray-600'"
-                  class="p-2.5 rounded-xl border-2 text-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
-                >
-                  <span>ℹ️ Dietary Restriction</span>
-                </button>
+                  <div class="flex items-center space-x-2">
+                    <span v-if="mapItem.category_type === 'none' || ['none', 'no restrictions', 'unrestricted', 'safe'].includes(mapItem.category_name?.toLowerCase())">✓ Safe / No Restrictions</span>
+                    <span v-else-if="mapItem.category_type === 'dietary_restriction'">ℹ️ Dietary Restriction: <strong>{{ mapItem.category_name }}</strong></span>
+                    <span v-else>🚫 Allergen: <strong>{{ mapItem.category_name }}</strong></span>
+                    <span class="text-[10px] opacity-75">({{ mapItem.status }})</span>
+                  </div>
+                  <button
+                    type="button"
+                    @click="handleDeleteMapping(mapItem.id)"
+                    :disabled="isDeletingMapping"
+                    class="p-1 text-red-500 hover:text-red-700 hover:bg-red-100 rounded-lg transition-colors cursor-pointer"
+                    title="Remove this restriction mapping"
+                  >
+                    <Trash2 :size="14" />
+                  </button>
+                </div>
               </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Category Name</label>
-              <select
-                v-model="mappingForm.category_name"
-                class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:border-orange-500 outline-none bg-white"
+
+            <!-- Quick Action: Verify as Safe (No Restrictions) -->
+            <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-emerald-900">Verified Safe (No Dietary Restrictions)</p>
+                <p class="text-[11px] text-emerald-700 mt-0.5">Mark this ingredient as clean/safe for patients without any restriction.</p>
+              </div>
+              <button
+                type="button"
+                @click="handleVerifySafe"
+                :disabled="isSavingMapping"
+                class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shrink-0 transition-colors shadow-2xs cursor-pointer"
               >
-                <option value="" disabled>Select category...</option>
-                <optgroup label="Food Allergens">
-                  <option value="Crustacean">Crustacean (Shrimp, Crab, Prawns)</option>
-                  <option value="Shellfish">Shellfish (Molluscs, Clams, Oysters)</option>
-                  <option value="Peanut">Peanut (Peanuts, Peanut Butter, Mani)</option>
-                  <option value="Fish">Fish (Fresh/Dried Fish, Fish Sauce)</option>
-                  <option value="Egg">Egg (Whole Egg, Egg Powder, Mayo)</option>
-                  <option value="Milk">Milk (Dairy, Butter, Cheese)</option>
-                  <option value="Wheat">Wheat (Wheat Flour, Bread, Pasta)</option>
-                  <option value="Gluten">Gluten (Wheat, Oats, Barley)</option>
-                  <option value="Soy">Soy (Soy Sauce, Tofu, Tokwa)</option>
-                  <option value="Tree Nuts">Tree Nuts (Cashews, Almonds, Kasoy)</option>
-                  <option value="Sesame">Sesame (Sesame Seeds, Sesame Oil)</option>
-                </optgroup>
-                <optgroup label="Dietary Restrictions">
-                  <option value="Pork">Pork (Pork Meat, Pork Lard, Pork Cubes)</option>
-                  <option value="Beef">Beef (Beef Meat, Beef Cubes)</option>
-                  <option value="Poultry">Poultry (Chicken, Turkey)</option>
-                  <option value="Non-Halal">Non-Halal</option>
-                </optgroup>
-                <option value="Custom">+ Other (Type below)</option>
-              </select>
-              <input
-                v-if="mappingForm.category_name === 'Custom'"
-                v-model="mappingForm.custom_category"
-                type="text"
-                placeholder="Enter custom category name..."
-                class="w-full mt-2 px-3 py-2 border border-orange-300 rounded-xl text-sm focus:border-orange-500 outline-none"
-              />
+                {{ isSavingMapping ? 'Saving...' : '✓ Mark Verified Safe' }}
+              </button>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Product Composition / Verification Source (Optional)</label>
-              <input
-                v-model="mappingForm.composition"
-                type="text"
-                placeholder="e.g. Verified from packaging: Dehydrated shrimp extract"
-                class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs focus:border-orange-500 outline-none"
-              />
+
+            <!-- Optional: Add / Edit Specific Dietary Restriction or Allergen -->
+            <div class="border-t border-gray-100 pt-3 space-y-3">
+              <label class="block text-xs font-bold text-gray-700">Or Map Specific Restriction / Allergen:</label>
+              <div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    @click="mappingForm.category_type = 'allergen'"
+                    :class="mappingForm.category_type === 'allergen' ? 'bg-red-50 border-red-500 text-red-700 font-bold' : 'bg-gray-50 border-gray-200 text-gray-600'"
+                    class="p-2 rounded-xl border-2 text-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
+                  >
+                    <span>🚫 Food Allergen</span>
+                  </button>
+                  <button
+                    type="button"
+                    @click="mappingForm.category_type = 'dietary_restriction'"
+                    :class="mappingForm.category_type === 'dietary_restriction' ? 'bg-purple-50 border-purple-500 text-purple-700 font-bold' : 'bg-gray-50 border-gray-200 text-gray-600'"
+                    class="p-2 rounded-xl border-2 text-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
+                  >
+                    <span>ℹ️ Dietary Restriction</span>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Category Name</label>
+                <select
+                  v-model="mappingForm.category_name"
+                  class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs focus:border-orange-500 outline-none bg-white"
+                >
+                  <option value="" disabled>Select category...</option>
+                  <optgroup label="Food Allergens">
+                    <option value="Crustacean">Crustacean (Shrimp, Crab, Prawns)</option>
+                    <option value="Shellfish">Shellfish (Molluscs, Clams, Oysters)</option>
+                    <option value="Peanut">Peanut (Peanuts, Peanut Butter, Mani)</option>
+                    <option value="Fish">Fish (Fresh/Dried Fish, Fish Sauce)</option>
+                    <option value="Egg">Egg (Whole Egg, Egg Powder, Mayo)</option>
+                    <option value="Milk">Milk (Dairy, Butter, Cheese)</option>
+                    <option value="Wheat">Wheat (Wheat Flour, Bread, Pasta)</option>
+                    <option value="Gluten">Gluten (Wheat, Oats, Barley)</option>
+                    <option value="Soy">Soy (Soy Sauce, Tofu, Tokwa)</option>
+                    <option value="Tree Nuts">Tree Nuts (Cashews, Almonds, Kasoy)</option>
+                    <option value="Sesame">Sesame (Sesame Seeds, Sesame Oil)</option>
+                  </optgroup>
+                  <optgroup label="Dietary Restrictions">
+                    <option value="Pork">Pork (Pork Meat, Pork Lard, Pork Cubes)</option>
+                    <option value="Beef">Beef (Beef Meat, Beef Cubes)</option>
+                    <option value="Poultry">Poultry (Chicken, Turkey)</option>
+                    <option value="Non-Halal">Non-Halal</option>
+                  </optgroup>
+                  <option value="Custom">+ Other (Type below)</option>
+                </select>
+                <input
+                  v-if="mappingForm.category_name === 'Custom'"
+                  v-model="mappingForm.custom_category"
+                  type="text"
+                  placeholder="Enter custom category name..."
+                  class="w-full mt-2 px-3 py-2 border border-orange-300 rounded-xl text-xs focus:border-orange-500 outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Product Composition / Verification Source (Optional)</label>
+                <input
+                  v-model="mappingForm.composition"
+                  type="text"
+                  placeholder="e.g. Verified from packaging: Dehydrated shrimp extract"
+                  class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs focus:border-orange-500 outline-none"
+                />
+              </div>
             </div>
           </div>
           <div class="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
-            <p class="text-[11px] text-gray-500">Will be saved permanently for all dishes</p>
+            <p class="text-[11px] text-gray-500">Changes persist for all dishes using this ingredient</p>
             <div class="flex space-x-2">
               <button
                 type="button"
                 @click="isMappingModalOpen = false"
                 class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
               >
-                Cancel
+                Close
               </button>
               <button
                 type="button"
@@ -802,7 +874,7 @@
                 :disabled="!mappingForm.category_name || (mappingForm.category_name === 'Custom' && !mappingForm.custom_category) || isSavingMapping"
                 class="px-4 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
               >
-                {{ isSavingMapping ? 'Saving...' : 'Save & Confirm Mapping' }}
+                {{ isSavingMapping ? 'Saving...' : 'Save & Add Restriction' }}
               </button>
             </div>
           </div>
@@ -879,6 +951,7 @@ function removeAllergen(allergenName) {
 // ── Mapping Workflow State & Methods ───────────────────────────────────────
 const isMappingModalOpen = ref(false);
 const isSavingMapping = ref(false);
+const isDeletingMapping = ref(false);
 const isApprovingMapping = ref(false);
 const mappingForm = ref({
   ingredient_name: '',
@@ -886,6 +959,13 @@ const mappingForm = ref({
   custom_category: '',
   category_type: 'allergen',
   composition: ''
+});
+
+const activeIngredientMappings = computed(() => {
+  const ingName = (mappingForm.value?.ingredient_name || '').toLowerCase().trim();
+  if (!ingName) return [];
+  const mappings = dataStore.ingredientMappings || [];
+  return mappings.filter(m => (m.ingredient_name || '').toLowerCase().trim() === ingName);
 });
 
 function openMappingModal(ingName, prefillCat = '', prefillType = 'allergen') {
@@ -921,6 +1001,42 @@ async function handleSaveMapping() {
     alert('Failed to save mapping: ' + (e.response?.data?.message || e.message));
   } finally {
     isSavingMapping.value = false;
+  }
+}
+
+async function handleVerifySafe() {
+  if (!mappingForm.value.ingredient_name) return;
+  isSavingMapping.value = true;
+  try {
+    await dataStore.saveIngredientMapping({
+      ingredient_name: mappingForm.value.ingredient_name,
+      category_name: 'No Restrictions',
+      category_type: 'none',
+      status: 'confirmed',
+      match_type: 'manual',
+      composition: mappingForm.value.composition || 'Dietitian verified: No restrictions'
+    });
+    const inv = (inventoryItems.value || []).find(i => (i.name || '').toLowerCase().trim() === mappingForm.value.ingredient_name.toLowerCase().trim());
+    if (inv?.id) {
+      await dataStore.verifyIngredient(inv.id);
+    }
+    isMappingModalOpen.value = false;
+  } catch (e) {
+    alert('Failed to mark verified safe: ' + (e.response?.data?.message || e.message));
+  } finally {
+    isSavingMapping.value = false;
+  }
+}
+
+async function handleDeleteMapping(mappingId) {
+  if (!confirm('Are you sure you want to remove this restriction mapping?')) return;
+  isDeletingMapping.value = true;
+  try {
+    await dataStore.deleteIngredientMapping(mappingId);
+  } catch (e) {
+    alert('Failed to delete mapping: ' + (e.response?.data?.message || e.message));
+  } finally {
+    isDeletingMapping.value = false;
   }
 }
 
@@ -970,6 +1086,71 @@ function extractVariants(name) {
   return variants;
 }
 
+function getIngredientMappingSummary(name) {
+  if (!name || !name.trim()) {
+    return { label: 'Unspecified', badgeClass: 'bg-gray-100 text-gray-500 border-gray-200', isMapped: false };
+  }
+  const norm = name.toLowerCase().trim();
+  const variants = extractVariants(norm);
+
+  const inv = (inventoryItems.value || []).find(i => {
+    if (!i?.name) return false;
+    const invVars = extractVariants(i.name);
+    return variants.some(v => invVars.includes(v) || i.name.toLowerCase() === v);
+  });
+  const isInvVerified = inv ? !!(inv.isAllergenVerified || inv.is_allergen_verified) : false;
+
+  const mappings = (dataStore.ingredientMappings || []).filter(m =>
+    variants.includes((m.ingredient_name || '').toLowerCase().trim())
+  );
+
+  const confirmedMappings = mappings.filter(m => m.status === 'confirmed');
+
+  if (confirmedMappings.length > 0) {
+    const nonClean = confirmedMappings.filter(m =>
+      !['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes((m.category_name || '').toLowerCase().trim()) &&
+      m.category_type !== 'none'
+    );
+    if (nonClean.length > 0) {
+      const cats = nonClean.map(m => m.category_name).join(', ');
+      return {
+        label: `Mapped: ${cats}`,
+        badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+        isMapped: true
+      };
+    }
+    return {
+      label: '✓ Verified Safe (No Restrictions)',
+      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      isMapped: true
+    };
+  }
+
+  if (isInvVerified) {
+    if (Array.isArray(inv.allergens) && inv.allergens.length > 0) {
+      const realAllergens = inv.allergens.filter(a => !['none', 'no restrictions', 'unrestricted', 'safe'].includes(a.toLowerCase()));
+      if (realAllergens.length > 0) {
+        return {
+          label: `Allergens: ${realAllergens.join(', ')}`,
+          badgeClass: 'bg-red-100 text-red-800 border-red-200',
+          isMapped: true
+        };
+      }
+    }
+    return {
+      label: '✓ Verified Safe',
+      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      isMapped: true
+    };
+  }
+
+  return {
+    label: 'None Recorded (Unrestricted)',
+    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+    isMapped: false
+  };
+}
+
 // ── Smart Multi-Layered Allergen & Restriction Detection ───────────────────
 const allergenAnalysis = computed(() => {
   const detectedMap = {};
@@ -987,6 +1168,7 @@ const allergenAnalysis = computed(() => {
     const primary = variants[0];
     let matchedInMapping = false;
     let matchedInInventory = false;
+    let isInvVerified = false;
 
     // 1. Check persistent database mappings
     const foundMappings = mappingsList.filter(m =>
@@ -998,15 +1180,18 @@ const allergenAnalysis = computed(() => {
         if (m.status === 'confirmed') {
           matchedInMapping = true;
           const cName = m.category_name;
-          if (!detectedMap[cName]) {
-            detectedMap[cName] = {
-              name: cName,
-              type: m.category_type || 'allergen',
-              sources: []
-            };
-          }
-          if (!detectedMap[cName].sources.includes(rawName)) {
-            detectedMap[cName].sources.push(rawName);
+          const isCleanCat = ['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(cName.toLowerCase().trim()) || m.category_type === 'none';
+          if (!isCleanCat) {
+            if (!detectedMap[cName]) {
+              detectedMap[cName] = {
+                name: cName,
+                type: m.category_type || 'allergen',
+                sources: []
+              };
+            }
+            if (!detectedMap[cName].sources.includes(rawName)) {
+              detectedMap[cName].sources.push(rawName);
+            }
           }
         } else if (m.status === 'suggested') {
           const exists = suggestedList.some(s => s.ingredient === rawName && s.category === m.category_name);
@@ -1031,11 +1216,12 @@ const allergenAnalysis = computed(() => {
 
     if (invItem) {
       matchedInInventory = true;
-      if (invItem.isAllergenVerified) {
+      isInvVerified = !!(invItem.isAllergenVerified || invItem.is_allergen_verified);
+      if (isInvVerified) {
         if (Array.isArray(invItem.allergens) && invItem.allergens.length > 0) {
           invItem.allergens.forEach(allergen => {
             const aClean = allergen.trim();
-            if (!aClean) return;
+            if (!aClean || ['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(aClean.toLowerCase())) return;
             const isRestriction = ['pork', 'beef', 'poultry'].includes(aClean.toLowerCase());
             if (!detectedMap[aClean]) {
               detectedMap[aClean] = {
@@ -1061,7 +1247,7 @@ const allergenAnalysis = computed(() => {
     }
 
     // 3. Smart Root Word recognition (fallback if no confirmed mapping yet)
-    if (!matchedInMapping && (!invItem || !invItem.isAllergenVerified)) {
+    if (!matchedInMapping && !isInvVerified) {
       let rootMatched = false;
 
       // Check allergen roots

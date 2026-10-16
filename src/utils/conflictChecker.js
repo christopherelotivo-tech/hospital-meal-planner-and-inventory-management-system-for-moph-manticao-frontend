@@ -257,19 +257,38 @@ export function isRestrictionCategoryEquivalent(restriction, candidateCategory) 
  *   formattedMessage: string | null
  * }
  */
-export function evaluateDishConflicts(dish, patientAllergies = [], patientRestrictions = [], inventoryItems = []) {
+export function evaluateDishConflicts(dish, patientAllergies = [], patientRestrictions = [], inventoryItems = [], ingredientMappings = []) {
   if (!dish) {
     return {
       hasConflict: false,
+      hasHardConflict: false,
+      hasReviewAdvisory: false,
       allergyConflicts: [],
       restrictionConflicts: [],
       reviewWarnings: [],
+      reviewAdvisories: [],
+      reviewAdvisory: null,
       formattedMessage: null
     };
   }
 
-  const allergies = normalizeRequirementList(patientAllergies);
-  const restrictions = normalizeRequirementList(patientRestrictions);
+  let allergiesInput = patientAllergies;
+  let restrictionsInput = patientRestrictions;
+  let inventoryInput = inventoryItems;
+  let mappingsInput = ingredientMappings;
+
+  // Polymorphic support: If 2nd argument is a patient object
+  if (patientAllergies && typeof patientAllergies === 'object' && !Array.isArray(patientAllergies)) {
+    allergiesInput = patientAllergies.allergies || patientAllergies.allergyList || [];
+    restrictionsInput = patientAllergies.dietaryRestrictions || patientAllergies.restrictions || [];
+    if (patientRestrictions && typeof patientRestrictions === 'object' && !Array.isArray(patientRestrictions)) {
+      if (patientRestrictions.inventoryItems) inventoryInput = patientRestrictions.inventoryItems;
+      if (patientRestrictions.ingredientMappings) mappingsInput = patientRestrictions.ingredientMappings;
+    }
+  }
+
+  const allergies = normalizeRequirementList(allergiesInput);
+  const restrictions = normalizeRequirementList(restrictionsInput);
 
   // Dish metadata
   const dishName = dish.name || '';
@@ -279,10 +298,19 @@ export function evaluateDishConflicts(dish, patientAllergies = [], patientRestri
   // Extract ingredients from dish
   const rawIngredients = Array.isArray(dish.ingredients) ? dish.ingredients : [];
   const inventoryMap = new Map();
-  if (Array.isArray(inventoryItems)) {
-    inventoryItems.forEach(item => {
+  if (Array.isArray(inventoryInput)) {
+    inventoryInput.forEach(item => {
       if (item && item.name) {
         inventoryMap.set(item.name.toLowerCase().trim(), item);
+      }
+    });
+  }
+
+  const mappingsMap = new Map();
+  if (Array.isArray(mappingsInput)) {
+    mappingsInput.forEach(m => {
+      if (m && m.ingredient_name) {
+        mappingsMap.set(m.ingredient_name.toLowerCase().trim(), m);
       }
     });
   }
@@ -292,10 +320,22 @@ export function evaluateDishConflicts(dish, patientAllergies = [], patientRestri
     const name = typeof ing === 'string' ? ing : (ing?.name || '');
     const nameLower = name.toLowerCase().trim();
     const inv = inventoryMap.get(nameLower) || (typeof ing === 'object' ? ing : null);
+    const mapping = mappingsMap.get(nameLower);
 
-    const composition = (inv?.product_composition || inv?.productComposition || '').toLowerCase();
-    const allergens = Array.isArray(inv?.allergens) ? inv.allergens.map(a => String(a).toLowerCase().trim()) : [];
-    const isVerified = inv?.is_allergen_verified ?? inv?.isAllergenVerified ?? false;
+    const composition = (inv?.product_composition || inv?.productComposition || mapping?.composition || '').toLowerCase();
+    
+    let allergens = Array.isArray(inv?.allergens) ? inv.allergens.map(a => String(a).toLowerCase().trim()) : [];
+    if (mapping && mapping.status === 'confirmed' && mapping.category_name) {
+      const cat = mapping.category_name.toLowerCase().trim();
+      if (!['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(cat) && !allergens.includes(cat)) {
+        allergens.push(cat);
+      }
+    }
+
+    const isVerified = (inv?.is_allergen_verified ?? inv?.isAllergenVerified ?? false) ||
+      (typeof ing === 'object' && (ing?.is_allergen_verified ?? ing?.isAllergenVerified ?? false)) ||
+      (typeof ing === 'object' && Boolean(ing?.acknowledged_safety_review)) ||
+      (mapping?.status === 'confirmed');
 
     return {
       name,
@@ -447,22 +487,26 @@ export function evaluateDishConflicts(dish, patientAllergies = [], patientRestri
   }
 
   // ─────────────────────────────────────────────────────────────────
-  // CHECK 3: UNVERIFIED / MISSING INGREDIENT REVIEW WARNING
+  // CHECK 3: UNVERIFIED / MISSING INGREDIENT REVIEW ADVISORY (NON-BLOCKING)
   // ─────────────────────────────────────────────────────────────────
+  // Business Rule: New ingredients without restriction mappings are treated as
+  // unrestricted by default. They do NOT block dish assignment.
+  // We record unreviewed ingredients so an advisory banner can be displayed,
+  // allowing the Dietitian to review and acknowledge safely.
   if (parsedIngredients.length === 0 && dishName) {
     reviewWarnings.push(`${dishName} (No recipe ingredients recorded)`);
   }
 
   for (const item of parsedIngredients) {
     if (!item.isVerified && item.allergens.length === 0 && !item.composition) {
-      // Ingredient has unknown composition and is unverified
-      // Only warn if not already causing a hard conflict
+      // Ingredient has unknown composition and has not yet been reviewed by dietitian
       reviewWarnings.push(item.name);
     }
   }
 
   const hasHardConflict = allergyConflicts.length > 0 || restrictionConflicts.length > 0;
-  const hasConflict = hasHardConflict || reviewWarnings.length > 0;
+  // ONLY confirmed allergy or dietary restriction conflicts block assignment!
+  const hasConflict = hasHardConflict;
 
   let formattedMessage = null;
   if (hasHardConflict) {
@@ -479,25 +523,33 @@ export function evaluateDishConflicts(dish, patientAllergies = [], patientRestri
     });
 
     formattedMessage = lines.join('\n');
-  } else if (reviewWarnings.length > 0) {
+  }
+
+  let reviewAdvisory = null;
+  if (reviewWarnings.length > 0) {
     const uniqueWarns = Array.from(new Set(reviewWarnings)).join(', ');
-    formattedMessage = `Cannot Assign This Dish\n- Review Warning: Dish contains unverified ingredient(s): ${uniqueWarns}. Please verify allergen and dietary safety before assigning.`;
+    reviewAdvisory = `Ingredient review needed: ${uniqueWarns} has no recorded dietary restrictions. Please review its safety information before proceeding.`;
   }
 
   return {
     hasConflict,
     hasHardConflict,
+    hasReviewAdvisory: reviewWarnings.length > 0,
     allergyConflicts,
     restrictionConflicts,
     reviewWarnings,
+    reviewAdvisories: reviewWarnings.map(w => ({ ingredient: w })),
+    reviewAdvisory,
     formattedMessage
   };
 }
 
 /**
  * Returns formatted conflict string or null if safe.
+ * Note: Only confirmed Allergy/Restriction Hard Conflicts return a blocking message.
+ * Unmapped/unverified ingredients return null (unrestricted by default).
  */
-export function checkPatientDishConflicts(dish, patientAllergies = [], patientRestrictions = [], inventoryItems = []) {
-  const result = evaluateDishConflicts(dish, patientAllergies, patientRestrictions, inventoryItems);
+export function checkPatientDishConflicts(dish, patientAllergies = [], patientRestrictions = [], inventoryItems = [], ingredientMappings = []) {
+  const result = evaluateDishConflicts(dish, patientAllergies, patientRestrictions, inventoryItems, ingredientMappings);
   return result.formattedMessage;
 }

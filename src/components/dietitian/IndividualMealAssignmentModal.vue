@@ -451,6 +451,24 @@
                 <div class="whitespace-pre-line leading-relaxed text-left font-bold">{{ activeDishConflictsReason }}</div>
               </div>
 
+              <!-- Non-blocking Ingredient Safety Advisory Banner -->
+              <div v-else-if="activeDishReviewAdvisory" class="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 text-xs font-medium flex items-center justify-between gap-2 shadow-2xs">
+                <div class="flex items-start gap-1.5">
+                  <AlertCircle :size="15" class="shrink-0 mt-0.5 text-amber-600" />
+                  <div class="text-left leading-relaxed">
+                    <span class="font-bold">Ingredient review needed:</span> {{ activeDishReviewAdvisory.ingredients.join(', ') }} has no recorded dietary restrictions.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  @click="acknowledgeAdvisoryReview(activeDishReviewAdvisory.ingredients)"
+                  :disabled="isAcknowledgingReview"
+                  class="px-2 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold text-[10px] shrink-0 transition-colors shadow-2xs cursor-pointer"
+                >
+                  {{ isAcknowledgingReview ? 'Saving...' : '✓ Acknowledge' }}
+                </button>
+              </div>
+
               <!-- Validation Message -->
               <div v-else-if="mealValidationMessage" class="p-2 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-[11px] font-semibold flex items-start gap-1.5 leading-relaxed">
                 <AlertTriangle :size="14" class="shrink-0 mt-0.5 text-amber-600" />
@@ -644,25 +662,23 @@ const activeDishConflictsReason = computed(() => {
   const allergies = patientAllergiesList.value;
   const restrictions = patientRestrictionsList.value;
   const inventory = dataStore.inventory || [];
+  const mappings = dataStore.ingredientMappings || [];
 
   const allAllergyConflicts = [];
   const allRestrictionConflicts = [];
-  const allReviewWarnings = [];
 
   for (const dishName of selectedDishes) {
     const dish = dataStore.dishes.find(d => d.name === dishName);
     if (!dish) continue;
 
-    const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory);
+    const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory, mappings);
     if (evalResult.hasHardConflict) {
       evalResult.allergyConflicts.forEach(ac => allAllergyConflicts.push(ac));
       evalResult.restrictionConflicts.forEach(rc => allRestrictionConflicts.push(rc));
-    } else if (evalResult.reviewWarnings.length > 0) {
-      evalResult.reviewWarnings.forEach(rw => allReviewWarnings.push(rw));
     }
   }
 
-  if (allAllergyConflicts.length === 0 && allRestrictionConflicts.length === 0 && allReviewWarnings.length === 0) {
+  if (allAllergyConflicts.length === 0 && allRestrictionConflicts.length === 0) {
     return null;
   }
 
@@ -687,13 +703,52 @@ const activeDishConflictsReason = computed(() => {
     }
   });
 
-  if (lines.length === 1 && allReviewWarnings.length > 0) {
-    const uniqueWarns = Array.from(new Set(allReviewWarnings)).join(', ');
-    lines.push(`- Review Warning: Dish contains unverified ingredient(s): ${uniqueWarns}. Please verify allergen and dietary safety before assigning.`);
-  }
-
   return lines.length > 1 ? lines.join('\n') : null;
 });
+
+const activeDishReviewAdvisory = computed(() => {
+  if (!props.show) return null;
+
+  const selectedDishes = [
+    modalForm.value.breakfastCarb, modalForm.value.breakfastProtein, modalForm.value.breakfastSide,
+    modalForm.value.lunchCarb, modalForm.value.lunchProtein, modalForm.value.lunchSide,
+    modalForm.value.dinnerCarb, modalForm.value.dinnerProtein, modalForm.value.dinnerSide
+  ].filter(Boolean);
+
+  if (selectedDishes.length === 0) return null;
+
+  const allergies = patientAllergiesList.value;
+  const restrictions = patientRestrictionsList.value;
+  const inventory = dataStore.inventory || [];
+  const mappings = dataStore.ingredientMappings || [];
+
+  const unreviewed = new Set();
+  for (const dishName of selectedDishes) {
+    const dish = dataStore.dishes.find(d => d.name === dishName);
+    if (!dish) continue;
+    const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory, mappings);
+    (evalResult.reviewWarnings || []).forEach(w => unreviewed.add(w));
+  }
+
+  if (unreviewed.size === 0) return null;
+
+  return {
+    ingredients: Array.from(unreviewed),
+    message: `Ingredient review needed: ${Array.from(unreviewed).join(', ')} has no recorded dietary restrictions. Please review its safety information before proceeding.`
+  };
+});
+
+const isAcknowledgingReview = ref(false);
+async function acknowledgeAdvisoryReview(names) {
+  isAcknowledgingReview.value = true;
+  try {
+    await dataStore.acknowledgeIngredientReview(names);
+  } catch (e) {
+    console.error('Failed to acknowledge review:', e);
+  } finally {
+    isAcknowledgingReview.value = false;
+  }
+}
 
 // Sync activeDishConflictsReason to modalError so it's immediately visible
 watch(activeDishConflictsReason, (newReason) => {
@@ -741,9 +796,10 @@ function getComponentOptions(opts, componentType) {
   const allergies = patientAllergiesList.value;
   const restrictions = patientRestrictionsList.value;
   const inventory = dataStore.inventory || [];
+  const mappings = dataStore.ingredientMappings || [];
 
   return filteredOpts.map(dish => {
-    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory);
+    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory, mappings);
     return {
       ...dish,
       hasConflict: !!conflictMsg,
@@ -1001,7 +1057,7 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
     .filter(Boolean);
 
   for (const dish of selectedDishes) {
-    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory);
+    const conflictMsg = checkPatientDishConflicts(dish, allergies, restrictions, inventory, dataStore.ingredientMappings || []);
     if (conflictMsg) {
       return conflictMsg;
     }
