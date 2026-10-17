@@ -182,13 +182,13 @@ const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long'
 
 const myPatients = computed(() => {
   const currentDoc = authStore.currentUser?.name || 'Dr. Santos';
-  return dataStore.patients.filter((p) => p.status === 'Active' && p.physician === currentDoc).length;
+  return dataStore.patients.filter((p) => p.status === 'Active' && p.physician === currentDoc && p.admissionType !== 'Outpatient').length;
 });
 
 const pendingPatients = computed(() => {
   const currentDoc = authStore.currentUser?.name || 'Dr. Santos';
   return dataStore.patients.filter((p) => {
-    if (p.status !== 'Active') return false;
+    if (p.status !== 'Active' || p.admissionType === 'Outpatient') return false;
     if (p.physician !== currentDoc) return false;
     const hasActivePrescription = dataStore.prescriptions.some(
       (rx) => rx.patientId === p.id && rx.status === 'Active'
@@ -208,7 +208,7 @@ const prescribedPatients = computed(() => {
 const recentPatients = computed(() => {
   const currentDoc = authStore.currentUser?.name || 'Dr. Santos';
   return dataStore.patients.
-  filter((p) => p.status === 'Active' && p.physician === currentDoc).
+  filter((p) => p.status === 'Active' && p.physician === currentDoc && p.admissionType !== 'Outpatient').
   sort((a, b) => {
     const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : new Date(a.admissionDate).getTime());
     const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : new Date(b.admissionDate).getTime());

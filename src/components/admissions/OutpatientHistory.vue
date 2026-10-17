@@ -264,17 +264,178 @@
       @close="showMedicalModal = false"
     />
 
-    <!-- 2. READMIT CONFIRMATION DIALOG -->
-    <ConfirmDialog
-      :show="showReadmitConfirm"
-      title="Confirm Outpatient Readmission"
-      :message="readmitConfirmMessage"
-      confirmText="Yes, Readmit Patient"
-      cancelText="Cancel"
-      variant="primary"
-      @confirm="executeReadmission"
-      @cancel="showReadmitConfirm = false"
-    />
+    <!-- 2. READMIT MODAL FORM -->
+    <Teleport to="body">
+      <transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 scale-95"
+        enter-to-class="opacity-100 scale-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100 scale-100"
+        leave-to-class="opacity-0 scale-95"
+      >
+        <div v-if="showReadmitModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm" @click="closeReadmitModal"></div>
+
+          <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg relative z-10 overflow-hidden border border-gray-100 my-8">
+            <!-- Modal Header -->
+            <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-blue-50/50">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                  <RotateCcw :size="20" />
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800">Outpatient Readmission</h3>
+                  <p class="text-xs text-gray-500">Readmit returning patient into active hospital census</p>
+                </div>
+              </div>
+              <button @click="closeReadmitModal" class="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-white/80 cursor-pointer">
+                <X :size="20" />
+              </button>
+            </div>
+
+            <!-- Patient Summary Card -->
+            <div class="p-6 space-y-4">
+              <div class="bg-gray-50 rounded-xl p-4 border border-gray-200/80">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="font-mono text-xs font-bold text-gray-500">PAT-{{ String(recordToReadmit?.patient_id).padStart(4, '0') }}</span>
+                    <h4 class="font-bold text-base text-gray-900 mt-0.5">{{ recordToReadmit?.patient_name }}</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                      {{ recordToReadmit?.age ? recordToReadmit.age + ' yrs old' : '' }} · {{ recordToReadmit?.gender || 'N/A' }}
+                    </p>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                      Discharged Outpatient
+                    </span>
+                    <p class="text-[10px] text-gray-400 mt-1">
+                      Last discharged: {{ formatDatePart(recordToReadmit?.discharge_date) }}
+                    </p>
+                  </div>
+                </div>
+                <div v-if="recordToReadmit?.condition" class="mt-2.5 pt-2.5 border-t border-gray-200/60 text-xs text-gray-600">
+                  <span class="font-semibold text-gray-700">Previous Diagnosis:</span> {{ recordToReadmit.condition }}
+                </div>
+              </div>
+
+              <!-- Form for New Admission -->
+              <form @submit.prevent="executeReadmission" class="space-y-4">
+                <!-- Admission Type Selector -->
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">
+                    Admission Type for NEW Admission <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="readmitForm.admissionType"
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-all text-sm font-semibold bg-white cursor-pointer"
+                  >
+                    <option value="Outpatient">Outpatient (Admissions Admin Portal Only)</option>
+                    <option value="Inpatient">Inpatient (Ward Bed, Doctor & Dietary Workflows)</option>
+                    <option value="Emergency">Emergency (Emergency Department Workflow)</option>
+                    <option value="Transfer">Transfer (Transfer Admission Workflow)</option>
+                  </select>
+                </div>
+
+                <!-- Workflow Notification Banner based on selected Admission Type -->
+                <div
+                  v-if="readmitForm.admissionType === 'Outpatient'"
+                  class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start space-x-2"
+                >
+                  <AlertCircle :size="16" class="text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong class="font-bold">Outpatient Restriction:</strong> Patient remains exclusively in the Admissions Admin portal. They will NOT proceed to Doctor, Dietitian, Kitchen, or Food Server portals.
+                  </div>
+                </div>
+
+                <div
+                  v-else
+                  class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start space-x-2"
+                >
+                  <CheckCircle2 :size="16" class="text-[#00a67e] shrink-0 mt-0.5" />
+                  <div>
+                    <strong class="font-bold">Clinical Workflow:</strong> Patient will be added to the Admitted Patients List and will automatically proceed to the Doctor portal and subsequent dietary modules.
+                  </div>
+                </div>
+
+                <!-- If Inpatient / Emergency / Transfer: Ward & Physician -->
+                <div v-if="readmitForm.admissionType !== 'Outpatient'" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Ward Assignment</label>
+                    <select
+                      v-model="readmitForm.ward"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none bg-white cursor-pointer"
+                    >
+                      <option value="">Unassigned Ward</option>
+                      <option
+                        v-for="w in activeWardsList"
+                        :key="w.id"
+                        :value="w.name"
+                      >
+                        {{ w.name }} ({{ w.available_beds }} beds avail)
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Room / Bed</label>
+                    <input
+                      v-model="readmitForm.room_number"
+                      type="text"
+                      placeholder="e.g. Room 101, Bed 2"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                    />
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Attending Physician</label>
+                    <input
+                      v-model="readmitForm.physician"
+                      type="text"
+                      placeholder="e.g. Dr. Santos"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <!-- Reason for return visit -->
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">
+                    Chief Complaint / Reason for Return Visit
+                  </label>
+                  <input
+                    v-model="readmitForm.chief_complaint"
+                    type="text"
+                    placeholder="e.g. Follow-up consultation, recurrence of symptoms"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                  />
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="pt-4 border-t border-gray-100 flex items-center justify-end space-x-3">
+                  <button
+                    type="button"
+                    @click="closeReadmitModal"
+                    :disabled="isReadmitting"
+                    class="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    :disabled="isReadmitting"
+                    class="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCw v-if="isReadmitting" :size="14" class="animate-spin" />
+                    <span>{{ isReadmitting ? 'Readmitting...' : 'Confirm & Readmit Patient' }}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
 
   </div>
 </template>
@@ -292,10 +453,11 @@ import {
   Search,
   X,
   Eye,
-  RotateCcw
+  RotateCcw,
+  AlertCircle,
+  CheckCircle2
 } from 'lucide-vue-next';
 import OutpatientMedicalModal from './OutpatientMedicalModal.vue';
-import ConfirmDialog from '@/components/ConfirmDialog.vue';
 
 const emit = defineEmits(['navigate', 'patient-readmitted']);
 const dataStore = useDataStore();
@@ -307,8 +469,20 @@ const filterMode = ref('ready'); // 'ready' (discharged outpatients available fo
 const showMedicalModal = ref(false);
 const selectedRecord = ref(null);
 
-const showReadmitConfirm = ref(false);
+const showReadmitModal = ref(false);
 const recordToReadmit = ref(null);
+const isReadmitting = ref(false);
+const readmitForm = ref({
+  admissionType: 'Outpatient',
+  ward: '',
+  room_number: '',
+  physician: '',
+  chief_complaint: ''
+});
+
+const activeWardsList = computed(() => {
+  return (dataStore.wards || []).filter(w => w.status === 'Active');
+});
 
 onMounted(async () => {
   await refreshHistory();
@@ -319,7 +493,8 @@ async function refreshHistory() {
   try {
     await Promise.all([
       dataStore.fetchOutpatientHistory(),
-      dataStore.fetchPatients()
+      dataStore.fetchPatients(),
+      dataStore.fetchWards()
     ]);
   } catch (err) {
     console.error('Error refreshing outpatient history:', err);
@@ -366,31 +541,49 @@ function openMedicalModal(record) {
   showMedicalModal.value = true;
 }
 
-const readmitConfirmMessage = computed(() => {
-  if (!recordToReadmit.value) return '';
-  return `Are you sure you want to readmit '${recordToReadmit.value.patient_name}' as an Outpatient?\n\n• Their previous medical records and admission diagnosis will be safely preserved in history.\n• The patient will be placed in the Admitted Patients List where you can update their returning details.`;
-});
-
 function promptReadmit(record) {
   recordToReadmit.value = record;
-  showReadmitConfirm.value = true;
+  readmitForm.value = {
+    admissionType: 'Outpatient',
+    ward: '',
+    room_number: '',
+    physician: record.attending_physician || '',
+    chief_complaint: ''
+  };
+  showReadmitModal.value = true;
+}
+
+function closeReadmitModal() {
+  showReadmitModal.value = false;
+  recordToReadmit.value = null;
 }
 
 async function executeReadmission() {
   if (!recordToReadmit.value) return;
 
+  isReadmitting.value = true;
   const target = recordToReadmit.value;
-  showReadmitConfirm.value = false;
 
   try {
-    await dataStore.readmitPatient(target.patient_id, 'Outpatient');
+    const extraData = {};
+    if (readmitForm.value.admissionType !== 'Outpatient') {
+      if (readmitForm.value.ward) extraData.ward = readmitForm.value.ward;
+      if (readmitForm.value.room_number) extraData.room_number = readmitForm.value.room_number;
+      if (readmitForm.value.physician) extraData.physician = readmitForm.value.physician;
+    }
+    if (readmitForm.value.chief_complaint) {
+      extraData.chief_complaint = readmitForm.value.chief_complaint;
+    }
+
+    await dataStore.readmitPatient(target.patient_id, readmitForm.value.admissionType, extraData);
+    closeReadmitModal();
     // Notify parent to navigate to Admitted Patients list
     emit('patient-readmitted', target);
     emit('navigate', 'patients');
   } catch (err) {
     alert(err.response?.data?.message || 'Failed to readmit patient. Please try again.');
   } finally {
-    recordToReadmit.value = null;
+    isReadmitting.value = false;
   }
 }
 

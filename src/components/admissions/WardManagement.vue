@@ -100,9 +100,10 @@
             </div>
             <input
               v-model="searchQuery"
+              @input="searchQuery = $event.target.value.toUpperCase()"
               type="text"
               placeholder="Search ward by name or description..."
-              class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] transition-colors bg-white shadow-xs"
+              class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm uppercase placeholder:normal-case focus:outline-none focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] transition-colors bg-white shadow-xs"
             />
             <button v-if="searchQuery" @click="searchQuery = ''" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
               <X :size="15" />
@@ -392,10 +393,11 @@
                 </label>
                 <input
                   v-model="wardForm.name"
+                  @input="wardForm.name = $event.target.value.toUpperCase()"
                   type="text"
                   required
-                  placeholder="e.g. Isolation Ward, ICU, Recovery Ward"
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all"
+                  placeholder="e.g. ISOLATION WARD, ICU, RECOVERY WARD"
+                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm uppercase placeholder:normal-case focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all font-semibold"
                 />
               </div>
 
@@ -431,9 +433,10 @@
                 </label>
                 <textarea
                   v-model="wardForm.description"
+                  @input="wardForm.description = $event.target.value.toUpperCase()"
                   rows="2"
-                  placeholder="e.g. 2nd Floor East Wing, dedicated patient care"
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all"
+                  placeholder="e.g. 2ND FLOOR EAST WING, DEDICATED PATIENT CARE"
+                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm uppercase placeholder:normal-case focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all"
                 ></textarea>
               </div>
 
@@ -757,7 +760,10 @@ function openPatientsModal(ward) {
 }
 
 async function saveWard() {
-  if (!wardForm.value.name.trim()) {
+  wardForm.value.name = (wardForm.value.name || '').trim().toUpperCase();
+  wardForm.value.description = (wardForm.value.description || '').trim().toUpperCase();
+
+  if (!wardForm.value.name) {
     modalError.value = 'Please provide a valid ward name.';
     return;
   }

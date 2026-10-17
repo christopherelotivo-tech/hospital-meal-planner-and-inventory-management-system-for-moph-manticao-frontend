@@ -999,7 +999,7 @@ const prescriptionForm = ref({
 // Data Computation
 const activePatients = computed(() => {
   const currentDoc = authStore.currentUser?.name || 'Dr. Santos';
-  return dataStore.patients.filter((p) => p.status === 'Active' && p.physician === currentDoc);
+  return dataStore.patients.filter((p) => p.status === 'Active' && p.physician === currentDoc && p.admissionType !== 'Outpatient');
 });
 
 const totalPatients = computed(() => activePatients.value.length);

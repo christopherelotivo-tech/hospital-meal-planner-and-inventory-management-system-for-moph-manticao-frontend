@@ -228,7 +228,7 @@ const selectedPatient = ref(null);
 // Get all active patients assigned to the current doctor
 const activePatients = computed(() => {
   const currentDoc = authStore.currentUser?.name || 'Dr. Santos';
-  return dataStore.patients.filter((p) => p.status === 'Active' && p.physician === currentDoc);
+  return dataStore.patients.filter((p) => p.status === 'Active' && p.physician === currentDoc && p.admissionType !== 'Outpatient');
 });
 
 // Map patients to include their active prescription for the table

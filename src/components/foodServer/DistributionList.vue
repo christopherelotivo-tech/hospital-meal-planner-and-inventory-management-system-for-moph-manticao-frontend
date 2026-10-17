@@ -120,7 +120,7 @@ const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long'
 const selectedTab = ref('breakfast');
 
 const todayStr = getLocalDateStr();
-const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active'));
+const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active' && p.admissionType !== 'Outpatient'));
 
 const meals = {
   breakfast: computed(() => {

@@ -788,9 +788,13 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
-  async function readmitPatient(patientId, admissionType = 'Outpatient') {
+  async function readmitPatient(patientId, admissionType = 'Outpatient', extraData = {}) {
     try {
-      const response = await api.post(`/patients/${patientId}/readmit`, { admission_type: admissionType });
+      const payload = {
+        admission_type: admissionType,
+        ...extraData
+      };
+      const response = await api.post(`/patients/${patientId}/readmit`, payload);
       await Promise.all([
         fetchPatients(),
         fetchOutpatientHistory(),

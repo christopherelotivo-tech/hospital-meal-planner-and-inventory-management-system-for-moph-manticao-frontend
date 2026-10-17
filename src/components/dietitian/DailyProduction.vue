@@ -555,7 +555,7 @@ const includeAssignedPatients = ref(false);
 const isSafetyGuardOpen = ref(false);
 
 const activePatientsTotal = computed(() => {
-  return dataStore.patients.filter(p => p.status !== 'Discharged').length;
+  return dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient').length;
 });
 
 const individualAssignedTodayCount = computed(() => {
@@ -570,7 +570,7 @@ const unassignedBulkCount = computed(() => {
       .filter(m => m.date === selectedDate.value && (m.assignmentType === 'individual' || m.assignment_type === 'individual'))
       .map(m => String(m.patientId))
   );
-  return dataStore.patients.filter(p => p.status !== 'Discharged' && !individualSet.has(String(p.id))).length;
+  return dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && !individualSet.has(String(p.id))).length;
 });
 
 function isPatientIndividuallyAssigned(patientId) {
@@ -707,7 +707,7 @@ const dietGroups = computed(() => {
   const groups = {};
   
   // Only include active patients
-  const activePatients = dataStore.patients.filter(p => p.status !== 'Discharged').sort((a, b) => {
+  const activePatients = dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient').sort((a, b) => {
     const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
     const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
     return timeB - timeA;
