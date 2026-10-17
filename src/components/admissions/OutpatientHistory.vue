@@ -98,18 +98,18 @@
           <!-- View Filter Toggle -->
           <div class="flex items-center space-x-1 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold shrink-0">
             <button
-              @click="filterMode = 'ready'"
-              class="px-3 py-1.5 rounded-lg transition-all cursor-pointer"
-              :class="filterMode === 'ready' ? 'bg-white text-blue-700 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
-            >
-              Ready for Readmission ({{ availableForReadmissionCount }})
-            </button>
-            <button
               @click="filterMode = 'all'"
               class="px-3 py-1.5 rounded-lg transition-all cursor-pointer"
               :class="filterMode === 'all' ? 'bg-white text-gray-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
             >
               All Records ({{ historyRecords.length }})
+            </button>
+            <button
+              @click="filterMode = 'ready'"
+              class="px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+              :class="filterMode === 'ready' ? 'bg-white text-blue-700 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
+            >
+              Ready for Readmission ({{ availableForReadmissionCount }})
             </button>
           </div>
         </div>
@@ -166,21 +166,32 @@
 
                 <!-- 5. Discharge Date -->
                 <td class="px-5 py-4 font-medium text-gray-600">
-                  <div class="text-gray-800 font-semibold">{{ formatDatePart(record.discharge_date) }}</div>
-                  <div class="text-[10px] text-gray-400">{{ formatTimePart(record.discharge_date) }}</div>
+                  <div v-if="record.discharge_date">
+                    <div class="text-gray-800 font-semibold">{{ formatDatePart(record.discharge_date) }}</div>
+                    <div class="text-[10px] text-gray-400">{{ formatTimePart(record.discharge_date) }}</div>
+                  </div>
+                  <span v-else class="inline-flex items-center text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                    Active / Admitted
+                  </span>
                 </td>
 
                 <!-- 6. Status -->
                 <td class="px-5 py-4">
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700 border border-gray-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-gray-400 mr-1.5"></span>
-                    {{ record.status || 'Discharged' }}
+                  <span
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold"
+                    :class="record.status === 'Discharged' ? 'bg-gray-100 text-gray-700 border border-gray-200' : 'bg-emerald-50 text-[#00a67e] border border-emerald-200'"
+                  >
+                    <span
+                      class="w-1.5 h-1.5 rounded-full mr-1.5"
+                      :class="record.status === 'Discharged' ? 'bg-gray-400' : 'bg-[#00a67e]'"
+                    ></span>
+                    {{ record.status }}
                   </span>
                   <span
-                    v-if="record.current_patient_status === 'admitted'"
+                    v-if="record.current_patient_status === 'admitted' && record.status === 'Discharged'"
                     class="block text-[10px] text-emerald-600 font-bold mt-1"
                   >
-                    ● Currently Admitted
+                    ● Readmitted to Census
                   </span>
                 </td>
 
@@ -199,7 +210,7 @@
 
                     <!-- Button 2: Readmit -->
                     <button
-                      v-if="record.current_patient_status !== 'admitted'"
+                      v-if="record.status === 'Discharged' && record.current_patient_status !== 'admitted'"
                       @click="promptReadmit(record)"
                       class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center space-x-1.5 cursor-pointer"
                       title="Readmit this outpatient to active census"
@@ -208,11 +219,11 @@
                       <span>Readmit</span>
                     </button>
                     <span
-                      v-else
-                      class="px-3 py-1.5 text-xs font-semibold text-gray-400 bg-gray-50 rounded-lg border border-gray-100 cursor-not-allowed select-none"
-                      title="Patient is currently admitted in hospital census"
+                      v-else-if="record.status === 'Admitted' || record.current_patient_status === 'admitted'"
+                      class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 cursor-not-allowed select-none"
+                      title="Patient is currently active in census"
                     >
-                      Already Admitted
+                      Active Census
                     </span>
                   </div>
                 </td>
@@ -451,7 +462,7 @@ const dataStore = useDataStore();
 
 const isLoading = ref(false);
 const searchQuery = ref('');
-const filterMode = ref('ready'); // 'ready' (discharged outpatients available for readmission) or 'all'
+const filterMode = ref('all'); // default to 'all' so all outpatients are visible immediately
 
 const showMedicalModal = ref(false);
 const selectedRecord = ref(null);
@@ -496,9 +507,9 @@ async function refreshHistory() {
 
 const historyRecords = computed(() => dataStore.outpatientHistory || []);
 
-// Count of outpatients ready for readmission (current patient status is discharged)
+// Count of outpatients ready for readmission (discharged outpatients not currently in census)
 const availableForReadmissionCount = computed(() => {
-  return historyRecords.value.filter(r => r.current_patient_status !== 'admitted').length;
+  return historyRecords.value.filter(r => r.status === 'Discharged' && r.current_patient_status !== 'admitted').length;
 });
 
 const currentlyAdmittedCount = computed(() => {
@@ -508,22 +519,21 @@ const currentlyAdmittedCount = computed(() => {
 // Filtered Records based on filterMode and searchQuery
 const filteredRecords = computed(() => {
   return historyRecords.value.filter(r => {
-    // Mode filter: if 'ready', only show patients not currently active in census
-    if (filterMode.value === 'ready' && r.current_patient_status === 'admitted') {
-      return false;
+    // Mode filter: if 'ready', only show discharged patients not currently active in census
+    if (filterMode.value === 'ready') {
+      if (r.status !== 'Discharged' || r.current_patient_status === 'admitted') {
+        return false;
+      }
     }
 
     if (!searchQuery.value) return true;
 
     const q = searchQuery.value.trim().toLowerCase();
-    const idStr = `pat-${String(r.patient_id).padStart(4, '0')}`.toLowerCase();
-    const rawId = String(r.patient_id);
     const nameMatch = r.patient_name && r.patient_name.toLowerCase().includes(q);
-    const idMatch = idStr.includes(q) || rawId.includes(q);
     const condMatch = r.condition && r.condition.toLowerCase().includes(q);
     const ccMatch = r.chief_complaint && r.chief_complaint.toLowerCase().includes(q);
 
-    return nameMatch || idMatch || condMatch || ccMatch;
+    return nameMatch || condMatch || ccMatch;
   });
 });
 
