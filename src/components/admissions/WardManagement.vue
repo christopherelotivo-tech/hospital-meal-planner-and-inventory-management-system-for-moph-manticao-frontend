@@ -277,11 +277,17 @@
             <!-- Activate / Deactivate Toggle -->
             <button
               @click="handleToggleStatus(ward)"
+              :disabled="ward.status === 'Active' && hasActivePatients(ward)"
               class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1.5"
-              :class="ward.status === 'Active' ? 'text-amber-700 hover:bg-amber-100' : 'text-emerald-700 hover:bg-emerald-100'"
-              :title="ward.status === 'Active' ? 'Deactivate this ward' : 'Activate this ward'"
+              :class="[
+                ward.status === 'Active' && hasActivePatients(ward)
+                  ? 'opacity-40 cursor-not-allowed bg-gray-100 text-gray-400 border border-gray-200 select-none shadow-none'
+                  : (ward.status === 'Active' ? 'text-amber-700 hover:bg-amber-100 cursor-pointer' : 'text-emerald-700 hover:bg-emerald-100 cursor-pointer')
+              ]"
+              :title="getDeactivateTooltip(ward)"
             >
-              <Power :size="13" />
+              <Lock v-if="ward.status === 'Active' && hasActivePatients(ward)" :size="12" class="text-gray-400 shrink-0" />
+              <Power v-else :size="13" />
               <span>{{ ward.status === 'Active' ? 'Deactivate' : 'Activate' }}</span>
             </button>
 
@@ -289,17 +295,23 @@
               <!-- Edit Ward Button -->
               <button
                 @click="openEditModal(ward)"
-                class="p-2 rounded-lg text-gray-600 hover:text-[#00a67e] hover:bg-white border border-transparent hover:border-gray-200 transition-all shadow-xs"
+                class="p-2 rounded-lg text-gray-600 hover:text-[#00a67e] hover:bg-white border border-transparent hover:border-gray-200 transition-all shadow-xs cursor-pointer"
                 title="Edit Ward Details & Bed Capacity"
               >
                 <Edit2 :size="15" />
               </button>
 
-              <!-- Delete Ward Button -->
+              <!-- Delete Ward Button (Only allowed once deactivated and has no active patients) -->
               <button
                 @click="handleDeleteWard(ward)"
-                class="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                title="Delete Ward"
+                :disabled="!canDeleteWard(ward)"
+                class="p-2 rounded-lg transition-colors"
+                :class="[
+                  !canDeleteWard(ward)
+                    ? 'opacity-30 cursor-not-allowed text-gray-300 hover:text-gray-300 hover:bg-transparent select-none'
+                    : 'text-gray-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shadow-2xs'
+                ]"
+                :title="getDeleteTooltip(ward)"
               >
                 <Trash2 :size="15" />
               </button>
@@ -430,7 +442,7 @@
                 <label class="block text-xs font-semibold text-gray-700 mb-1.5">Ward Status</label>
                 <div class="grid grid-cols-2 gap-3">
                   <label
-                    class="flex items-center space-x-2.5 p-3 rounded-xl border cursor-pointer transition-all text-xs font-semibold"
+                    class="flex items-center space-x-2.5 p-3 rounded-xl border transition-all text-xs font-semibold cursor-pointer"
                     :class="wardForm.status === 'Active' ? 'border-[#00a67e] bg-[#e6f4f1]/50 text-[#007a5e] ring-1 ring-[#00a67e]' : 'border-gray-200 text-gray-600'"
                   >
                     <input type="radio" v-model="wardForm.status" value="Active" class="hidden" />
@@ -438,14 +450,32 @@
                     <span>Active (Available)</span>
                   </label>
                   <label
-                    class="flex items-center space-x-2.5 p-3 rounded-xl border cursor-pointer transition-all text-xs font-semibold"
-                    :class="wardForm.status === 'Inactive' ? 'border-gray-500 bg-gray-100 text-gray-800 ring-1 ring-gray-500' : 'border-gray-200 text-gray-600'"
+                    class="flex items-center space-x-2.5 p-3 rounded-xl border transition-all text-xs font-semibold"
+                    :class="[
+                      editingWardActivePatients > 0
+                        ? 'opacity-40 cursor-not-allowed bg-gray-50 border-gray-200 text-gray-400 select-none'
+                        : (wardForm.status === 'Inactive' ? 'border-gray-500 bg-gray-100 text-gray-800 ring-1 ring-gray-500 cursor-pointer' : 'border-gray-200 text-gray-600 cursor-pointer')
+                    ]"
+                    :title="editingWardActivePatients > 0 ? `Cannot deactivate: ${editingWardActivePatients} patient(s) currently admitted.` : ''"
                   >
-                    <input type="radio" v-model="wardForm.status" value="Inactive" class="hidden" />
+                    <input
+                      type="radio"
+                      v-model="wardForm.status"
+                      value="Inactive"
+                      :disabled="editingWardActivePatients > 0"
+                      class="hidden"
+                    />
                     <span class="w-2.5 h-2.5 rounded-full" :class="wardForm.status === 'Inactive' ? 'bg-gray-600' : 'bg-gray-300'"></span>
-                    <span>Inactive (Closed)</span>
+                    <span class="flex items-center gap-1.5">
+                      <span>Inactive (Closed)</span>
+                      <Lock v-if="editingWardActivePatients > 0" :size="12" class="text-gray-400 shrink-0" />
+                    </span>
                   </label>
                 </div>
+                <p v-if="editingWardActivePatients > 0" class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 mt-2 font-medium flex items-center space-x-2">
+                  <AlertCircle :size="14" class="text-amber-600 shrink-0" />
+                  <span>Cannot deactivate: May {{ editingWardActivePatients }} pasyente na kasalukuyang naka-admit sa ward o room na ito.</span>
+                </p>
               </div>
 
               <!-- Footer Buttons -->
@@ -514,6 +544,7 @@
                     <tr class="border-b border-gray-200 text-xs font-bold text-gray-500 bg-gray-50">
                       <th class="py-2.5 px-3 rounded-l-lg">Patient Name</th>
                       <th class="py-2.5 px-3">Age / Sex</th>
+                      <th class="py-2.5 px-3">Room / Bed</th>
                       <th class="py-2.5 px-3">Diagnosis</th>
                       <th class="py-2.5 px-3 rounded-r-lg">Admission Date</th>
                     </tr>
@@ -525,6 +556,13 @@
                       </td>
                       <td class="py-3 px-3 text-gray-600">
                         {{ patient.age }} yrs / {{ patient.gender }}
+                      </td>
+                      <td class="py-3 px-3 text-gray-600 font-mono text-[11px]">
+                        <span v-if="patient.room_number || patient.bed_number" class="inline-flex items-center px-1.5 py-0.5 rounded bg-gray-100 font-semibold text-gray-700">
+                          {{ patient.room_number ? 'Rm ' + patient.room_number : '' }}
+                          {{ patient.bed_number ? (patient.room_number ? ' · Bed ' : 'Bed ') + patient.bed_number : '' }}
+                        </span>
+                        <span v-else class="text-gray-400 italic">Ward Bed</span>
                       </td>
                       <td class="py-3 px-3 text-gray-700">
                         <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-medium">
@@ -579,7 +617,8 @@ import {
   Power,
   RotateCw,
   AlertCircle,
-  ShieldCheck
+  ShieldCheck,
+  Lock
 } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
@@ -592,6 +631,7 @@ const filterStatus = ref('all');
 const showModal = ref(false);
 const isEditing = ref(false);
 const editingWardId = ref(null);
+const editingWardActivePatients = ref(0);
 const isSubmitting = ref(false);
 const modalError = ref('');
 
@@ -603,6 +643,37 @@ const wardForm = ref({
   description: '',
   status: 'Active'
 });
+
+// Helper functions for checking ward & room occupancy
+function hasActivePatients(ward) {
+  if (!ward) return false;
+  return (ward.occupied_beds > 0) || (Array.isArray(ward.active_patients) && ward.active_patients.length > 0);
+}
+
+// A ward/room can ONLY be deleted once deactivated (Inactive) and has no admitted patients inside
+function canDeleteWard(ward) {
+  if (!ward) return false;
+  return ward.status === 'Inactive' && !hasActivePatients(ward);
+}
+
+function getDeactivateTooltip(ward) {
+  if (!ward) return '';
+  if (ward.status === 'Active' && hasActivePatients(ward)) {
+    return `Cannot deactivate: ${ward.occupied_beds} active patient(s) currently admitted in this ward or room. Transfer or discharge patients first.`;
+  }
+  return ward.status === 'Active' ? 'Deactivate this ward' : 'Activate this ward';
+}
+
+function getDeleteTooltip(ward) {
+  if (!ward) return '';
+  if (hasActivePatients(ward)) {
+    return `Cannot delete: Ward currently has ${ward.occupied_beds} active patient(s) admitted. Discharge or transfer patients first.`;
+  }
+  if (ward.status === 'Active') {
+    return `Cannot delete: Kinahanglan una i-deactivate ang ward/room bago kini pwede ma-delete.`;
+  }
+  return 'Delete Ward';
+}
 
 const wards = computed(() => dataStore.wards || []);
 const summary = computed(() => dataStore.wardSummary || {});
@@ -651,6 +722,7 @@ function resetFilters() {
 function openAddModal() {
   isEditing.value = false;
   editingWardId.value = null;
+  editingWardActivePatients.value = 0;
   modalError.value = '';
   wardForm.value = {
     name: '',
@@ -664,6 +736,7 @@ function openAddModal() {
 function openEditModal(ward) {
   isEditing.value = true;
   editingWardId.value = ward.id;
+  editingWardActivePatients.value = ward.occupied_beds || (ward.active_patients ? ward.active_patients.length : 0);
   modalError.value = '';
   wardForm.value = {
     name: ward.name,
@@ -694,6 +767,12 @@ async function saveWard() {
     return;
   }
 
+  // Prevent setting to Inactive if ward currently has admitted patients
+  if (isEditing.value && wardForm.value.status === 'Inactive' && editingWardActivePatients.value > 0) {
+    modalError.value = `Cannot deactivate '${wardForm.value.name}'. There are currently ${editingWardActivePatients.value} admitted patient(s) in this ward or room. Please transfer or discharge patients first.`;
+    return;
+  }
+
   isSubmitting.value = true;
   modalError.value = '';
 
@@ -713,6 +792,12 @@ async function saveWard() {
 }
 
 async function handleToggleStatus(ward) {
+  // If attempting to deactivate an active ward with patients, block the action
+  if (ward.status === 'Active' && hasActivePatients(ward)) {
+    alert(`Cannot deactivate '${ward.name}'.\n\nThere are currently ${ward.occupied_beds} active patient(s) admitted in this ward or room. Please transfer or discharge all patients before deactivating.`);
+    return;
+  }
+
   const actionText = ward.status === 'Active' ? 'deactivate' : 'activate';
   if (!confirm(`Are you sure you want to ${actionText} '${ward.name}'?`)) return;
 
@@ -724,7 +809,19 @@ async function handleToggleStatus(ward) {
 }
 
 async function handleDeleteWard(ward) {
-  if (!confirm(`Are you sure you want to delete '${ward.name}'?\n\nNote: Wards with existing patients or historical records cannot be deleted and should be deactivated instead.`)) return;
+  // If ward has active patients, block deletion
+  if (hasActivePatients(ward)) {
+    alert(`Cannot delete '${ward.name}'.\n\nThere are currently ${ward.occupied_beds} active patient(s) admitted in this ward or room. Wards with patients cannot be deleted.`);
+    return;
+  }
+
+  // Must be deactivated (Inactive) first before it can be deleted
+  if (ward.status === 'Active') {
+    alert(`Cannot delete '${ward.name}'.\n\nKinahanglan una nimo i-deactivate ang ward/room bago kini pwede ma-delete.`);
+    return;
+  }
+
+  if (!confirm(`Are you sure you want to permanently delete the deactivated ward '${ward.name}'?`)) return;
 
   try {
     await dataStore.deleteWard(ward.id);
