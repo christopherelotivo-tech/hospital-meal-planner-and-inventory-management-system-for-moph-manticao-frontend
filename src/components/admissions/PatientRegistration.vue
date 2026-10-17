@@ -144,7 +144,7 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Date & Time <span class="text-red-500">*</span></label>
-                  <input v-model="form.admissionDate" type="datetime-local" :min="patientToEdit ? null : localISOTime" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
+                  <input v-model="form.admissionDate" type="datetime-local" :min="minAdmissionDate" @change="validateAdmissionDate" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
                 </div>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
@@ -292,10 +292,47 @@ const doctors = computed(() => {
   return dataStore.users.filter((u) => u.role === 'Doctor' && u.status === 'Active');
 });
 
-const now = new Date();
-// Format as YYYY-MM-DDThh:mm
-const offset = now.getTimezoneOffset() * 60000;
-const localISOTime = new Date(now.getTime() - offset).toISOString().slice(0, 16);
+function getNowDateTimeLocal() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function getTodayStartISO() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T00:00`;
+}
+
+function formatForDateTimeLocal(dateVal) {
+  if (!dateVal) return getNowDateTimeLocal();
+  if (typeof dateVal === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dateVal)) {
+    return dateVal.slice(0, 16);
+  }
+  if (typeof dateVal === 'string' && /^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}/.test(dateVal)) {
+    return dateVal.slice(0, 10) + 'T' + dateVal.slice(11, 16);
+  }
+  try {
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return getNowDateTimeLocal();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch (e) {
+    return getNowDateTimeLocal();
+  }
+}
+
+// Strict backdate prevention: minimum selectable date is start of today (00:00)
+const minAdmissionDate = computed(() => {
+  return getTodayStartISO();
+});
+
+function validateAdmissionDate() {
+  if (form.value.admissionDate && form.value.admissionDate < minAdmissionDate.value) {
+    form.value.admissionDate = getNowDateTimeLocal();
+    alert('Dili pwedi ang backdate sa Admission Date & Time. Palihug pagpili og petsa karon o sa umaabot.');
+  }
+}
 
 function parseNameParts(fullName) {
   if (!fullName) return { first: '', middle: '', last: '' };
@@ -328,7 +365,7 @@ const form = ref({
   allergies: [],
 
   ward: '',
-  admissionDate: localISOTime,
+  admissionDate: getNowDateTimeLocal(),
   admissionType: 'Emergency',
 
   emergencyContactName: '',
@@ -361,7 +398,7 @@ watch(() => props.patientToEdit, (newVal) => {
       bloodType: newVal.bloodType || '',
       allergies: newVal.allergies ? newVal.allergies.split(',').map(s => s.trim()).filter(s => s !== '') : [],
       ward: newVal.ward || '',
-      admissionDate: newVal.admissionDate || localISOTime,
+      admissionDate: formatForDateTimeLocal(newVal.admissionDate),
       admissionType: newVal.admissionType || 'Emergency',
       emergencyContactName: newVal.emergencyContactName || '',
       emergencyContactRel: newVal.emergencyContactRel || '',
@@ -387,6 +424,13 @@ watch(() => form.value.dob, (newDob) => {
 
 async function handleSubmit() {
   if (!form.value.gender) return;
+
+  // Strict validation: disallow backdated admission dates
+  if (form.value.admissionDate && form.value.admissionDate < minAdmissionDate.value) {
+    form.value.admissionDate = getNowDateTimeLocal();
+    alert('Dili pwedi ang backdate sa Admission Date & Time. Palihug pagpili og petsa karon o sa umaabot.');
+    return;
+  }
 
   isSubmitting.value = true;
 
@@ -442,7 +486,7 @@ function resetForm() {
     bloodType: '',
     allergies: '',
     ward: '',
-    admissionDate: localISOTime,
+    admissionDate: getNowDateTimeLocal(),
     admissionType: 'Emergency',
     emergencyContactName: '',
     emergencyContactRel: '',
