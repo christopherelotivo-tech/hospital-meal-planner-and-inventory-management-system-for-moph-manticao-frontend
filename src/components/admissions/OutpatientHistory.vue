@@ -29,13 +29,6 @@
             <RotateCw :size="15" :class="{ 'animate-spin': isLoading }" />
             <span>Refresh</span>
           </button>
-          <button
-            @click="$emit('navigate', 'register')"
-            class="bg-[#00a67e] hover:bg-[#008a61] text-white px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-colors shadow-sm flex items-center space-x-2 cursor-pointer"
-          >
-            <UserPlus :size="17" />
-            <span>Admit New Outpatient</span>
-          </button>
         </div>
       </div>
 
@@ -94,7 +87,7 @@
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Search by patient name, ID (e.g. PAT-004), or diagnosis..."
+              placeholder="Search by patient name, diagnosis, or reason for visit..."
               class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors bg-white shadow-xs"
             />
             <button v-if="searchQuery" @click="searchQuery = ''" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -132,7 +125,6 @@
           <table class="w-full text-left border-collapse min-w-[950px]">
             <thead>
               <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
-                <th class="px-5 py-3.5">Patient ID</th>
                 <th class="px-5 py-3.5">Patient Name</th>
                 <th class="px-5 py-3.5">Admission Type</th>
                 <th class="px-5 py-3.5">Previous Admission Date</th>
@@ -147,14 +139,7 @@
                 :key="record.admission_id"
                 class="hover:bg-blue-50/30 transition-colors"
               >
-                <!-- 1. Patient ID -->
-                <td class="px-5 py-4 font-mono font-bold text-gray-700">
-                  <span class="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-800 border border-gray-200">
-                    PAT-{{ String(record.patient_id).padStart(4, '0') }}
-                  </span>
-                </td>
-
-                <!-- 2. Patient Name -->
+                <!-- 1. Patient Name -->
                 <td class="px-5 py-4">
                   <div class="font-bold text-sm text-gray-900">{{ record.patient_name }}</div>
                   <div class="text-[11px] text-gray-400 mt-0.5">
@@ -299,8 +284,7 @@
               <div class="bg-gray-50 rounded-xl p-4 border border-gray-200/80">
                 <div class="flex items-center justify-between">
                   <div>
-                    <span class="font-mono text-xs font-bold text-gray-500">PAT-{{ String(recordToReadmit?.patient_id).padStart(4, '0') }}</span>
-                    <h4 class="font-bold text-base text-gray-900 mt-0.5">{{ recordToReadmit?.patient_name }}</h4>
+                    <h4 class="font-bold text-base text-gray-900">{{ recordToReadmit?.patient_name }}</h4>
                     <p class="text-xs text-gray-500 mt-0.5">
                       {{ recordToReadmit?.age ? recordToReadmit.age + ' yrs old' : '' }} · {{ recordToReadmit?.gender || 'N/A' }}
                     </p>
@@ -359,9 +343,14 @@
                 </div>
 
                 <!-- If Inpatient / Emergency / Transfer: Ward & Physician -->
-                <div v-if="readmitForm.admissionType !== 'Outpatient'" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div v-if="readmitForm.admissionType !== 'Outpatient'" class="space-y-3 pt-1">
                   <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Ward Assignment</label>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="block text-xs font-semibold text-gray-700">Ward Assignment</label>
+                      <span v-if="selectedWardDetails" class="text-[10px] font-bold" :class="(selectedWardDetails.available_beds || 0) > 0 ? 'text-emerald-600' : 'text-red-500'">
+                        {{ selectedWardDetails.available_beds || 0 }} / {{ selectedWardDetails.bed_capacity || 0 }} Beds Available
+                      </span>
+                    </div>
                     <select
                       v-model="readmitForm.ward"
                       class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none bg-white cursor-pointer"
@@ -371,29 +360,28 @@
                         v-for="w in activeWardsList"
                         :key="w.id"
                         :value="w.name"
+                        :disabled="(w.available_beds || 0) <= 0"
+                        :class="{'text-gray-400 bg-gray-50': (w.available_beds || 0) <= 0}"
                       >
-                        {{ w.name }} ({{ w.available_beds }} beds avail)
+                        {{ w.name }} {{ (w.available_beds || 0) <= 0 ? '(Full - 0 beds available)' : '(' + w.available_beds + ' beds avail)' }}
                       </option>
                     </select>
+                    <p v-if="selectedWardDetails && (selectedWardDetails.available_beds || 0) <= 0" class="text-[11px] text-red-500 mt-1 font-medium">
+                      ⚠️ Puno na ang ward na kini (0 available beds). Palihug pagpili og laing ward.
+                    </p>
                   </div>
 
                   <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Room / Bed</label>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="block text-xs font-semibold text-gray-700">Attending Physician</label>
+                      <span class="text-[10px] text-gray-400 italic">Dili pwedi ilisan diri (sa Admitted Patients List ilisan)</span>
+                    </div>
                     <input
-                      v-model="readmitForm.room_number"
+                      :value="readmitForm.physician || 'No physician assigned'"
                       type="text"
-                      placeholder="e.g. Room 101, Bed 2"
-                      class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
-                    />
-                  </div>
-
-                  <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Attending Physician</label>
-                    <input
-                      v-model="readmitForm.physician"
-                      type="text"
-                      placeholder="e.g. Dr. Santos"
-                      class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                      disabled
+                      readonly
+                      class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs bg-gray-100 text-gray-600 cursor-not-allowed select-none font-medium"
                     />
                   </div>
                 </div>
@@ -446,7 +434,6 @@ import { useDataStore } from '@/stores/dataStore';
 import {
   History,
   RotateCw,
-  UserPlus,
   UserCheck,
   ClipboardList,
   Users,
@@ -475,13 +462,17 @@ const isReadmitting = ref(false);
 const readmitForm = ref({
   admissionType: 'Outpatient',
   ward: '',
-  room_number: '',
   physician: '',
   chief_complaint: ''
 });
 
 const activeWardsList = computed(() => {
   return (dataStore.wards || []).filter(w => w.status === 'Active');
+});
+
+const selectedWardDetails = computed(() => {
+  if (!readmitForm.value.ward) return null;
+  return (dataStore.wards || []).find(w => w.name === readmitForm.value.ward);
 });
 
 onMounted(async () => {
@@ -546,7 +537,6 @@ function promptReadmit(record) {
   readmitForm.value = {
     admissionType: 'Outpatient',
     ward: '',
-    room_number: '',
     physician: record.attending_physician || '',
     chief_complaint: ''
   };
@@ -561,6 +551,15 @@ function closeReadmitModal() {
 async function executeReadmission() {
   if (!recordToReadmit.value) return;
 
+  // Validation: if non-outpatient ward is chosen, ensure it has available beds
+  if (readmitForm.value.admissionType !== 'Outpatient' && readmitForm.value.ward) {
+    const chosenWard = (dataStore.wards || []).find(w => w.name === readmitForm.value.ward);
+    if (chosenWard && (chosenWard.available_beds || 0) <= 0) {
+      alert('Puno na ang napiling ward (0 available beds). Palihug pagpili og laing ward nga may bakante.');
+      return;
+    }
+  }
+
   isReadmitting.value = true;
   const target = recordToReadmit.value;
 
@@ -568,7 +567,6 @@ async function executeReadmission() {
     const extraData = {};
     if (readmitForm.value.admissionType !== 'Outpatient') {
       if (readmitForm.value.ward) extraData.ward = readmitForm.value.ward;
-      if (readmitForm.value.room_number) extraData.room_number = readmitForm.value.room_number;
       if (readmitForm.value.physician) extraData.physician = readmitForm.value.physician;
     }
     if (readmitForm.value.chief_complaint) {
