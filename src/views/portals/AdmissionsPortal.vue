@@ -131,13 +131,14 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { User, LayoutDashboard, Users, Bed, FileText, UserCog, BarChart2, LogOut, ChevronDown, Settings } from 'lucide-vue-next';
+import { User, LayoutDashboard, Users, Bed, FileText, UserCog, BarChart2, LogOut, ChevronDown, Settings, History } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import AdmissionsDashboard from '@/components/admissions/AdmissionsDashboard.vue';
 import PatientList from '@/components/admissions/PatientList.vue';
 import PatientRecords from '@/components/admissions/PatientRecords.vue';
+import OutpatientHistory from '@/components/admissions/OutpatientHistory.vue';
 import WardManagement from '@/components/admissions/WardManagement.vue';
 import UserManagement from '@/components/admissions/UserManagement.vue';
 import SystemSettings from '@/components/admissions/SystemSettings.vue';
@@ -163,6 +164,7 @@ onMounted(async () => {
   document.addEventListener('click', closeDropdown);
   await Promise.all([
     dataStore.fetchPatients(),
+    dataStore.fetchOutpatientHistory(),
     dataStore.fetchUsers(),
     dataStore.fetchActivityLogs(),
     dataStore.fetchWards()
@@ -173,6 +175,7 @@ onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'patients', label: 'Patients', icon: Users },
+  { id: 'outpatient-history', label: 'Outpatient History', icon: History },
   { id: 'wards', label: 'Ward Management', icon: Bed },
   { id: 'records', label: 'Records', icon: FileText },
   { id: 'reports', label: 'Activity Logs', icon: BarChart2 },
@@ -190,6 +193,8 @@ function selectModule(moduleId) {
 function handleNavigate(target) {
   if (target === 'register' || target === 'patients' || target === 'discharge') {
     selectModule('patients');
+  } else if (target === 'outpatient-history' || target === 'outpatient') {
+    selectModule('outpatient-history');
   } else if (target === 'reports' || target === 'activity' || target === 'activity-logs') {
     selectModule('reports');
   } else if (target === 'wards') {
@@ -205,6 +210,7 @@ function getCurrentModuleComponent() {
   const components = {
     dashboard: AdmissionsDashboard,
     patients: PatientList,
+    'outpatient-history': OutpatientHistory,
     wards: WardManagement,
     records: PatientRecords,
     reports: ReportsScreen,

@@ -39,9 +39,24 @@
           <tbody class="divide-y divide-gray-50">
             <tr v-for="patient in filteredPatients" :key="patient.id" class="hover:bg-gray-50 transition-colors">
               <td class="px-6 py-4">
-                <button @click="viewPatientDetails(patient)" class="font-bold text-[#00a67e] text-sm hover:underline text-left focus:outline-none">
-                  {{ patient.name }}
-                </button>
+                <div class="flex items-center space-x-2">
+                  <button @click="viewPatientDetails(patient)" class="font-bold text-[#00a67e] text-sm hover:underline text-left focus:outline-none">
+                    {{ patient.name }}
+                  </button>
+                  <span
+                    v-if="patient.admissionType === 'Outpatient'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                    title="Outpatient: Visible only to Admissions Admin"
+                  >
+                    Outpatient
+                  </span>
+                  <span
+                    v-else-if="patient.admissionType && patient.admissionType !== 'Inpatient'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600"
+                  >
+                    {{ patient.admissionType }}
+                  </span>
+                </div>
               </td>
               <td class="px-6 py-4 text-sm text-gray-600">
                 {{ patient.age }}
