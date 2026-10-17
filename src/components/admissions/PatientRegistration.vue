@@ -143,7 +143,18 @@
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Date & Time <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="block text-xs font-semibold text-gray-700">Admission Date & Time <span class="text-red-500">*</span></label>
+                    <button
+                      type="button"
+                      @click="form.admissionDate = getNowDateTimeLocal()"
+                      class="text-[11px] text-[#00a67e] hover:text-[#008f6b] font-medium flex items-center space-x-1 cursor-pointer transition-colors"
+                      title="Set to exact current date and time"
+                    >
+                      <Clock :size="12" />
+                      <span>Set Current Time</span>
+                    </button>
+                  </div>
                   <input v-model="form.admissionDate" type="datetime-local" :min="minAdmissionDate" @change="validateAdmissionDate" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
                 </div>
                 <div>
@@ -231,7 +242,8 @@
 import { ref, watch, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
-import { UserPlus, X } from 'lucide-vue-next';
+import { UserPlus, X, Clock } from 'lucide-vue-next';
+import { formatForDateTimeLocal, getNowDateTimeLocal, getTodayStartISO } from '@/utils/dateFormatter';
 
 const props = defineProps({
   show: {
@@ -252,6 +264,14 @@ const isSubmitting = ref(false);
 onMounted(async () => {
   if (!dataStore.wards || dataStore.wards.length === 0) {
     await dataStore.fetchWards();
+  }
+});
+
+// Watch modal visibility to refresh admissionDate to exact current time when opening for new patient
+watch(() => props.show, (isOpen) => {
+  if (isOpen && !props.patientToEdit) {
+    resetForm();
+    form.value.admissionDate = getNowDateTimeLocal();
   }
 });
 
@@ -291,36 +311,6 @@ const selectedWardDetails = computed(() => {
 const doctors = computed(() => {
   return dataStore.users.filter((u) => u.role === 'Doctor' && u.status === 'Active');
 });
-
-function getNowDateTimeLocal() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function getTodayStartISO() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T00:00`;
-}
-
-function formatForDateTimeLocal(dateVal) {
-  if (!dateVal) return getNowDateTimeLocal();
-  if (typeof dateVal === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dateVal)) {
-    return dateVal.slice(0, 16);
-  }
-  if (typeof dateVal === 'string' && /^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}/.test(dateVal)) {
-    return dateVal.slice(0, 10) + 'T' + dateVal.slice(11, 16);
-  }
-  try {
-    const d = new Date(dateVal);
-    if (isNaN(d.getTime())) return getNowDateTimeLocal();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  } catch (e) {
-    return getNowDateTimeLocal();
-  }
-}
 
 // Strict backdate prevention: minimum selectable date is start of today (00:00)
 const minAdmissionDate = computed(() => {
@@ -480,11 +470,13 @@ function resetForm() {
     contactNumber: '',
     address: '',
     physician: '',
+    chiefComplaint: '',
     condition: '',
+    comorbidities: '',
     height: null,
     weight: null,
     bloodType: '',
-    allergies: '',
+    allergies: [],
     ward: '',
     admissionDate: getNowDateTimeLocal(),
     admissionType: 'Emergency',

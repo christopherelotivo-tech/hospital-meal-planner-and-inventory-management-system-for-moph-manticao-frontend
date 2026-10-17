@@ -598,7 +598,8 @@ async function executeReadmission() {
 function formatDatePart(dateStr) {
   if (!dateStr) return 'Not Recorded';
   try {
-    const d = new Date(dateStr);
+    const str = String(dateStr).includes(' ') && !String(dateStr).includes('T') ? String(dateStr).replace(' ', 'T') : dateStr;
+    const d = new Date(str);
     if (isNaN(d.getTime())) return 'Not Recorded';
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   } catch (e) {
@@ -609,7 +610,8 @@ function formatDatePart(dateStr) {
 function formatTimePart(dateStr) {
   if (!dateStr) return '';
   try {
-    const d = new Date(dateStr);
+    const str = String(dateStr).includes(' ') && !String(dateStr).includes('T') ? String(dateStr).replace(' ', 'T') : dateStr;
+    const d = new Date(str);
     if (isNaN(d.getTime())) return '';
     return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   } catch (e) {

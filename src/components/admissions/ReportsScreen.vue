@@ -189,7 +189,8 @@ const activityLogs = computed(() => {
 
 function formatTime(timeStr) {
   if (!timeStr) return '';
-  const d = new Date(timeStr);
+  const str = String(timeStr).includes(' ') && !String(timeStr).includes('T') ? String(timeStr).replace(' ', 'T') : timeStr;
+  const d = new Date(str);
   return d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
 }
 

@@ -1051,7 +1051,10 @@ function formatList(val) {
 }
 
 function formatDateTime(dateString) {
-  const date = new Date(dateString);
+  if (!dateString) return '—';
+  const str = String(dateString).includes(' ') && !String(dateString).includes('T') ? String(dateString).replace(' ', 'T') : String(dateString);
+  const date = new Date(str);
+  if (isNaN(date.getTime())) return String(dateString);
   return date.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',

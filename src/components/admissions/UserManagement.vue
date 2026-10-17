@@ -202,7 +202,8 @@ const filteredUsers = computed(() => {
 
 function formatModifiedDate(dateStr) {
   if (!dateStr) return 'N/A';
-  const d = new Date(dateStr);
+  const str = String(dateStr).includes(' ') && !String(dateStr).includes('T') ? String(dateStr).replace(' ', 'T') : dateStr;
+  const d = new Date(str);
   if (isNaN(d.getTime())) return 'Recently';
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 }

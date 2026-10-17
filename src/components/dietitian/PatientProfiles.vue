@@ -659,7 +659,9 @@ function formatDate(dateStr) {
 
 function formatDateTime(dateStr) {
   if (!dateStr) return 'N/A';
-  const date = new Date(dateStr);
+  const str = String(dateStr).includes(' ') && !String(dateStr).includes('T') ? String(dateStr).replace(' ', 'T') : String(dateStr);
+  const date = new Date(str);
+  if (isNaN(date.getTime())) return String(dateStr);
   const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const formattedTime = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   return `${formattedDate} • ${formattedTime}`;

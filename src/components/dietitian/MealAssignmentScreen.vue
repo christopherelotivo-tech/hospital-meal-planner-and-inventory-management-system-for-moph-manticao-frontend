@@ -1311,7 +1311,8 @@ function formatDate(dateStr) {
 function formatDateTime(dateStr) {
   if (!dateStr) return 'Not recorded';
   try {
-    const d = new Date(dateStr);
+    const str = String(dateStr).includes(' ') && !String(dateStr).includes('T') ? String(dateStr).replace(' ', 'T') : dateStr;
+    const d = new Date(str);
     if (isNaN(d.getTime())) return dateStr;
     return d.toLocaleDateString('en-US', {
       month: 'short',

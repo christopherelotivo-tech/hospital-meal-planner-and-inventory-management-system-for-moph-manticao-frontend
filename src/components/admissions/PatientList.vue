@@ -150,6 +150,7 @@ import { ref, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
 import { Search, UserPlus, Users } from 'lucide-vue-next';
+import { formatDateTime } from '@/utils/dateFormatter';
 import PatientRegistration from './PatientRegistration.vue';
 import PatientDetailsModal from './PatientDetailsModal.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -194,12 +195,6 @@ const filteredPatients = computed(() => {
   });
 });
 
-function formatDateTime(dateString) {
-  const date = new Date(dateString);
-  const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const formattedTime = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  return `${formattedDate} • ${formattedTime}`;
-}
 
 function confirmDischarge(patient) {
   patientToDischarge.value = patient;

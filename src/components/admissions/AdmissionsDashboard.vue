@@ -4,11 +4,15 @@
     <!-- Zone 1: Top Context Header -->
     <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6 bg-gradient-to-r from-green-600 to-green-500">
       <div>
-        <h2 class="text-2xl font-semibold tracking-tight">Good morning, Admissions {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">{{ greeting }}, Admissions {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
         <p class="text-green-50 text-sm mt-1">System Status: Online</p>
       </div>
       <div class="text-right hidden sm:block">
-        <p class="font-medium">{{ currentDate }}</p>
+        <p class="text-xs uppercase tracking-wider text-green-100 font-semibold">{{ currentDate }}</p>
+        <p class="text-2xl font-bold font-mono tracking-tight mt-1 text-white flex items-center justify-end space-x-2">
+          <Clock :size="20" class="text-green-100" />
+          <span>{{ currentTime }}</span>
+        </p>
       </div>
     </div>
 
@@ -133,8 +137,11 @@ import {
   History
 } from 'lucide-vue-next';
 
+import { useRealtimeClock } from '@/composables/useRealtimeClock';
+
 const dataStore = useDataStore();
 const authStore = useAuthStore();
+const { currentDate, currentTime, greeting } = useRealtimeClock();
 
 onMounted(async () => {
   await Promise.all([
@@ -152,7 +159,6 @@ const totalHospitalBeds = computed(() => {
   }
   return 80;
 });
-const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
 
 const activePatients = computed(() => {
   return dataStore.patients.filter((p) => p.status === 'Active').length;

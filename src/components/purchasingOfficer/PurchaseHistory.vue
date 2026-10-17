@@ -8,7 +8,11 @@
         <p class="text-violet-100 text-sm mt-1">Log daily market purchases — inventory updates automatically</p>
       </div>
       <div class="text-right hidden sm:block">
-        <p class="font-medium text-sm">{{ currentDate }}</p>
+        <p class="text-xs uppercase tracking-wider text-violet-100 font-semibold">{{ currentDate }}</p>
+        <p class="text-2xl font-bold font-mono tracking-tight mt-1 text-white flex items-center justify-end space-x-2">
+          <Clock :size="20" class="text-violet-100" />
+          <span>{{ currentTime }}</span>
+        </p>
       </div>
     </div>
 
@@ -139,10 +143,11 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
-import { ShoppingBag, Calendar, TrendingUp, Search, Plus, X, Info, MapPin, CheckCircle, Trash2 } from 'lucide-vue-next';
+import { ShoppingBag, Calendar, TrendingUp, Search, Plus, X, Info, MapPin, CheckCircle, Trash2, Clock } from 'lucide-vue-next';
+import { useRealtimeClock } from '@/composables/useRealtimeClock';
 
 const dataStore = useDataStore();
-const currentDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
+const { currentDate, currentTime, greeting } = useRealtimeClock();
 
 const searchQuery = ref('');
 const selectedOrder = ref(null);

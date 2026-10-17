@@ -193,7 +193,7 @@
 
 
 import { User, X } from 'lucide-vue-next';
-
+import { formatDateTime } from '@/utils/dateFormatter';
 
 defineProps({
   show: {
@@ -207,14 +207,6 @@ defineProps({
 });
 
 defineEmits(['close', 'edit']);
-
-function formatDateTime(dateString) {
-  if (!dateString) return 'N/A';
-  const date = new Date(dateString);
-  const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const formattedTime = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  return `${formattedDate} • ${formattedTime}`;
-}
 </script>
 
 <style scoped>

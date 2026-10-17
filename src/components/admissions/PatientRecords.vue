@@ -65,6 +65,7 @@
 
 import { ref, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { formatDateTime } from '@/utils/dateFormatter';
 
 import PatientDetailsModal from './PatientDetailsModal.vue';
 import PatientRegistration from './PatientRegistration.vue';
@@ -84,13 +85,6 @@ const showAdmitModal = ref(false);
 const selectedPatient = ref(null);
 const selectedPatientToEdit = ref(null);
 
-function formatDateTime(dateString) {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const formattedTime = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  return `${formattedDate} • ${formattedTime}`;
-}
 
 function viewPatientDetails(patient) {
   selectedPatient.value = patient;

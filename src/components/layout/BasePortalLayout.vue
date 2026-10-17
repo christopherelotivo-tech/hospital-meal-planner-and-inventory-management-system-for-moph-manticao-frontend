@@ -10,7 +10,13 @@
         <slot name="mobile-topbar-title">
           <h1 class="text-lg font-bold">Portal</h1>
         </slot>
-        <slot name="mobile-topbar-right"></slot>
+        <div class="flex items-center space-x-2">
+          <div class="flex items-center space-x-1.5 text-[11px] font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>{{ currentTime }}</span>
+          </div>
+          <slot name="mobile-topbar-right"></slot>
+        </div>
       </div>
 
       <!-- Slide-out Menu -->
@@ -59,7 +65,18 @@
             </div>
           </div>
           
-          <div class="flex items-center space-x-6 relative">
+          <div class="flex items-center space-x-4 lg:space-x-6 relative">
+            <!-- Realtime Live Clock & Date Badge -->
+            <div class="hidden md:flex items-center space-x-2.5 px-3.5 py-1.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 rounded-xl transition-all shadow-xs select-none">
+              <span class="flex h-2 w-2 relative">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              <span class="text-xs font-medium text-slate-600">{{ currentShortDate }}</span>
+              <span class="text-slate-300">|</span>
+              <span class="text-xs font-bold font-mono text-slate-800 tracking-tight">{{ currentTime }}</span>
+            </div>
+
             <slot name="topbar-right"></slot>
           </div>
         </div>
@@ -87,9 +104,11 @@
 import { ref } from 'vue';
 import { Menu } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/authStore';
+import { useRealtimeClock } from '@/composables/useRealtimeClock';
 import ForcePasswordChangeModal from '@/components/ForcePasswordChangeModal.vue';
 
 const authStore = useAuthStore();
+const { currentShortDate, currentTime } = useRealtimeClock();
 
 const props = defineProps({
   contentPaddingClass: {

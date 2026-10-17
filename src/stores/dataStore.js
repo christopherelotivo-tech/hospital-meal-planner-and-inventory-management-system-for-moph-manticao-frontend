@@ -681,7 +681,15 @@ export const useDataStore = defineStore('data', () => {
         height: patient.height || null,
         weight: patient.weight || null,
         blood_type: patient.bloodType || null,
-        admission_date: patient.admissionDate ? patient.admissionDate.replace('T', ' ') : null,
+        admission_date: (() => {
+          if (!patient.admissionDate) return null;
+          let val = String(patient.admissionDate).replace('T', ' ').trim();
+          if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(val)) {
+            const sec = String(new Date().getSeconds()).padStart(2, '0');
+            val = `${val}:${sec}`;
+          }
+          return val;
+        })(),
         admission_type: patient.admissionType || 'Emergency',
         emergency_contact_name: patient.emergencyContactName || null,
         emergency_contact_rel: patient.emergencyContactRel || null,
@@ -735,7 +743,14 @@ export const useDataStore = defineStore('data', () => {
       if (updates.height !== undefined) payload.height = updates.height || null;
       if (updates.weight !== undefined) payload.weight = updates.weight || null;
       if (updates.bloodType !== undefined) payload.blood_type = updates.bloodType || null;
-      if (updates.admissionDate !== undefined) payload.admission_date = updates.admissionDate ? updates.admissionDate.replace('T', ' ') : null;
+      if (updates.admissionDate !== undefined) {
+        let val = updates.admissionDate ? String(updates.admissionDate).replace('T', ' ').trim() : null;
+        if (val && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(val)) {
+          const sec = String(new Date().getSeconds()).padStart(2, '0');
+          val = `${val}:${sec}`;
+        }
+        payload.admission_date = val;
+      }
       if (updates.admissionType !== undefined) payload.admission_type = updates.admissionType || null;
 
       if (updates.emergencyContactName !== undefined) payload.emergency_contact_name = updates.emergencyContactName || null;
