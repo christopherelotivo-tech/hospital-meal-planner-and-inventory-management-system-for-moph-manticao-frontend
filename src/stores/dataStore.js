@@ -41,6 +41,7 @@ export const useDataStore = defineStore('data', () => {
     daily_budget_limit: 150
   });
   const wards = ref([]);
+  const outpatientHistory = ref([]);
   const wardSummary = ref({
     total_wards: 0,
     active_wards: 0,
@@ -106,6 +107,7 @@ export const useDataStore = defineStore('data', () => {
           ward: p.ward || '',
           room: p.room_number || '',
           admissionDate: p.admission_date || '',
+          dischargeDate: p.discharge_date || '',
           admissionType: p.admission_type || 'Emergency',
           emergencyContactName: p.emergency_contact_name || '',
           emergencyContactRel: p.emergency_contact_rel || '',
@@ -774,6 +776,34 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  async function fetchOutpatientHistory(availableOnly = false) {
+    try {
+      const url = availableOnly ? '/outpatient-history?available_for_readmission=true' : '/outpatient-history';
+      const response = await api.get(url);
+      outpatientHistory.value = response.data || [];
+      return outpatientHistory.value;
+    } catch (e) {
+      console.error('Error fetching outpatient history:', e);
+      return [];
+    }
+  }
+
+  async function readmitPatient(patientId, admissionType = 'Outpatient') {
+    try {
+      const response = await api.post(`/patients/${patientId}/readmit`, { admission_type: admissionType });
+      await Promise.all([
+        fetchPatients(),
+        fetchOutpatientHistory(),
+        fetchActivityLogs(),
+        fetchWards()
+      ]);
+      return response.data;
+    } catch (e) {
+      console.error('Error readmitting patient:', e);
+      throw e;
+    }
+  }
+
   async function addPrescription(prescription) {
     try {
       // Find all existing prescriptions for this patient
@@ -1436,6 +1466,9 @@ export const useDataStore = defineStore('data', () => {
     deleteIngredientMapping,
     verifyIngredient,
     acknowledgeIngredientReview,
-    approveIngredientMapping
+    approveIngredientMapping,
+    outpatientHistory,
+    fetchOutpatientHistory,
+    readmitPatient
   };
 });

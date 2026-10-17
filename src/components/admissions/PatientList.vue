@@ -78,16 +78,27 @@
                 </span>
               </td>
               <td class="px-6 py-4">
-                <button
-                  v-if="patient.status !== 'Discharged'"
-                  @click="confirmDischarge(patient)"
-                  class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm text-center leading-tight whitespace-nowrap min-w-[100px]"
-                >
-                  Discharge
-                </button>
-                <span v-else class="text-gray-400 text-xs font-bold italic block text-center min-w-[100px]">
-                  Discharged
-                </span>
+                <div class="flex items-center space-x-2">
+                  <button
+                    @click="openDirectEditModal(patient)"
+                    class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-emerald-50 text-gray-700 hover:text-[#00a67e] hover:border-emerald-300 text-xs font-bold transition-all shadow-xs flex items-center space-x-1 whitespace-nowrap cursor-pointer"
+                    title="Update Returning/Current Patient Information"
+                  >
+                    <Edit2 :size="13" />
+                    <span>Update</span>
+                  </button>
+
+                  <button
+                    v-if="patient.status !== 'Discharged'"
+                    @click="confirmDischarge(patient)"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm text-center leading-tight whitespace-nowrap cursor-pointer"
+                  >
+                    Discharge
+                  </button>
+                  <span v-else class="text-gray-400 text-xs font-bold italic block text-center min-w-[70px]">
+                    Discharged
+                  </span>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -134,7 +145,7 @@
 import { ref, computed } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
-import { Search, UserPlus, Users } from 'lucide-vue-next';
+import { Search, UserPlus, Users, Edit2 } from 'lucide-vue-next';
 import PatientRegistration from './PatientRegistration.vue';
 import PatientDetailsModal from './PatientDetailsModal.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -216,6 +227,11 @@ function viewPatientDetails(patient) {
 function openEditModal() {
   showDetailsModal.value = false;
   selectedPatientToEdit.value = selectedPatient.value;
+  showAdmitModal.value = true;
+}
+
+function openDirectEditModal(patient) {
+  selectedPatientToEdit.value = patient;
   showAdmitModal.value = true;
 }
 
