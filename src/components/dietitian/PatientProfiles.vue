@@ -217,16 +217,6 @@
                   <span v-if="selectedPrescription" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                     ✓ Active Physician Order
                   </span>
-                  <button 
-                    v-if="selectedPrescription"
-                    type="button"
-                    @click="goToMealAssignment"
-                    class="hidden sm:inline-flex items-center px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-2xs hover:shadow-xs transition-colors"
-                    title="Assign meals for this patient"
-                  >
-                    <Utensils :size="12" class="mr-1.5" />
-                    <span>Assign Meals</span>
-                  </button>
                   <span v-else class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
                     ⚠ Pending Doctor Prescription
                   </span>
@@ -494,27 +484,9 @@
               <button
                 type="button"
                 @click="closeModal"
-                class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors"
+                class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
               >
                 Close View
-              </button>
-              <button
-                v-if="!selectedPrescription"
-                disabled
-                class="px-5 py-2.5 bg-gray-100 text-gray-400 text-xs font-bold rounded-xl border border-gray-200 cursor-not-allowed flex items-center space-x-1.5"
-                title="Attending doctor must prescribe a diet before meals can be assigned"
-              >
-                <Lock :size="13" class="text-gray-400" />
-                <span>Prescription Required to Assign Meals</span>
-              </button>
-              <button
-                v-else
-                type="button"
-                @click="goToMealAssignment"
-                class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center space-x-1.5 shadow-sm"
-              >
-                <Utensils :size="14" />
-                <span>Assign Meals for this Patient</span>
               </button>
             </div>
           </div>
@@ -540,11 +512,10 @@ import {
   AlertCircle,
   Lock,
   Stethoscope,
-  ShieldCheck,
-  Utensils
+  ShieldCheck
 } from 'lucide-vue-next';
 
-const emit = defineEmits(['navigate', 'navigate-with-patient']);
+const emit = defineEmits(['navigate']);
 const dataStore = useDataStore();
 
 const searchQuery = ref('');
@@ -633,18 +604,6 @@ function closeModal() {
   setTimeout(() => {
     selectedPatient.value = null;
   }, 200);
-}
-
-function goToMealAssignment() {
-  if (!selectedPatient.value) return;
-  const patientId = selectedPatient.value.id;
-  dataStore.requestMealAssignment(patientId);
-  isModalOpen.value = false;
-  selectedPatient.value = null;
-  emit('navigate-with-patient', {
-    module: 'meals',
-    patientId: patientId
-  });
 }
 
 function formatDate(dateStr) {
