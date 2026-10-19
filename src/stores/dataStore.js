@@ -915,13 +915,16 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
-  async function updateCalorieTarget(assignmentId, newTarget, reason) {
+  async function updateCalorieTarget(assignmentId, newTarget, reason, date = null) {
     try {
       const res = await api.patch(`/meal-assignments/${assignmentId}/calorie-target`, {
         new_target: parseInt(newTarget),
         reason: reason
       });
       await fetchAllMealAssignments();
+      if (date) {
+        await fetchMealAssignments(date);
+      }
       return res.data;
     } catch (e) {
       console.error('Error updating calorie target:', e);

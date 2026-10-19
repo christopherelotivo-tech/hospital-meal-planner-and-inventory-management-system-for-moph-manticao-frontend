@@ -1230,19 +1230,25 @@ async function saveCalorieTargetAdjustment() {
 
   isSavingTarget.value = true;
   try {
-    // If meal assignment is already persisted in DB, save immediately via API
-    if (editingMeal.value?.id) {
-      await dataStore.updateCalorieTarget(editingMeal.value.id, val, editTargetForm.value.reason);
+    // If meal assignment is already persisted in DB (numeric ID), save immediately via API
+    const hasPersistedId = editingMeal.value?.id && !isNaN(Number(editingMeal.value.id));
+    if (hasPersistedId) {
+      await dataStore.updateCalorieTarget(
+        editingMeal.value.id,
+        val,
+        editTargetForm.value.reason || 'Reset to BMI default',
+        modalForm.value.date
+      );
       if (editingMeal.value) {
         editingMeal.value.calorieTarget = val;
-        editingMeal.value.targetSource = 'manual';
-        editingMeal.value.targetAdjustmentReason = editTargetForm.value.reason;
+        editingMeal.value.targetSource = (val === originalCalorieTarget.value) ? 'automatic' : 'manual';
+        editingMeal.value.targetAdjustmentReason = editTargetForm.value.reason || '';
       }
     }
 
     currentCalorieTarget.value = val;
     calorieTargetSource.value = (val === originalCalorieTarget.value) ? 'automatic' : 'manual';
-    calorieTargetReason.value = editTargetForm.value.reason;
+    calorieTargetReason.value = editTargetForm.value.reason || '';
     calorieTargetAdjustedBy.value = authStore.currentUser?.name || 'Dietitian';
     calorieTargetAdjustedAt.value = new Date().toISOString();
 
