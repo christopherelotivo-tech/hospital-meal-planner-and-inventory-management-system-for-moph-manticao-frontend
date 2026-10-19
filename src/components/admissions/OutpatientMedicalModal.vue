@@ -135,7 +135,12 @@
 
               <!-- Other Medical Details (Vitals / Baseline) -->
               <div class="pt-2 border-t border-gray-100">
-                <span class="block text-[11px] font-bold text-gray-400 uppercase mb-2">Other Clinical Baseline Information</span>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="block text-[11px] font-bold text-gray-400 uppercase">Other Clinical Baseline Information</span>
+                  <span v-if="hasComorbidities" class="text-[10px] text-gray-400 font-medium hidden sm:inline">
+                    Click Co-morbidities to view all details
+                  </span>
+                </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-100 text-center">
                     <span class="text-[10px] uppercase font-bold text-gray-400 block">Height</span>
@@ -155,11 +160,106 @@
                       {{ record.blood_type || 'Not Recorded' }}
                     </span>
                   </div>
-                  <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-100 text-center">
-                    <span class="text-[10px] uppercase font-bold text-gray-400 block">Co-morbidities</span>
-                    <span class="text-xs font-bold text-gray-700 mt-0.5 block truncate" :title="record.comorbidities">
-                      {{ record.comorbidities || 'Not Recorded' }}
-                    </span>
+                  
+                  <!-- Co-morbidities Dropdown Box -->
+                  <div class="relative" ref="comorbiditiesDropdownRef">
+                    <button
+                      type="button"
+                      @click="toggleComorbiditiesDropdown"
+                      :disabled="!hasComorbidities"
+                      class="w-full h-full p-2.5 rounded-xl border text-center transition-all flex flex-col justify-between items-center group focus:outline-none"
+                      :class="[
+                        hasComorbidities 
+                          ? 'bg-gray-50 hover:bg-emerald-50/50 border-gray-200 hover:border-emerald-300 cursor-pointer shadow-2xs' 
+                          : 'bg-gray-50 border-gray-100 cursor-default',
+                        comorbiditiesDropdownOpen ? 'ring-2 ring-emerald-500/20 border-emerald-500 bg-emerald-50/40' : ''
+                      ]"
+                      :title="hasComorbidities ? 'Click to view all co-morbidities' : 'No co-morbidities recorded'"
+                    >
+                      <div class="w-full flex items-center justify-center space-x-1">
+                        <span class="text-[10px] uppercase font-bold text-gray-400 group-hover:text-gray-600 transition-colors">Co-morbidities</span>
+                        <ChevronDown 
+                          v-if="hasComorbidities" 
+                          :size="12" 
+                          class="text-gray-400 group-hover:text-emerald-600 transition-transform duration-200" 
+                          :class="{ 'rotate-180 text-emerald-600': comorbiditiesDropdownOpen }" 
+                        />
+                      </div>
+                      <div class="w-full flex items-center justify-center space-x-1 mt-0.5">
+                        <span class="text-xs font-bold text-gray-700 truncate max-w-[100px] sm:max-w-[110px]" :title="record.comorbidities">
+                          {{ record.comorbidities || 'Not Recorded' }}
+                        </span>
+                        <span 
+                          v-if="parsedComorbidities.length > 1" 
+                          class="shrink-0 text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 leading-none"
+                        >
+                          +{{ parsedComorbidities.length - 1 }}
+                        </span>
+                      </div>
+                    </button>
+
+                    <!-- Dropdown Menu Popover -->
+                    <transition
+                      enter-active-class="transition duration-150 ease-out"
+                      enter-from-class="opacity-0 scale-95 translate-y-1"
+                      enter-to-class="opacity-100 scale-100 translate-y-0"
+                      leave-active-class="transition duration-100 ease-in"
+                      leave-from-class="opacity-100 scale-100 translate-y-0"
+                      leave-to-class="opacity-0 scale-95 translate-y-1"
+                    >
+                      <div
+                        v-if="comorbiditiesDropdownOpen && hasComorbidities"
+                        class="absolute right-0 top-full mt-2 w-72 sm:w-80 max-w-[90vw] bg-white rounded-2xl shadow-2xl border border-gray-200/90 p-4 z-50 text-left"
+                      >
+                        <!-- Dropdown Header -->
+                        <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-gray-100">
+                          <div class="flex items-center space-x-2">
+                            <div class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                              <Activity :size="14" />
+                            </div>
+                            <div>
+                              <h4 class="text-xs font-bold text-gray-800">Co-morbidities</h4>
+                              <p class="text-[10px] text-gray-400 leading-none">Underlying Conditions</p>
+                            </div>
+                          </div>
+                          <div class="flex items-center space-x-1.5">
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
+                              {{ parsedComorbidities.length }} {{ parsedComorbidities.length === 1 ? 'Condition' : 'Conditions' }}
+                            </span>
+                            <button
+                              type="button"
+                              @click.stop="comorbiditiesDropdownOpen = false"
+                              class="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100 transition-colors"
+                              title="Close"
+                            >
+                              <X :size="14" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <!-- Parsed List of Conditions -->
+                        <div class="space-y-1.5 max-h-52 overflow-y-auto custom-scrollbar pr-1">
+                          <div
+                            v-for="(item, index) in parsedComorbidities"
+                            :key="index"
+                            class="flex items-start space-x-2.5 p-2 rounded-xl bg-gray-50 hover:bg-emerald-50/50 border border-gray-100 transition-colors"
+                          >
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0"></span>
+                            <span class="text-xs font-semibold text-gray-800 leading-snug break-words">
+                              {{ item }}
+                            </span>
+                          </div>
+                        </div>
+
+                        <!-- Full Recorded String (if long) -->
+                        <div v-if="record.comorbidities && record.comorbidities.length > 25" class="mt-3 pt-2.5 border-t border-gray-100">
+                          <span class="block text-[9px] uppercase font-bold text-gray-400 mb-1">Complete Clinical Text</span>
+                          <p class="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-xl border border-gray-200 leading-relaxed break-words font-medium">
+                            {{ record.comorbidities }}
+                          </p>
+                        </div>
+                      </div>
+                    </transition>
                   </div>
                 </div>
               </div>
@@ -223,9 +323,10 @@
 </template>
 
 <script setup>
-import { FileText, X, Stethoscope, AlertTriangle } from 'lucide-vue-next';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { FileText, X, Stethoscope, AlertTriangle, ChevronDown, Activity } from 'lucide-vue-next';
 
-defineProps({
+const props = defineProps({
   show: {
     type: Boolean,
     default: false
@@ -237,6 +338,54 @@ defineProps({
 });
 
 defineEmits(['close']);
+
+const comorbiditiesDropdownRef = ref(null);
+const comorbiditiesDropdownOpen = ref(false);
+
+const hasComorbidities = computed(() => {
+  if (!props.record?.comorbidities) return false;
+  const raw = String(props.record.comorbidities).trim().toLowerCase();
+  return raw !== '' && raw !== 'not recorded' && raw !== 'none' && raw !== 'n/a' && raw !== 'none reported';
+});
+
+const parsedComorbidities = computed(() => {
+  if (!props.record?.comorbidities) return [];
+  const raw = String(props.record.comorbidities).trim();
+  if (!hasComorbidities.value) return [];
+  return raw
+    .split(/[,;\n•]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+});
+
+function toggleComorbiditiesDropdown() {
+  if (!hasComorbidities.value) return;
+  comorbiditiesDropdownOpen.value = !comorbiditiesDropdownOpen.value;
+}
+
+function handleClickOutside(e) {
+  if (comorbiditiesDropdownRef.value && !comorbiditiesDropdownRef.value.contains(e.target)) {
+    comorbiditiesDropdownOpen.value = false;
+  }
+}
+
+watch(() => props.show, (newVal) => {
+  if (!newVal) {
+    comorbiditiesDropdownOpen.value = false;
+  }
+});
+
+watch(() => props.record, () => {
+  comorbiditiesDropdownOpen.value = false;
+});
+
+onMounted(() => {
+  window.addEventListener('click', handleClickOutside);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('click', handleClickOutside);
+});
 
 function valueOrNotRecorded(val) {
   if (val === null || val === undefined || String(val).trim() === '') {
