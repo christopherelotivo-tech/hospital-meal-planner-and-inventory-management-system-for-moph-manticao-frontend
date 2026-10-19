@@ -1547,7 +1547,8 @@ function getDishConflictResult(dishName, patientAllergies, patientRestrictions) 
   const dish = dataStore.dishes.find(d => d.name === dishName);
   if (!dish) return null;
   const inventory = dataStore.inventory || [];
-  return evaluateDishConflicts(dish, patientAllergies, patientRestrictions, inventory);
+  const mappings = dataStore.ingredientMappings || [];
+  return evaluateDishConflicts(dish, patientAllergies, patientRestrictions, inventory, mappings);
 }
 
 // Dish calorie calculator

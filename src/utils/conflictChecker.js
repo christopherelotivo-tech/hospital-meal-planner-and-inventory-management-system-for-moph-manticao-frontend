@@ -310,7 +310,11 @@ export function evaluateDishConflicts(dish, patientAllergies = [], patientRestri
   if (Array.isArray(mappingsInput)) {
     mappingsInput.forEach(m => {
       if (m && m.ingredient_name) {
-        mappingsMap.set(m.ingredient_name.toLowerCase().trim(), m);
+        const key = m.ingredient_name.toLowerCase().trim();
+        if (!mappingsMap.has(key)) {
+          mappingsMap.set(key, []);
+        }
+        mappingsMap.get(key).push(m);
       }
     });
   }
@@ -320,22 +324,29 @@ export function evaluateDishConflicts(dish, patientAllergies = [], patientRestri
     const name = typeof ing === 'string' ? ing : (ing?.name || '');
     const nameLower = name.toLowerCase().trim();
     const inv = inventoryMap.get(nameLower) || (typeof ing === 'object' ? ing : null);
-    const mapping = mappingsMap.get(nameLower);
+    const matchedMappings = mappingsMap.get(nameLower) || [];
 
-    const composition = (inv?.product_composition || inv?.productComposition || mapping?.composition || '').toLowerCase();
+    let composition = (inv?.product_composition || inv?.productComposition || '').toLowerCase();
+    matchedMappings.forEach(m => {
+      if (!composition && m?.composition) {
+        composition = m.composition.toLowerCase();
+      }
+    });
     
     let allergens = Array.isArray(inv?.allergens) ? inv.allergens.map(a => String(a).toLowerCase().trim()) : [];
-    if (mapping && mapping.status === 'confirmed' && mapping.category_name) {
-      const cat = mapping.category_name.toLowerCase().trim();
-      if (!['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(cat) && !allergens.includes(cat)) {
-        allergens.push(cat);
+    matchedMappings.forEach(mapping => {
+      if (mapping && mapping.status === 'confirmed' && mapping.category_name) {
+        const cat = mapping.category_name.toLowerCase().trim();
+        if (!['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(cat) && !allergens.includes(cat)) {
+          allergens.push(cat);
+        }
       }
-    }
+    });
 
     const isVerified = (inv?.is_allergen_verified ?? inv?.isAllergenVerified ?? false) ||
       (typeof ing === 'object' && (ing?.is_allergen_verified ?? ing?.isAllergenVerified ?? false)) ||
       (typeof ing === 'object' && Boolean(ing?.acknowledged_safety_review)) ||
-      (mapping?.status === 'confirmed');
+      matchedMappings.some(m => m.status === 'confirmed');
 
     return {
       name,

@@ -848,7 +848,7 @@ function getDishesByComponent(mealType, dietCategory, componentType) {
         const allergies = extractPatientAllergies(pt, rx);
         const restrictions = extractPatientRestrictions(pt, rx);
         if (allergies.length > 0 || restrictions.length > 0) {
-          const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory);
+          const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory, dataStore.ingredientMappings || []);
           if (evalResult.hasHardConflict) {
             return false;
           }
@@ -1114,7 +1114,7 @@ function showPrepSheetPreview() {
       const restrictions = extractPatientRestrictions(patient, rx);
 
       groupDishes.forEach(dish => {
-        const evalResult = evaluateDishConflicts(dish, allergies, restrictions, dataStore.inventory || []);
+        const evalResult = evaluateDishConflicts(dish, allergies, restrictions, dataStore.inventory || [], dataStore.ingredientMappings || []);
         if (evalResult.hasHardConflict) {
           evalResult.allergyConflicts.forEach(ac => {
             conflictWarnings.push(`- Allergy Conflict: ${patient.name} (${group.dietType}) is allergic to ${ac.requirement} — Ingredient found: ${ac.ingredients.join(', ')} (in "${dish.name}").`);
