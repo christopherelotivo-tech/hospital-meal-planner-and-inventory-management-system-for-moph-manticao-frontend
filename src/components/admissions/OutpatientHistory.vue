@@ -9,13 +9,13 @@
             <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
               <History :size="20" />
             </div>
-            <h2 class="text-xl font-bold text-gray-800">Outpatient History</h2>
+            <h2 class="text-xl font-bold text-gray-800">Records and Patient History</h2>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
               {{ availableForReadmissionCount }} Ready for Readmission
             </span>
           </div>
           <p class="text-xs text-gray-500 mt-1 pl-11">
-            Review discharged outpatient medical records, previous visit assessments, and manage outpatient readmission.
+            Review patient medical records, complete admission history, previous clinical assessments, and manage patient readmission.
           </p>
         </div>
 
@@ -34,12 +34,12 @@
 
       <!-- KPI Summary Cards (Informational View-Only) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <!-- Card 1: Active Census Outpatients -->
+        <!-- Card 1: Active Census Patients -->
         <div class="bg-gradient-to-br from-emerald-50/40 to-white rounded-xl p-4 border border-emerald-100 shadow-xs flex items-center justify-between select-none">
           <div>
-            <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Active Census Outpatients</p>
+            <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Active Census Patients</p>
             <h3 class="text-2xl font-bold text-[#00a67e] mt-0.5">{{ activeCensusCount }}</h3>
-            <p class="text-[11px] text-gray-500 mt-0.5">Currently active in census</p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Currently active in hospital census</p>
           </div>
           <div class="w-11 h-11 rounded-xl bg-emerald-100/70 text-[#00a67e] flex items-center justify-center">
             <Users :size="22" />
@@ -51,19 +51,19 @@
           <div>
             <p class="text-[11px] font-bold text-blue-800 uppercase tracking-wider">Ready for Readmission</p>
             <h3 class="text-2xl font-bold text-gray-800 mt-0.5">{{ availableForReadmissionCount }}</h3>
-            <p class="text-[11px] text-gray-500 mt-0.5">Unique discharged outpatients</p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Discharged patients ready to readmit</p>
           </div>
           <div class="w-11 h-11 rounded-xl bg-blue-100/70 text-blue-600 flex items-center justify-center">
             <UserCheck :size="22" />
           </div>
         </div>
 
-        <!-- Card 3: Outpatient History -->
+        <!-- Card 3: Patient History -->
         <div class="bg-gradient-to-br from-purple-50/40 to-white rounded-xl p-4 border border-purple-100 shadow-xs flex items-center justify-between select-none">
           <div>
-            <p class="text-[11px] font-bold text-purple-800 uppercase tracking-wider">Outpatient History</p>
+            <p class="text-[11px] font-bold text-purple-800 uppercase tracking-wider">Patient History</p>
             <h3 class="text-2xl font-bold text-gray-800 mt-0.5">{{ historyRecords.length }}</h3>
-            <p class="text-[11px] text-gray-500 mt-0.5">All historical clinical visits</p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Complete historical patient records</p>
           </div>
           <div class="w-11 h-11 rounded-xl bg-purple-100/70 text-purple-600 flex items-center justify-center">
             <ClipboardList :size="22" />
@@ -82,7 +82,7 @@
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Search by patient name, diagnosis, or reason for visit..."
+              placeholder="Search by patient name, admission type, diagnosis, or reason..."
               class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors bg-white shadow-xs"
             />
             <button v-if="searchQuery" @click="searchQuery = ''" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -96,7 +96,7 @@
               @click="filterMode = 'active'"
               class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
               :class="filterMode === 'active' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
-              title="Show only active outpatient census"
+              title="Show only active census patients"
             >
               <span v-if="filterMode === 'active'" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span>Active Census ({{ activeCensusCount }})</span>
@@ -105,7 +105,7 @@
               @click="filterMode = 'ready'"
               class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
               :class="filterMode === 'ready' ? 'bg-white text-blue-700 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
-              title="Discharged outpatients available for readmission (single entry per patient)"
+              title="Discharged patients available for readmission (single entry per patient across all admission types)"
             >
               <span v-if="filterMode === 'ready'" class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
               <span>Ready for Readmission ({{ availableForReadmissionCount }})</span>
@@ -114,20 +114,20 @@
               @click="filterMode = 'history'"
               class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
               :class="filterMode === 'history' ? 'bg-white text-purple-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
-              title="All historical outpatient visits and admissions"
+              title="Complete patient history records across all admissions"
             >
               <span v-if="filterMode === 'history'" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-              <span>History ({{ historyRecords.length }})</span>
+              <span>Patient History ({{ historyRecords.length }})</span>
             </button>
           </div>
         </div>
 
         <div class="text-xs text-gray-500 self-end md:self-center shrink-0">
-          Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'active' ? 'active census outpatients' : (filterMode === 'ready' ? 'outpatients ready for readmission' : 'outpatient history records') }}
+          Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'active' ? 'active census patients' : (filterMode === 'ready' ? 'patients ready for readmission' : 'patient history records') }}
         </div>
       </div>
 
-      <!-- Outpatient History Table -->
+      <!-- History Records Table -->
       <div class="bg-white rounded-xl border border-gray-200/80 shadow-xs overflow-hidden flex-1 flex flex-col justify-between">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse min-w-[950px]">
@@ -135,7 +135,7 @@
               <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                 <th class="px-5 py-3.5">Patient Name</th>
                 <th class="px-5 py-3.5">Admission Type</th>
-                <th class="px-5 py-3.5">Previous Admission Date</th>
+                <th class="px-5 py-3.5">Admission Date</th>
                 <th class="px-5 py-3.5">Discharge Date</th>
                 <th class="px-5 py-3.5">Status</th>
                 <th class="px-5 py-3.5 text-center">Actions</th>
@@ -159,20 +159,45 @@
                   </div>
                 </td>
 
-                <!-- 3. Admission Type -->
+                <!-- 2. Admission Type (Distinguished Badges) -->
                 <td class="px-5 py-4">
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  <span
+                    v-if="record.admission_type === 'Emergency'"
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5"></span>
+                    Emergency
+                  </span>
+                  <span
+                    v-else-if="record.admission_type === 'Inpatient'"
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
+                    Inpatient
+                  </span>
+                  <span
+                    v-else-if="record.admission_type === 'Transfer'"
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mr-1.5"></span>
+                    Transfer
+                  </span>
+                  <span
+                    v-else
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5"></span>
                     {{ record.admission_type || 'Outpatient' }}
                   </span>
                 </td>
 
-                <!-- 4. Previous Admission Date -->
+                <!-- 3. Admission Date -->
                 <td class="px-5 py-4 font-medium text-gray-600">
                   <div>{{ formatDatePart(record.admission_date) }}</div>
                   <div class="text-[10px] text-gray-400">{{ formatTimePart(record.admission_date) }}</div>
                 </td>
 
-                <!-- 5. Discharge Date -->
+                <!-- 4. Discharge Date -->
                 <td class="px-5 py-4 font-medium text-gray-600">
                   <div v-if="record.discharge_date">
                     <div class="text-gray-800 font-semibold">{{ formatDatePart(record.discharge_date) }}</div>
@@ -183,7 +208,7 @@
                   </span>
                 </td>
 
-                <!-- 6. Status -->
+                <!-- 5. Status -->
                 <td class="px-5 py-4">
                   <span
                     class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold"
@@ -203,17 +228,17 @@
                   </span>
                 </td>
 
-                <!-- 7. Actions -->
+                <!-- 6. Actions -->
                 <td class="px-5 py-4 text-center">
                   <div class="flex items-center justify-center space-x-2">
-                    <!-- Button 1: View Medical Information (Available across all views) -->
+                    <!-- Button 1: View Medical Information & History (Available across all views) -->
                     <button
                       @click="openMedicalModal(record)"
                       class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#00a67e] hover:border-emerald-300 font-bold text-xs transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer"
-                      title="View Medical Information for this visit"
+                      title="View complete medical information, previous admissions, and recorded activities"
                     >
                       <Eye :size="13" class="text-[#00a67e]" />
-                      <span>View Medical Information</span>
+                      <span>View Records & History</span>
                     </button>
 
                     <!-- Active Census Badge (Shown when patient is in active census, no readmit button) -->
@@ -226,12 +251,12 @@
                       Active Census
                     </span>
 
-                    <!-- Button 2: Readmit (ONLY in Ready for Readmission tab for discharged outpatients!) -->
+                    <!-- Button 2: Readmit (ONLY in Ready for Readmission tab for discharged patients!) -->
                     <button
                       v-else-if="filterMode === 'ready' && record.status === 'Discharged'"
                       @click="promptReadmit(record)"
                       class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center space-x-1.5 cursor-pointer"
-                      title="Readmit this outpatient to active census"
+                      title="Readmit this patient to active census"
                     >
                       <RotateCcw :size="13" />
                       <span>Readmit</span>
@@ -249,10 +274,10 @@
             <ClipboardList :size="24" />
           </div>
           <h3 class="text-base font-bold text-gray-800">
-            {{ filterMode === 'active' ? 'No Active Outpatients in Census' : (filterMode === 'ready' ? 'No Outpatients Awaiting Readmission' : 'No Outpatient History Found') }}
+            {{ filterMode === 'active' ? 'No Active Patients in Census' : (filterMode === 'ready' ? 'No Patients Awaiting Readmission' : 'No Patient History Found') }}
           </h3>
           <p class="text-xs text-gray-500 max-w-sm mx-auto mt-1">
-            {{ searchQuery ? 'No records match your search query.' : (filterMode === 'active' ? 'There are currently no outpatients active in the hospital census.' : (filterMode === 'ready' ? 'There are currently no discharged outpatients awaiting readmission.' : 'No outpatient history records currently registered.')) }}
+            {{ searchQuery ? 'No records match your search query.' : (filterMode === 'active' ? 'There are currently no patients active in the hospital census.' : (filterMode === 'ready' ? 'There are currently no discharged patients awaiting readmission.' : 'No patient history records currently registered.')) }}
           </p>
           <button
             v-if="searchQuery"
@@ -294,7 +319,7 @@
                   <RotateCcw :size="20" />
                 </div>
                 <div>
-                  <h3 class="text-lg font-bold text-gray-800">Outpatient Readmission</h3>
+                  <h3 class="text-lg font-bold text-gray-800">Patient Readmission</h3>
                   <p class="text-xs text-gray-500">Readmit returning patient into active hospital census</p>
                 </div>
               </div>
@@ -315,7 +340,7 @@
                   </div>
                   <div class="text-right">
                     <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
-                      Discharged Outpatient
+                      Discharged {{ recordToReadmit?.admission_type || 'Patient' }}
                     </span>
                     <p class="text-[10px] text-gray-400 mt-1">
                       Last discharged: {{ formatDatePart(recordToReadmit?.discharge_date) }}
@@ -582,10 +607,12 @@ const filteredRecords = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   return base.filter(r => {
     const nameMatch = r.patient_name && r.patient_name.toLowerCase().includes(q);
+    const typeMatch = r.admission_type && r.admission_type.toLowerCase().includes(q);
     const condMatch = r.condition && r.condition.toLowerCase().includes(q);
     const ccMatch = r.chief_complaint && r.chief_complaint.toLowerCase().includes(q);
+    const statusMatch = r.status && r.status.toLowerCase().includes(q);
 
-    return nameMatch || condMatch || ccMatch;
+    return nameMatch || typeMatch || condMatch || ccMatch || statusMatch;
   });
 });
 
@@ -597,8 +624,8 @@ function openMedicalModal(record) {
 function promptReadmit(record) {
   recordToReadmit.value = record;
   readmitForm.value = {
-    admissionType: 'Outpatient',
-    ward: '',
+    admissionType: record.admission_type || 'Outpatient',
+    ward: record.ward || '',
     physician: record.attending_physician || '',
     chief_complaint: ''
   };

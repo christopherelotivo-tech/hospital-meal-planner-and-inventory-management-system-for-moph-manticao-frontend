@@ -77,7 +77,7 @@
       </button>
       <button @click="$emit('navigate', 'outpatient-history')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-blue-600 text-blue-700 hover:bg-blue-50 flex items-center space-x-2">
         <History :size="18" />
-        <span>Outpatient History</span>
+        <span>Records and Patient History</span>
       </button>
       </div>
 

@@ -13,7 +13,7 @@
         <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm" @click="$emit('close')"></div>
 
         <!-- Modal Dialog -->
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col relative z-10 overflow-hidden border border-gray-100">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[92vh] flex flex-col relative z-10 overflow-hidden border border-gray-100">
           
           <!-- Header -->
           <div class="px-6 md:px-8 py-5 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
@@ -23,29 +23,69 @@
               </div>
               <div>
                 <div class="flex items-center space-x-2">
-                  <h2 class="text-lg md:text-xl font-bold text-gray-800">Outpatient Medical Information</h2>
+                  <h2 class="text-lg md:text-xl font-bold text-gray-800">Records & Patient History</h2>
                   <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-600 border border-gray-200">
-                    Read-Only
+                    Preserved Record
                   </span>
                 </div>
                 <p class="text-xs text-gray-500 mt-0.5">
-                  Historical medical record for outpatient visit on {{ formatDateTime(record.admission_date) }}
+                  Complete medical information, previous admissions, discharges, and recorded activity timeline for {{ record.patient_name }}
                 </p>
               </div>
             </div>
-            <button @click="$emit('close')" class="text-gray-400 hover:text-gray-600 p-2 rounded-full hover:bg-gray-100 transition-colors">
+            <button @click="$emit('close')" class="text-gray-400 hover:text-gray-600 p-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer">
               <X :size="20" />
+            </button>
+          </div>
+
+          <!-- Section Switcher Tabs -->
+          <div class="px-6 md:px-8 py-2.5 bg-gray-50/80 border-b border-gray-100 flex items-center space-x-2 overflow-x-auto shrink-0">
+            <button
+              @click="activeTab = 'all'"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 shrink-0"
+              :class="activeTab === 'all' ? 'bg-white text-gray-900 shadow-xs border border-gray-200' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'"
+            >
+              <FileText :size="13" class="text-blue-600" />
+              <span>Complete Overview</span>
+            </button>
+            <button
+              @click="activeTab = 'medical'"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 shrink-0"
+              :class="activeTab === 'medical' ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'"
+            >
+              <Stethoscope :size="13" class="text-[#00a67e]" />
+              <span>Medical Information</span>
+            </button>
+            <button
+              @click="activeTab = 'admissions'"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 shrink-0"
+              :class="activeTab === 'admissions' ? 'bg-white text-indigo-800 shadow-xs border border-indigo-200' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'"
+            >
+              <History :size="13" class="text-indigo-600" />
+              <span>Previous Admissions ({{ (record.all_admissions || []).length }})</span>
+            </button>
+            <button
+              @click="activeTab = 'activities'"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 shrink-0"
+              :class="activeTab === 'activities' ? 'bg-white text-amber-800 shadow-xs border border-amber-200' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'"
+            >
+              <Activity :size="13" class="text-amber-600" />
+              <span>Recorded Activities ({{ (record.activity_logs || []).length }})</span>
             </button>
           </div>
 
           <!-- Body -->
           <div class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-gray-50/40 custom-scrollbar space-y-6">
 
-            <!-- Section 1: Patient Information -->
+            <!-- Section 1: Patient Information (Always Visible) -->
             <section class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs">
               <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-4 flex items-center">
                 <span class="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
-                Patient Information
+                Patient Demographics & Identification
               </h3>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div>
@@ -73,13 +113,34 @@
                   </span>
                 </div>
               </div>
+
+              <!-- Contact & Address Details (if recorded) -->
+              <div v-if="record.contact_number || record.address || record.emergency_contact_name" class="mt-4 pt-3.5 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Contact Number</span>
+                  <span class="text-gray-700 font-medium mt-0.5 block">{{ record.contact_number || 'Not Recorded' }}</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Address</span>
+                  <span class="text-gray-700 font-medium mt-0.5 block truncate" :title="record.address">{{ record.address || 'Not Recorded' }}</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Emergency Contact</span>
+                  <span class="text-gray-700 font-medium mt-0.5 block">
+                    {{ record.emergency_contact_name ? record.emergency_contact_name + (record.emergency_contact_rel ? ' (' + record.emergency_contact_rel + ')' : '') : 'Not Recorded' }}
+                  </span>
+                </div>
+              </div>
             </section>
 
-            <!-- Section 2: Medical Information -->
-            <section class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs space-y-4">
+            <!-- Section 2: Medical Information (Clinical Baseline) -->
+            <section
+              v-if="activeTab === 'all' || activeTab === 'medical'"
+              class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs space-y-4"
+            >
               <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2 flex items-center">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2"></span>
-                Medical Information
+                Medical Information & Clinical Baseline
               </h3>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -181,73 +242,59 @@
                         <ChevronDown 
                           v-if="hasComorbidities" 
                           :size="12" 
-                          class="text-gray-400 group-hover:text-emerald-600 transition-transform duration-200" 
-                          :class="{ 'rotate-180 text-emerald-600': comorbiditiesDropdownOpen }" 
+                          class="text-gray-400 group-hover:text-emerald-600 transition-transform duration-200"
+                          :class="{'rotate-180 text-emerald-600': comorbiditiesDropdownOpen}" 
                         />
                       </div>
-                      <div class="w-full flex items-center justify-center space-x-1 mt-0.5">
-                        <span class="text-xs font-bold text-gray-700 truncate max-w-[100px] sm:max-w-[110px]" :title="record.comorbidities">
-                          {{ record.comorbidities || 'Not Recorded' }}
+                      
+                      <div class="mt-0.5 flex items-center justify-center space-x-1">
+                        <span 
+                          class="text-xs font-bold truncate max-w-[110px]"
+                          :class="hasComorbidities ? 'text-gray-700 group-hover:text-emerald-700' : 'text-gray-400'"
+                        >
+                          {{ hasComorbidities ? (parsedComorbidities[0] || 'View Recorded') : 'Not Recorded' }}
                         </span>
                         <span 
                           v-if="parsedComorbidities.length > 1" 
-                          class="shrink-0 text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 leading-none"
+                          class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800"
                         >
                           +{{ parsedComorbidities.length - 1 }}
                         </span>
                       </div>
                     </button>
 
-                    <!-- Dropdown Menu Popover -->
+                    <!-- Co-morbidities Dropdown Menu -->
                     <transition
                       enter-active-class="transition duration-150 ease-out"
-                      enter-from-class="opacity-0 scale-95 translate-y-1"
+                      enter-from-class="opacity-0 scale-95 -translate-y-1"
                       enter-to-class="opacity-100 scale-100 translate-y-0"
                       leave-active-class="transition duration-100 ease-in"
                       leave-from-class="opacity-100 scale-100 translate-y-0"
-                      leave-to-class="opacity-0 scale-95 translate-y-1"
+                      leave-to-class="opacity-0 scale-95 -translate-y-1"
                     >
                       <div
-                        v-if="comorbiditiesDropdownOpen && hasComorbidities"
-                        class="absolute right-0 top-full mt-2 w-72 sm:w-80 max-w-[90vw] bg-white rounded-2xl shadow-2xl border border-gray-200/90 p-4 z-50 text-left"
+                        v-if="comorbiditiesDropdownOpen"
+                        class="absolute bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 w-72 bg-white rounded-2xl shadow-xl border border-emerald-100 p-4 z-50 text-left"
                       >
-                        <!-- Dropdown Header -->
                         <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-gray-100">
-                          <div class="flex items-center space-x-2">
-                            <div class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                              <Activity :size="14" />
-                            </div>
-                            <div>
-                              <h4 class="text-xs font-bold text-gray-800">Co-morbidities</h4>
-                              <p class="text-[10px] text-gray-400 leading-none">Underlying Conditions</p>
-                            </div>
-                          </div>
                           <div class="flex items-center space-x-1.5">
-                            <span class="text-[10px] font-extrabold px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
-                              {{ parsedComorbidities.length }} {{ parsedComorbidities.length === 1 ? 'Condition' : 'Conditions' }}
-                            </span>
-                            <button
-                              type="button"
-                              @click.stop="comorbiditiesDropdownOpen = false"
-                              class="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100 transition-colors"
-                              title="Close"
-                            >
-                              <X :size="14" />
-                            </button>
+                            <Activity :size="14" class="text-emerald-600" />
+                            <h4 class="text-xs font-bold text-gray-800">Recorded Co-morbidities</h4>
                           </div>
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            {{ parsedComorbidities.length }} Conditions
+                          </span>
                         </div>
 
-                        <!-- Parsed List of Conditions -->
-                        <div class="space-y-1.5 max-h-52 overflow-y-auto custom-scrollbar pr-1">
+                        <!-- Tag List -->
+                        <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                           <div
-                            v-for="(item, index) in parsedComorbidities"
-                            :key="index"
-                            class="flex items-start space-x-2.5 p-2 rounded-xl bg-gray-50 hover:bg-emerald-50/50 border border-gray-100 transition-colors"
+                            v-for="(item, idx) in parsedComorbidities"
+                            :key="idx"
+                            class="flex items-start space-x-2 p-2 rounded-xl bg-emerald-50/50 border border-emerald-100/70 text-xs text-gray-800"
                           >
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0"></span>
-                            <span class="text-xs font-semibold text-gray-800 leading-snug break-words">
-                              {{ item }}
-                            </span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0"></span>
+                            <span class="font-medium leading-relaxed">{{ item }}</span>
                           </div>
                         </div>
 
@@ -265,17 +312,34 @@
               </div>
             </section>
 
-            <!-- Section 3: Admission Information -->
-            <section class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs">
+            <!-- Section 3: Selected Visit Details -->
+            <section
+              v-if="activeTab === 'all' || activeTab === 'medical'"
+              class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs"
+            >
               <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-4 flex items-center">
                 <span class="w-2 h-2 rounded-full bg-purple-500 mr-2"></span>
-                Admission Information
+                Selected Visit Details (Visit #{{ record.admission_id }})
               </h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <span class="block text-[11px] font-bold text-gray-400 uppercase">Admission Type</span>
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 mt-1">
+                  <span
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold mt-1"
+                    :class="{
+                      'bg-rose-50 text-rose-700 border border-rose-200': record.admission_type === 'Emergency',
+                      'bg-emerald-50 text-emerald-700 border border-emerald-200': record.admission_type === 'Inpatient',
+                      'bg-indigo-50 text-indigo-700 border border-indigo-200': record.admission_type === 'Transfer',
+                      'bg-blue-50 text-blue-700 border border-blue-200': !record.admission_type || record.admission_type === 'Outpatient'
+                    }"
+                  >
                     {{ record.admission_type || 'Outpatient' }}
+                  </span>
+                </div>
+                <div>
+                  <span class="block text-[11px] font-bold text-gray-400 uppercase">Ward & Bed</span>
+                  <span class="text-xs font-bold text-gray-800 mt-1 block">
+                    {{ record.ward ? (record.ward + (record.bed_number ? ' · Bed ' + record.bed_number : '')) : 'Outpatient / N/A' }}
                   </span>
                 </div>
                 <div>
@@ -286,17 +350,165 @@
                 </div>
                 <div>
                   <span class="block text-[11px] font-bold text-gray-400 uppercase">Discharge Date & Time</span>
-                  <span class="text-xs font-bold text-gray-800 mt-1 block">
-                    {{ formatDateTime(record.discharge_date) }}
+                  <span class="text-xs font-bold mt-1 block" :class="record.discharge_date ? 'text-gray-800' : 'text-emerald-600'">
+                    {{ record.discharge_date ? formatDateTime(record.discharge_date) : 'Active / Admitted' }}
                   </span>
                 </div>
-                <div>
-                  <span class="block text-[11px] font-bold text-gray-400 uppercase">Admission Status</span>
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200 mt-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-gray-400 mr-1.5"></span>
-                    {{ record.status || 'Discharged' }}
-                  </span>
+              </div>
+            </section>
+
+            <!-- Section 4: Complete Admissions & Discharges History -->
+            <section
+              v-if="activeTab === 'all' || activeTab === 'admissions'"
+              class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs space-y-4"
+            >
+              <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center">
+                  <span class="w-2 h-2 rounded-full bg-indigo-500 mr-2"></span>
+                  Previous Admissions & Discharges History
+                </h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  {{ (record.all_admissions || []).length }} Total Recorded Visits
+                </span>
+              </div>
+
+              <!-- Admissions Table -->
+              <div v-if="(record.all_admissions || []).length > 0" class="overflow-x-auto rounded-xl border border-gray-200/70">
+                <table class="w-full text-left border-collapse min-w-[700px] text-xs">
+                  <thead>
+                    <tr class="bg-gray-50/80 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                      <th class="px-3.5 py-2.5">Visit #</th>
+                      <th class="px-3.5 py-2.5">Type</th>
+                      <th class="px-3.5 py-2.5">Admission Date</th>
+                      <th class="px-3.5 py-2.5">Discharge Date</th>
+                      <th class="px-3.5 py-2.5">Location / Ward</th>
+                      <th class="px-3.5 py-2.5">Physician</th>
+                      <th class="px-3.5 py-2.5">Diagnosis</th>
+                      <th class="px-3.5 py-2.5 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                    <tr
+                      v-for="(adm, idx) in record.all_admissions"
+                      :key="adm.id || idx"
+                      class="hover:bg-gray-50/60 transition-colors"
+                      :class="{'bg-blue-50/30 font-medium': adm.id === record.admission_id}"
+                    >
+                      <td class="px-3.5 py-2.5 font-mono text-gray-600 font-bold whitespace-nowrap">
+                        #{{ adm.id || (idx + 1) }}
+                        <span v-if="adm.id === record.admission_id" class="text-[9px] text-blue-600 font-sans ml-1 font-semibold">(Selected)</span>
+                      </td>
+                      <td class="px-3.5 py-2.5">
+                        <span
+                          class="px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center"
+                          :class="{
+                            'bg-rose-50 text-rose-700 border border-rose-200': adm.admission_type === 'Emergency',
+                            'bg-emerald-50 text-emerald-700 border border-emerald-200': adm.admission_type === 'Inpatient',
+                            'bg-indigo-50 text-indigo-700 border border-indigo-200': adm.admission_type === 'Transfer',
+                            'bg-blue-50 text-blue-700 border border-blue-200': !adm.admission_type || adm.admission_type === 'Outpatient'
+                          }"
+                        >
+                          {{ adm.admission_type || 'Outpatient' }}
+                        </span>
+                      </td>
+                      <td class="px-3.5 py-2.5 text-gray-700 whitespace-nowrap">
+                        {{ formatDateTime(adm.admission_date) }}
+                      </td>
+                      <td class="px-3.5 py-2.5 whitespace-nowrap">
+                        <span v-if="adm.discharge_date" class="text-gray-700">
+                          {{ formatDateTime(adm.discharge_date) }}
+                        </span>
+                        <span v-else class="text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px]">
+                          Active / Admitted
+                        </span>
+                      </td>
+                      <td class="px-3.5 py-2.5 text-gray-600">
+                        {{ adm.ward ? (adm.ward + (adm.bed_number ? ' · Bed ' + adm.bed_number : '')) : 'Outpatient / N/A' }}
+                      </td>
+                      <td class="px-3.5 py-2.5 text-gray-700">
+                        {{ adm.physician || 'Not Recorded' }}
+                      </td>
+                      <td class="px-3.5 py-2.5 text-gray-700 max-w-[150px] truncate" :title="adm.condition">
+                        {{ adm.condition || 'Not Recorded' }}
+                      </td>
+                      <td class="px-3.5 py-2.5 text-center">
+                        <span
+                          class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                          :class="adm.status === 'Discharged' ? 'bg-gray-100 text-gray-600 border border-gray-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
+                        >
+                          {{ adm.status }}
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div v-else class="p-4 rounded-xl bg-gray-50 border border-gray-100 text-center text-xs text-gray-500">
+                Initial admission record for this patient.
+              </div>
+            </section>
+
+            <!-- Section 5: Recorded Patient Activities -->
+            <section
+              v-if="activeTab === 'all' || activeTab === 'activities'"
+              class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs space-y-4"
+            >
+              <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 mr-2"></span>
+                  Recorded Patient Activities & Timeline
+                </h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                  {{ (record.activity_logs || []).length }} Recorded Activities
+                </span>
+              </div>
+
+              <!-- Activity Timeline List -->
+              <div v-if="(record.activity_logs || []).length > 0" class="space-y-2.5">
+                <div
+                  v-for="(act, idx) in record.activity_logs"
+                  :key="act.id || idx"
+                  class="flex items-start space-x-3 p-3 rounded-xl border border-gray-100 hover:border-gray-200 bg-gray-50/50 hover:bg-white transition-all text-xs"
+                >
+                  <div
+                    class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 font-bold"
+                    :class="{
+                      'bg-emerald-100 text-emerald-700': act.action === 'admission' || act.action === 'admitted',
+                      'bg-blue-100 text-blue-700': act.action === 'readmission' || act.action === 'readmitted',
+                      'bg-purple-100 text-purple-700': act.action === 'transfer' || act.action === 'transferred',
+                      'bg-amber-100 text-amber-700': act.action === 'update' || act.action === 'updated',
+                      'bg-gray-100 text-gray-700': act.action === 'discharge' || act.action === 'discharged',
+                      'bg-indigo-100 text-indigo-700': !['admission', 'readmission', 'transfer', 'update', 'discharge'].includes(act.action)
+                    }"
+                  >
+                    <Activity :size="13" />
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
+                      <div class="flex items-center space-x-2">
+                        <span class="font-bold text-gray-800 uppercase tracking-wider text-[11px]">
+                          {{ formatActionName(act.action) }}
+                        </span>
+                        <span class="text-[10px] text-gray-400">
+                          by <strong class="text-gray-600">{{ act.performed_by || 'Staff' }}</strong>
+                        </span>
+                      </div>
+                      <span class="text-[10px] text-gray-400 font-mono">
+                        {{ formatDateTime(act.created_at) }}
+                      </span>
+                    </div>
+                    <p class="text-xs text-gray-600 leading-relaxed font-medium">
+                      {{ act.details }}
+                    </p>
+                  </div>
                 </div>
+              </div>
+
+              <!-- Empty State for Activities -->
+              <div v-else class="p-6 rounded-xl bg-gray-50 border border-gray-100 text-center">
+                <Clock :size="20" class="text-gray-400 mx-auto mb-1.5" />
+                <p class="text-xs font-semibold text-gray-700">No Recorded Activities</p>
+                <p class="text-[11px] text-gray-400 mt-0.5">There are no specific activity logs recorded for this patient.</p>
               </div>
             </section>
 
@@ -305,12 +517,12 @@
           <!-- Footer -->
           <div class="px-6 md:px-8 py-4 border-t border-gray-100 bg-white shrink-0 flex items-center justify-between">
             <span class="text-xs text-gray-400">
-              Medical record strictly preserved from visit #{{ record.admission_id }}.
+              Preserved medical record & clinical history for {{ record.patient_name }}.
             </span>
             <button
               type="button"
               @click="$emit('close')"
-              class="px-5 py-2 text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+              class="px-5 py-2 text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -324,7 +536,16 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { FileText, X, Stethoscope, AlertTriangle, ChevronDown, Activity } from 'lucide-vue-next';
+import {
+  FileText,
+  X,
+  Stethoscope,
+  AlertTriangle,
+  ChevronDown,
+  Activity,
+  History,
+  Clock
+} from 'lucide-vue-next';
 
 const props = defineProps({
   show: {
@@ -338,6 +559,8 @@ const props = defineProps({
 });
 
 defineEmits(['close']);
+
+const activeTab = ref('all');
 
 const comorbiditiesDropdownRef = ref(null);
 const comorbiditiesDropdownOpen = ref(false);
@@ -372,6 +595,7 @@ function handleClickOutside(e) {
 watch(() => props.show, (newVal) => {
   if (!newVal) {
     comorbiditiesDropdownOpen.value = false;
+    activeTab.value = 'all';
   }
 });
 
@@ -386,6 +610,20 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', handleClickOutside);
 });
+
+function formatActionName(action) {
+  if (!action) return 'Activity';
+  const map = {
+    admission: 'Patient Admitted',
+    discharge: 'Patient Discharged',
+    readmission: 'Patient Readmission',
+    transfer: 'Ward Transfer',
+    update: 'Information Updated',
+    status_change: 'Status Change',
+    diet_prescribed: 'Dietary Prescription'
+  };
+  return map[action] || action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
 
 function valueOrNotRecorded(val) {
   if (val === null || val === undefined || String(val).trim() === '') {

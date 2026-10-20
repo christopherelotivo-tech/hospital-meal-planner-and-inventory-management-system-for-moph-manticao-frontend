@@ -175,7 +175,7 @@ onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'patients', label: 'Patients', icon: Users },
-  { id: 'outpatient-history', label: 'Outpatient History', icon: History },
+  { id: 'outpatient-history', label: 'Records and Patient History', icon: History },
   { id: 'wards', label: 'Ward Management', icon: Bed },
   { id: 'records', label: 'Records', icon: FileText },
   { id: 'reports', label: 'Activity Logs', icon: BarChart2 },
@@ -193,7 +193,7 @@ function selectModule(moduleId) {
 function handleNavigate(target) {
   if (target === 'register' || target === 'patients' || target === 'discharge') {
     selectModule('patients');
-  } else if (target === 'outpatient-history' || target === 'outpatient') {
+  } else if (target === 'records-patient-history' || target === 'patient-history' || target === 'outpatient-history' || target === 'outpatient') {
     selectModule('outpatient-history');
   } else if (target === 'reports' || target === 'activity' || target === 'activity-logs') {
     selectModule('reports');
@@ -211,6 +211,8 @@ function getCurrentModuleComponent() {
     dashboard: AdmissionsDashboard,
     patients: PatientList,
     'outpatient-history': OutpatientHistory,
+    'records-patient-history': OutpatientHistory,
+    'patient-history': OutpatientHistory,
     wards: WardManagement,
     records: PatientRecords,
     reports: ReportsScreen,
