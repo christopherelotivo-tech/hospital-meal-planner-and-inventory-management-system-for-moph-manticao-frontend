@@ -37,10 +37,20 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-50">
-            <tr v-for="patient in filteredPatients" :key="patient.id" class="hover:bg-gray-50 transition-colors">
+            <tr 
+              v-for="patient in filteredPatients" 
+              :key="patient.id" 
+              @click="viewPatientDetails(patient)"
+              class="hover:bg-emerald-50/40 transition-colors cursor-pointer group"
+              title="Click to view details, edit patient profile or medical information"
+            >
               <td class="px-6 py-4">
                 <div class="flex items-center space-x-2">
-                  <button @click="viewPatientDetails(patient)" class="font-bold text-[#00a67e] text-sm hover:underline text-left focus:outline-none">
+                  <button 
+                    type="button"
+                    @click.stop="viewPatientDetails(patient)" 
+                    class="font-bold text-[#00a67e] text-sm group-hover:underline text-left focus:outline-none cursor-pointer"
+                  >
                     {{ patient.name }}
                   </button>
                   <span
@@ -92,11 +102,12 @@
                   {{ patient.status === 'Active' ? 'Admitted' : patient.status }}
                 </span>
               </td>
-              <td class="px-6 py-4">
+              <td class="px-6 py-4" @click.stop>
                 <div class="flex items-center space-x-2">
                   <button
                     v-if="patient.status !== 'Discharged'"
-                    @click="openReassignModal(patient)"
+                    type="button"
+                    @click.stop="openReassignModal(patient)"
                     class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs flex items-center space-x-1 whitespace-nowrap cursor-pointer hover:shadow"
                     title="Reassign attending physician for this patient"
                   >
@@ -105,7 +116,8 @@
                   </button>
                   <button
                     v-if="patient.status !== 'Discharged'"
-                    @click="confirmDischarge(patient)"
+                    type="button"
+                    @click.stop="confirmDischarge(patient)"
                     class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs text-center leading-tight whitespace-nowrap cursor-pointer hover:shadow"
                   >
                     Discharge
