@@ -93,16 +93,27 @@
                 </span>
               </td>
               <td class="px-6 py-4">
-                <button
-                  v-if="patient.status !== 'Discharged'"
-                  @click="confirmDischarge(patient)"
-                  class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm text-center leading-tight whitespace-nowrap min-w-[100px]"
-                >
-                  Discharge
-                </button>
-                <span v-else class="text-gray-400 text-xs font-bold italic block text-center min-w-[100px]">
-                  Discharged
-                </span>
+                <div class="flex items-center space-x-2">
+                  <button
+                    v-if="patient.status !== 'Discharged'"
+                    @click="openReassignModal(patient)"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs flex items-center space-x-1 whitespace-nowrap cursor-pointer hover:shadow"
+                    title="Reassign attending physician for this patient"
+                  >
+                    <UserCheck :size="13" />
+                    <span>Reassign (Doctor)</span>
+                  </button>
+                  <button
+                    v-if="patient.status !== 'Discharged'"
+                    @click="confirmDischarge(patient)"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs text-center leading-tight whitespace-nowrap cursor-pointer hover:shadow"
+                  >
+                    Discharge
+                  </button>
+                  <span v-else class="text-gray-400 text-xs font-bold italic block text-center min-w-[100px]">
+                    Discharged
+                  </span>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -141,15 +152,225 @@
       @cancel="showDischargeConfirm = false"
       @confirm="handleDischargeConfirm"
     />
+
+    <!-- REASSIGN DOCTOR MODAL -->
+    <Teleport to="body">
+      <transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 scale-95"
+        enter-to-class="opacity-100 scale-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100 scale-100"
+        leave-to-class="opacity-0 scale-95"
+      >
+        <div v-if="showReassignModal && patientToReassign" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <!-- Backdrop -->
+          <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm" @click="closeReassignModal"></div>
+
+          <!-- Dialog -->
+          <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col relative z-10 overflow-hidden border border-gray-100 my-6">
+            <!-- Modal Header -->
+            <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-emerald-50/50 shrink-0">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-[#00a67e] flex items-center justify-center font-bold">
+                  <UserCheck :size="20" />
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800">Reassign Attending Physician</h3>
+                  <p class="text-xs text-gray-500">Change assigned doctor and record reassignment history</p>
+                </div>
+              </div>
+              <button @click="closeReassignModal" class="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-white/80 cursor-pointer transition-colors">
+                <X :size="20" />
+              </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto flex-1 space-y-5 bg-gray-50/30 custom-scrollbar">
+              
+              <!-- Patient Summary Card -->
+              <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-2xs space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                      PAT-{{ String(patientToReassign.id).padStart(4, '0') }}
+                    </span>
+                    <h4 class="font-bold text-base text-gray-900">{{ patientToReassign.name }}</h4>
+                    <p class="text-xs text-gray-500">
+                      {{ patientToReassign.age }} yrs old · {{ patientToReassign.gender }}
+                      <span v-if="patientToReassign.condition" class="text-emerald-700 font-semibold ml-1">
+                        · {{ patientToReassign.condition }}
+                      </span>
+                    </p>
+                  </div>
+                  <div class="sm:text-right">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#e6f4f1] text-[#00a67e]">
+                      {{ patientToReassign.ward || patientToReassign.room || 'Unassigned Ward' }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Current Doctor Pill -->
+                <div class="pt-2.5 border-t border-gray-100 flex items-center justify-between">
+                  <span class="text-xs font-semibold text-gray-500">Currently Assigned Doctor:</span>
+                  <span class="text-xs font-bold text-gray-800 bg-gray-100 px-3 py-1 rounded-lg border border-gray-200 flex items-center space-x-1.5">
+                    <Stethoscope :size="13" class="text-blue-600" />
+                    <span>{{ patientToReassign.physician || 'Not Assigned' }}</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Reassign Form -->
+              <form @submit.prevent="handleReassignDoctor" class="space-y-4">
+                <!-- Select New Doctor -->
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">
+                    Select New Attending Physician <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="selectedNewDoctor"
+                    required
+                    class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm font-semibold focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none bg-white cursor-pointer transition-all"
+                  >
+                    <option value="" disabled>Select New Attending Physician</option>
+                    <option
+                      v-for="doc in activeDoctors"
+                      :key="doc.id"
+                      :value="doc.name"
+                      :disabled="doc.name === patientToReassign.physician"
+                      :class="{'text-gray-400 bg-gray-50': doc.name === patientToReassign.physician}"
+                    >
+                      {{ doc.name }} {{ doc.name === patientToReassign.physician ? '(Currently Assigned)' : '' }}
+                    </option>
+                  </select>
+                </div>
+
+                <!-- Reason for Reassignment -->
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1">
+                    Reason for Reassignment <span class="text-red-500">*</span>
+                  </label>
+                  <!-- Quick Reason Chips -->
+                  <div class="flex flex-wrap gap-1.5 mb-2">
+                    <button
+                      type="button"
+                      v-for="preset in ['Shift / Duty Rotation', 'Specialist Consultation', 'Physician Unavailable / On Leave', 'Patient / Family Request', 'Ward Transfer Adjustment']"
+                      :key="preset"
+                      @click="reassignReason = preset"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer"
+                      :class="reassignReason === preset ? 'bg-emerald-50 text-emerald-800 border-emerald-300 font-bold' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+                    >
+                      {{ preset }}
+                    </button>
+                  </div>
+                  <textarea
+                    v-model="reassignReason"
+                    required
+                    rows="2"
+                    placeholder="Enter reason for doctor reassignment (e.g. Duty shift handover, specialist care required)..."
+                    class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all resize-none"
+                  ></textarea>
+                </div>
+
+                <!-- Error Alert -->
+                <div v-if="reassignError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center space-x-2">
+                  <AlertCircle :size="16" class="shrink-0" />
+                  <span>{{ reassignError }}</span>
+                </div>
+              </form>
+
+              <!-- Doctor Assignment History Section (Requirement 1.3) -->
+              <div class="border-t border-gray-200 pt-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-1.5 text-xs font-bold text-gray-800 uppercase tracking-wider">
+                    <History :size="14" class="text-emerald-600" />
+                    <span>Doctor Assignment History</span>
+                  </div>
+                  <span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                    {{ patientDoctorHistory.length }} Record(s)
+                  </span>
+                </div>
+
+                <div v-if="reassignHistoryLoading" class="p-6 text-center text-xs text-gray-400">
+                  Loading assignment history...
+                </div>
+
+                <div v-else-if="patientDoctorHistory.length > 0" class="overflow-x-auto rounded-xl border border-gray-200 max-h-44 custom-scrollbar bg-white">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-gray-50 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                        <th class="px-3 py-2">Date & Time</th>
+                        <th class="px-3 py-2">Previous Doctor</th>
+                        <th class="px-3 py-2">New Doctor</th>
+                        <th class="px-3 py-2">Reason</th>
+                        <th class="px-3 py-2">By</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                      <tr v-for="h in patientDoctorHistory" :key="h.id" class="hover:bg-gray-50/70">
+                        <td class="px-3 py-2 text-gray-600 whitespace-nowrap text-[11px]">
+                          {{ formatDateTime(h.reassignment_date || h.created_at) }}
+                        </td>
+                        <td class="px-3 py-2 text-gray-600 whitespace-nowrap">
+                          <span v-if="h.previous_doctor && h.previous_doctor !== 'Unassigned' && h.previous_doctor !== 'Initial Assignment'" class="font-medium">
+                            {{ h.previous_doctor }}
+                          </span>
+                          <span v-else class="text-gray-400 italic">Initial Assignment</span>
+                        </td>
+                        <td class="px-3 py-2 text-emerald-700 font-bold whitespace-nowrap">
+                          {{ h.new_doctor }}
+                        </td>
+                        <td class="px-3 py-2 text-gray-600 text-[11px] max-w-[180px] truncate" :title="h.reason">
+                          {{ h.reason }}
+                        </td>
+                        <td class="px-3 py-2 text-gray-400 text-[10px] whitespace-nowrap">
+                          {{ h.reassigned_by || 'Admin' }}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div v-else class="p-4 rounded-xl bg-white border border-gray-200 text-center text-xs text-gray-500">
+                  Initial assignment to <strong class="text-gray-700">{{ patientToReassign.physician || 'Attending Physician' }}</strong>. No doctor reassignments recorded yet.
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-end space-x-2.5 bg-gray-50 shrink-0">
+              <button
+                type="button"
+                @click="closeReassignModal"
+                :disabled="isReassigning"
+                class="px-4 py-2 text-xs font-bold text-gray-600 hover:text-gray-800 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                @click="handleReassignDoctor"
+                :disabled="isReassigning || !selectedNewDoctor"
+                class="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors shadow-xs flex items-center space-x-1.5 cursor-pointer"
+              >
+                <span v-if="isReassigning" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-1"></span>
+                <span>{{ isReassigning ? 'Reassigning...' : 'Confirm Reassignment' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
 
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
-import { Search, UserPlus, Users } from 'lucide-vue-next';
+import { Search, UserPlus, Users, UserCheck, Stethoscope, History, X, AlertCircle } from 'lucide-vue-next';
 import { formatDateTime } from '@/utils/dateFormatter';
 import PatientRegistration from './PatientRegistration.vue';
 import PatientDetailsModal from './PatientDetailsModal.vue';
@@ -165,6 +386,91 @@ const selectedPatient = ref(null);
 const selectedPatientToEdit = ref(null);
 const showDischargeConfirm = ref(false);
 const patientToDischarge = ref(null);
+
+// Reassign Doctor State
+const showReassignModal = ref(false);
+const patientToReassign = ref(null);
+const selectedNewDoctor = ref('');
+const reassignReason = ref('');
+const isReassigning = ref(false);
+const reassignError = ref('');
+const reassignHistoryLoading = ref(false);
+const patientDoctorHistory = ref([]);
+
+const activeDoctors = computed(() => {
+  if (dataStore.users && dataStore.users.length > 0) {
+    return dataStore.users.filter(u => (u.role === 'Doctor' || u.role === 'doctor') && u.status === 'Active');
+  }
+  return [
+    { id: 101, name: 'Dr. Jane Smith' },
+    { id: 102, name: 'Dr. John Doe' },
+    { id: 103, name: 'Dr. Emily Johnson' },
+    { id: 104, name: 'Dr. Robert Davis' },
+  ];
+});
+
+onMounted(() => {
+  if (!dataStore.users || dataStore.users.length === 0) {
+    dataStore.fetchUsers();
+  }
+});
+
+function openReassignModal(patient) {
+  patientToReassign.value = patient;
+  selectedNewDoctor.value = '';
+  reassignReason.value = 'Shift / Duty Rotation';
+  reassignError.value = '';
+  showReassignModal.value = true;
+  patientDoctorHistory.value = patient.doctorHistories || [];
+
+  // Fetch updated doctor history from backend
+  reassignHistoryLoading.value = true;
+  dataStore.fetchDoctorHistory(patient.id)
+    .then(hist => {
+      patientDoctorHistory.value = hist;
+    })
+    .catch(err => {
+      console.error('Failed to load doctor history:', err);
+    })
+    .finally(() => {
+      reassignHistoryLoading.value = false;
+    });
+}
+
+function closeReassignModal() {
+  showReassignModal.value = false;
+  patientToReassign.value = null;
+  selectedNewDoctor.value = '';
+  reassignReason.value = '';
+  reassignError.value = '';
+  patientDoctorHistory.value = [];
+}
+
+async function handleReassignDoctor() {
+  if (!selectedNewDoctor.value) {
+    reassignError.value = 'Palihug pagpili og bag-ong attending physician.';
+    return;
+  }
+  if (patientToReassign.value?.physician && selectedNewDoctor.value === patientToReassign.value.physician) {
+    reassignError.value = 'Mao ra gihapon ang gipili nga doktor. Palihug pagpili og laing doktor.';
+    return;
+  }
+  isReassigning.value = true;
+  reassignError.value = '';
+  try {
+    await dataStore.reassignDoctor(
+      patientToReassign.value.id,
+      selectedNewDoctor.value,
+      reassignReason.value || 'Attending physician reassignment'
+    );
+    closeReassignModal();
+  } catch (err) {
+    console.error('Failed to reassign doctor:', err);
+    reassignError.value = err?.response?.data?.message || 'Failed to reassign doctor. Please try again.';
+  } finally {
+    isReassigning.value = false;
+  }
+}
 
 const filteredPatients = computed(() => {
   // Only show active and pending patients — discharged are hidden from the list

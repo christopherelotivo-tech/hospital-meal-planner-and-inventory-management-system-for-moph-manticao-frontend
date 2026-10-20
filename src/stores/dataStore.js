@@ -113,6 +113,16 @@ export const useDataStore = defineStore('data', () => {
           emergencyContactRel: p.emergency_contact_rel || '',
           emergencyContactNumber: p.emergency_contact_number || '',
           status: frontendStatus,
+          doctorHistories: (p.doctor_histories || []).map(h => ({
+            id: h.id,
+            patientId: h.patient_id,
+            admissionId: h.admission_id,
+            previousDoctor: h.previous_doctor || 'Initial Assignment',
+            newDoctor: h.new_doctor,
+            reassignmentDate: h.reassignment_date,
+            reason: h.reason || 'Attending physician reassignment',
+            reassignedBy: h.reassigned_by || 'Admissions Admin'
+          })),
           createdAt: p.created_at || p.admission_date || new Date().toISOString(),
           updatedAt: p.updated_at || p.created_at || new Date().toISOString()
         };
@@ -823,6 +833,36 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  async function reassignDoctor(patientId, newDoctor, reason = '', reassignmentDate = null) {
+    try {
+      const payload = {
+        physician: newDoctor,
+        reason: reason,
+        reassignment_date: reassignmentDate
+      };
+      const response = await api.post(`/patients/${patientId}/reassign-doctor`, payload);
+      await Promise.all([
+        fetchPatients(),
+        fetchActivityLogs(),
+        fetchOutpatientHistory()
+      ]);
+      return response.data;
+    } catch (e) {
+      console.error('Error reassigning doctor:', e);
+      throw e;
+    }
+  }
+
+  async function fetchDoctorHistory(patientId) {
+    try {
+      const response = await api.get(`/patients/${patientId}/doctor-history`);
+      return response.data || [];
+    } catch (e) {
+      console.error('Error fetching doctor history:', e);
+      return [];
+    }
+  }
+
   async function addPrescription(prescription) {
     try {
       // Find all existing prescriptions for this patient
@@ -1491,6 +1531,8 @@ export const useDataStore = defineStore('data', () => {
     approveIngredientMapping,
     outpatientHistory,
     fetchOutpatientHistory,
-    readmitPatient
+    readmitPatient,
+    reassignDoctor,
+    fetchDoctorHistory
   };
 });

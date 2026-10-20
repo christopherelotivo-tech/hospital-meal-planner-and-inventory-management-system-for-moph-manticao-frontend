@@ -68,6 +68,15 @@
               <span>Previous Admissions ({{ (record.all_admissions || []).length }})</span>
             </button>
             <button
+              @click="activeTab = 'doctor_history'"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 shrink-0"
+              :class="activeTab === 'doctor_history' ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'"
+            >
+              <UserCheck :size="13" class="text-emerald-600" />
+              <span>Doctor History ({{ (record.doctor_histories || []).length }})</span>
+            </button>
+            <button
               @click="activeTab = 'activities'"
               type="button"
               class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 shrink-0"
@@ -448,7 +457,74 @@
               </div>
             </section>
 
-            <!-- Section 5: Recorded Patient Activities -->
+            <!-- Section 5: Doctor Assignment History (Requirement 1.3) -->
+            <section
+              v-if="activeTab === 'all' || activeTab === 'doctor_history' || activeTab === 'medical'"
+              class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs space-y-4"
+            >
+              <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div class="flex items-center space-x-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider">
+                    Doctor Assignment History
+                  </h3>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  {{ (record.doctor_histories || []).length }} Recorded Assignment(s)
+                </span>
+              </div>
+
+              <!-- History Table -->
+              <div v-if="(record.doctor_histories || []).length > 0" class="overflow-x-auto rounded-xl border border-gray-200/70">
+                <table class="w-full text-left border-collapse min-w-[700px] text-xs">
+                  <thead>
+                    <tr class="bg-gray-50/80 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                      <th class="px-3.5 py-2.5">Date & Time</th>
+                      <th class="px-3.5 py-2.5">Previous Doctor</th>
+                      <th class="px-3.5 py-2.5">Newly Assigned Doctor</th>
+                      <th class="px-3.5 py-2.5">Reason for Reassignment</th>
+                      <th class="px-3.5 py-2.5">Reassigned By</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                    <tr
+                      v-for="(hist, idx) in record.doctor_histories"
+                      :key="hist.id || idx"
+                      class="hover:bg-gray-50/60 transition-colors"
+                    >
+                      <td class="px-3.5 py-2.5 font-medium text-gray-700 whitespace-nowrap">
+                        {{ formatDateTime(hist.reassignment_date) }}
+                      </td>
+                      <td class="px-3.5 py-2.5 text-gray-600 whitespace-nowrap">
+                        <span v-if="hist.previous_doctor && hist.previous_doctor !== 'Unassigned' && hist.previous_doctor !== 'Initial Assignment'" class="font-semibold text-gray-700">
+                          {{ hist.previous_doctor }}
+                        </span>
+                        <span v-else class="italic text-gray-400">Initial Assignment</span>
+                      </td>
+                      <td class="px-3.5 py-2.5 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          <Stethoscope :size="11" class="mr-1 text-emerald-600" />
+                          {{ hist.new_doctor }}
+                        </span>
+                      </td>
+                      <td class="px-3.5 py-2.5 text-gray-700 max-w-[250px]">
+                        <span class="line-clamp-2" :title="hist.reason">
+                          {{ hist.reason || 'Attending physician reassignment' }}
+                        </span>
+                      </td>
+                      <td class="px-3.5 py-2.5 text-gray-500 text-[11px] whitespace-nowrap">
+                        {{ hist.reassigned_by || 'Admissions Admin' }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div v-else class="p-4 rounded-xl bg-gray-50 border border-gray-100 text-center text-xs text-gray-500">
+                Initial assignment to <strong class="text-gray-700">{{ record.attending_physician || 'Attending Physician' }}</strong>. No reassignments recorded yet.
+              </div>
+            </section>
+
+            <!-- Section 6: Recorded Patient Activities -->
             <section
               v-if="activeTab === 'all' || activeTab === 'activities'"
               class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs space-y-4"
@@ -544,7 +620,8 @@ import {
   ChevronDown,
   Activity,
   History,
-  Clock
+  Clock,
+  UserCheck
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -620,7 +697,8 @@ function formatActionName(action) {
     transfer: 'Ward Transfer',
     update: 'Information Updated',
     status_change: 'Status Change',
-    diet_prescribed: 'Dietary Prescription'
+    diet_prescribed: 'Dietary Prescription',
+    doctor_reassigned: 'Doctor Reassigned'
   };
   return map[action] || action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 }

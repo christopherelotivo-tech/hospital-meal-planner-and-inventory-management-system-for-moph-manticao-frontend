@@ -83,8 +83,49 @@
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
               <div class="sm:col-span-2">
-                <span class="block text-xs font-semibold text-gray-500 mb-1">Attending Physician</span>
-                <span class="text-sm font-bold text-gray-800">{{ patient.physician || 'Not Assigned' }}</span>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="block text-xs font-semibold text-gray-500">Attending Physician</span>
+                  <span v-if="patient.doctorHistories && patient.doctorHistories.length > 0" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    {{ patient.doctorHistories.length }} Assignment Record(s)
+                  </span>
+                </div>
+                <div class="text-sm font-bold text-gray-800 p-3 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between">
+                  <span>{{ patient.physician || 'Not Assigned' }}</span>
+                </div>
+
+                <!-- Doctor Assignment History Accordion -->
+                <div v-if="patient.doctorHistories && patient.doctorHistories.length > 0" class="mt-2.5">
+                  <details class="group bg-slate-50/80 rounded-xl p-3 border border-slate-200 text-xs">
+                    <summary class="font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none">
+                      <span class="flex items-center space-x-1.5">
+                        <History :size="13" class="text-emerald-600" />
+                        <span>Doctor Assignment History</span>
+                      </span>
+                      <span class="text-[10px] text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+                    </summary>
+                    <div class="mt-2.5 pt-2.5 border-t border-slate-200/80 space-y-2 max-h-56 overflow-y-auto custom-scrollbar">
+                      <div
+                        v-for="(h, idx) in patient.doctorHistories"
+                        :key="h.id || idx"
+                        class="p-2.5 bg-white rounded-lg border border-slate-200/60 shadow-2xs flex flex-col space-y-1"
+                      >
+                        <div class="flex items-center justify-between font-semibold text-gray-800">
+                          <span class="text-emerald-700">● {{ h.newDoctor }}</span>
+                          <span class="text-[10px] text-gray-400 font-normal">{{ formatDateTime(h.reassignmentDate) }}</span>
+                        </div>
+                        <div class="text-[11px] text-gray-600">
+                          <span class="text-gray-400">Previous:</span> {{ h.previousDoctor || 'Initial Assignment' }}
+                        </div>
+                        <div class="text-[11px] text-gray-500 italic bg-gray-50/50 p-1.5 rounded">
+                          "{{ h.reason }}"
+                        </div>
+                        <div v-if="h.reassignedBy" class="text-[10px] text-gray-400">
+                          Assigned by: {{ h.reassignedBy }}
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+                </div>
               </div>
               <div class="sm:col-span-2">
                 <span class="block text-xs font-semibold text-gray-700 mb-1">Chief Complaint (Symptoms) <span class="text-red-500">*</span></span>
@@ -192,7 +233,7 @@
 <script setup>
 
 
-import { User, X } from 'lucide-vue-next';
+import { User, X, History } from 'lucide-vue-next';
 import { formatDateTime } from '@/utils/dateFormatter';
 
 defineProps({
