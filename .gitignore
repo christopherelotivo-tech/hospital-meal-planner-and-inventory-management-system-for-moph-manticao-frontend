@@ -34,3 +34,7 @@ dist-ssr/
 .env
 .env.local
 .env.*.local
+
+# Temporary files
+.temp*
+.temp_edge_profile/
