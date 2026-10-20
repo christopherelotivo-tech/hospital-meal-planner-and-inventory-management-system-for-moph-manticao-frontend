@@ -34,44 +34,51 @@
 
       <!-- KPI Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <!-- Card 1: Ready for Readmission -->
-        <div class="bg-gradient-to-br from-blue-50/40 to-white rounded-xl p-4 border border-blue-100 shadow-xs flex items-center justify-between">
+        <!-- Card 1: Active Census Outpatients -->
+        <div
+          @click="filterMode = 'active'"
+          class="rounded-xl p-4 border shadow-xs flex items-center justify-between cursor-pointer transition-all"
+          :class="filterMode === 'active' ? 'bg-gradient-to-br from-emerald-50 to-white border-emerald-300 ring-2 ring-emerald-200' : 'bg-gradient-to-br from-emerald-50/40 to-white border-emerald-100 hover:border-emerald-200'"
+        >
+          <div>
+            <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Active Census Outpatients</p>
+            <h3 class="text-2xl font-bold text-[#00a67e] mt-0.5">{{ activeCensusCount }}</h3>
+            <p class="text-[11px] text-gray-500 mt-0.5">Currently active in census</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-100/70 text-[#00a67e] flex items-center justify-center">
+            <Users :size="22" />
+          </div>
+        </div>
+
+        <!-- Card 2: Ready for Readmission -->
+        <div
+          @click="filterMode = 'ready'"
+          class="rounded-xl p-4 border shadow-xs flex items-center justify-between cursor-pointer transition-all"
+          :class="filterMode === 'ready' ? 'bg-gradient-to-br from-blue-50 to-white border-blue-300 ring-2 ring-blue-200' : 'bg-gradient-to-br from-blue-50/40 to-white border-blue-100 hover:border-blue-200'"
+        >
           <div>
             <p class="text-[11px] font-bold text-blue-800 uppercase tracking-wider">Ready for Readmission</p>
             <h3 class="text-2xl font-bold text-gray-800 mt-0.5">{{ availableForReadmissionCount }}</h3>
-            <p class="text-[11px] text-gray-500 mt-0.5">Discharged outpatients</p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Unique discharged outpatients</p>
           </div>
           <div class="w-11 h-11 rounded-xl bg-blue-100/70 text-blue-600 flex items-center justify-center">
             <UserCheck :size="22" />
           </div>
         </div>
 
-        <!-- Card 2: Total Historical Visits -->
-        <div class="bg-gradient-to-br from-purple-50/40 to-white rounded-xl p-4 border border-purple-100 shadow-xs flex items-center justify-between">
+        <!-- Card 3: Outpatient History -->
+        <div
+          @click="filterMode = 'history'"
+          class="rounded-xl p-4 border shadow-xs flex items-center justify-between cursor-pointer transition-all"
+          :class="filterMode === 'history' ? 'bg-gradient-to-br from-purple-50 to-white border-purple-300 ring-2 ring-purple-200' : 'bg-gradient-to-br from-purple-50/40 to-white border-purple-100 hover:border-purple-200'"
+        >
           <div>
-            <p class="text-[11px] font-bold text-purple-800 uppercase tracking-wider">Total Outpatient Visits</p>
+            <p class="text-[11px] font-bold text-purple-800 uppercase tracking-wider">Outpatient History</p>
             <h3 class="text-2xl font-bold text-gray-800 mt-0.5">{{ historyRecords.length }}</h3>
-            <p class="text-[11px] text-gray-500 mt-0.5">Historical clinical admissions</p>
+            <p class="text-[11px] text-gray-500 mt-0.5">All historical clinical visits</p>
           </div>
           <div class="w-11 h-11 rounded-xl bg-purple-100/70 text-purple-600 flex items-center justify-center">
             <ClipboardList :size="22" />
-          </div>
-        </div>
-
-        <!-- Card 3: Active Admitted Patients Link -->
-        <div class="bg-gradient-to-br from-emerald-50/40 to-white rounded-xl p-4 border border-emerald-100 shadow-xs flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Currently Admitted</p>
-            <h3 class="text-2xl font-bold text-[#00a67e] mt-0.5">{{ currentlyAdmittedCount }} Patients</h3>
-            <button
-              @click="$emit('navigate', 'patients')"
-              class="text-[11px] text-[#00a67e] hover:underline font-bold mt-0.5 block text-left"
-            >
-              View Admitted Patients List →
-            </button>
-          </div>
-          <div class="w-11 h-11 rounded-xl bg-emerald-100/70 text-[#00a67e] flex items-center justify-center">
-            <Users :size="22" />
           </div>
         </div>
       </div>
@@ -98,24 +105,37 @@
           <!-- View Filter Toggle -->
           <div class="flex items-center space-x-1 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold shrink-0">
             <button
-              @click="filterMode = 'all'"
-              class="px-3 py-1.5 rounded-lg transition-all cursor-pointer"
-              :class="filterMode === 'all' ? 'bg-white text-gray-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
+              @click="filterMode = 'active'"
+              class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
+              :class="filterMode === 'active' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
+              title="Show only active outpatient census"
             >
-              All Records ({{ historyRecords.length }})
+              <span v-if="filterMode === 'active'" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>Active Census ({{ activeCensusCount }})</span>
             </button>
             <button
               @click="filterMode = 'ready'"
-              class="px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+              class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
               :class="filterMode === 'ready' ? 'bg-white text-blue-700 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
+              title="Discharged outpatients available for readmission (single entry per patient)"
             >
-              Ready for Readmission ({{ availableForReadmissionCount }})
+              <span v-if="filterMode === 'ready'" class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+              <span>Ready for Readmission ({{ availableForReadmissionCount }})</span>
+            </button>
+            <button
+              @click="filterMode = 'history'"
+              class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
+              :class="filterMode === 'history' ? 'bg-white text-purple-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
+              title="All historical outpatient visits and admissions"
+            >
+              <span v-if="filterMode === 'history'" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+              <span>History ({{ historyRecords.length }})</span>
             </button>
           </div>
         </div>
 
         <div class="text-xs text-gray-500 self-end md:self-center shrink-0">
-          Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> of {{ historyRecords.length }} outpatient records
+          Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'active' ? 'active census outpatients' : (filterMode === 'ready' ? 'outpatients ready for readmission' : 'outpatient history records') }}
         </div>
       </div>
 
@@ -195,10 +215,10 @@
                   </span>
                 </td>
 
-                <!-- 7. Actions: Two Buttons as requested -->
+                <!-- 7. Actions -->
                 <td class="px-5 py-4 text-center">
                   <div class="flex items-center justify-center space-x-2">
-                    <!-- Button 1: View Medical Information -->
+                    <!-- Button 1: View Medical Information (Available across all views) -->
                     <button
                       @click="openMedicalModal(record)"
                       class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#00a67e] hover:border-emerald-300 font-bold text-xs transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer"
@@ -208,9 +228,19 @@
                       <span>View Medical Information</span>
                     </button>
 
-                    <!-- Button 2: Readmit -->
+                    <!-- Active Census Badge (Shown when patient is in active census, no readmit button) -->
+                    <span
+                      v-if="record.status === 'Admitted' || record.current_patient_status === 'admitted' || record.current_patient_status === 'Active'"
+                      class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 select-none inline-flex items-center"
+                      title="Patient is currently active in census"
+                    >
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
+                      Active Census
+                    </span>
+
+                    <!-- Button 2: Readmit (ONLY in Ready for Readmission tab for discharged outpatients!) -->
                     <button
-                      v-if="record.status === 'Discharged' && record.current_patient_status !== 'admitted'"
+                      v-else-if="filterMode === 'ready' && record.status === 'Discharged'"
                       @click="promptReadmit(record)"
                       class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center space-x-1.5 cursor-pointer"
                       title="Readmit this outpatient to active census"
@@ -218,13 +248,6 @@
                       <RotateCcw :size="13" />
                       <span>Readmit</span>
                     </button>
-                    <span
-                      v-else-if="record.status === 'Admitted' || record.current_patient_status === 'admitted'"
-                      class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 cursor-not-allowed select-none"
-                      title="Patient is currently active in census"
-                    >
-                      Active Census
-                    </span>
                   </div>
                 </td>
               </tr>
@@ -237,9 +260,11 @@
           <div class="w-14 h-14 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
             <ClipboardList :size="24" />
           </div>
-          <h3 class="text-base font-bold text-gray-800">No Outpatient History Found</h3>
+          <h3 class="text-base font-bold text-gray-800">
+            {{ filterMode === 'active' ? 'No Active Outpatients in Census' : (filterMode === 'ready' ? 'No Outpatients Awaiting Readmission' : 'No Outpatient History Found') }}
+          </h3>
           <p class="text-xs text-gray-500 max-w-sm mx-auto mt-1">
-            {{ searchQuery ? 'No records match your search query.' : (filterMode === 'ready' ? 'There are currently no discharged outpatients awaiting readmission.' : 'No outpatient history records currently registered.') }}
+            {{ searchQuery ? 'No records match your search query.' : (filterMode === 'active' ? 'There are currently no outpatients active in the hospital census.' : (filterMode === 'ready' ? 'There are currently no discharged outpatients awaiting readmission.' : 'No outpatient history records currently registered.')) }}
           </p>
           <button
             v-if="searchQuery"
@@ -462,7 +487,7 @@ const dataStore = useDataStore();
 
 const isLoading = ref(false);
 const searchQuery = ref('');
-const filterMode = ref('all'); // default to 'all' so all outpatients are visible immediately
+const filterMode = ref('active'); // default to 'active' census as requested
 
 const showMedicalModal = ref(false);
 const selectedRecord = ref(null);
@@ -507,10 +532,46 @@ async function refreshHistory() {
 
 const historyRecords = computed(() => dataStore.outpatientHistory || []);
 
-// Count of outpatients ready for readmission (discharged outpatients not currently in census)
-const availableForReadmissionCount = computed(() => {
-  return historyRecords.value.filter(r => r.status === 'Discharged' && r.current_patient_status !== 'admitted').length;
+// 1. Unique Active Census Patients (outpatients currently admitted in census: exactly 1 entry per patient)
+const activeCensusRecords = computed(() => {
+  const map = new Map();
+  for (const r of historyRecords.value) {
+    const isPatientActive = r.current_patient_status === 'admitted' || r.current_patient_status === 'Active' || r.status === 'Admitted';
+    if (!isPatientActive) continue;
+
+    if (!map.has(r.patient_id)) {
+      map.set(r.patient_id, r);
+    } else {
+      const existing = map.get(r.patient_id);
+      if (existing.status !== 'Admitted' && r.status === 'Admitted') {
+        map.set(r.patient_id, r);
+      }
+    }
+  }
+  return Array.from(map.values());
 });
+
+const activeCensusCount = computed(() => activeCensusRecords.value.length);
+
+// 2. Unique Patients Ready for Readmission (discharged outpatients not currently in census: exactly 1 entry per patient!)
+const readyForReadmissionRecords = computed(() => {
+  const map = new Map();
+  for (const r of historyRecords.value) {
+    const isPatientActive = r.current_patient_status === 'admitted' || r.current_patient_status === 'Active' || r.status === 'Admitted';
+    if (isPatientActive) continue; // Patient is already active in census
+
+    const isDischarged = r.status === 'Discharged';
+    if (!isDischarged) continue;
+
+    // First one encountered is latest record because historyRecords is sorted latest first
+    if (!map.has(r.patient_id)) {
+      map.set(r.patient_id, r);
+    }
+  }
+  return Array.from(map.values());
+});
+
+const availableForReadmissionCount = computed(() => readyForReadmissionRecords.value.length);
 
 const currentlyAdmittedCount = computed(() => {
   return (dataStore.patients || []).filter(p => p.status === 'Active' || p.status === 'admitted').length;
@@ -518,17 +579,20 @@ const currentlyAdmittedCount = computed(() => {
 
 // Filtered Records based on filterMode and searchQuery
 const filteredRecords = computed(() => {
-  return historyRecords.value.filter(r => {
-    // Mode filter: if 'ready', only show discharged patients not currently active in census
-    if (filterMode.value === 'ready') {
-      if (r.status !== 'Discharged' || r.current_patient_status === 'admitted') {
-        return false;
-      }
-    }
+  let base = [];
+  if (filterMode.value === 'active') {
+    base = activeCensusRecords.value;
+  } else if (filterMode.value === 'ready') {
+    base = readyForReadmissionRecords.value;
+  } else {
+    // 'history'
+    base = historyRecords.value;
+  }
 
-    if (!searchQuery.value) return true;
+  if (!searchQuery.value) return base;
 
-    const q = searchQuery.value.trim().toLowerCase();
+  const q = searchQuery.value.trim().toLowerCase();
+  return base.filter(r => {
     const nameMatch = r.patient_name && r.patient_name.toLowerCase().includes(q);
     const condMatch = r.condition && r.condition.toLowerCase().includes(q);
     const ccMatch = r.chief_complaint && r.chief_complaint.toLowerCase().includes(q);
