@@ -186,8 +186,8 @@ const searchQuery = ref('');
 
 // Exclude Discharged patients: Record History is removed to avoid duplication with main Patient History
 const activePatients = computed(() => {
-  return dataStore.patients
-    .filter(p => p.status !== 'Discharged')
+  return (dataStore.patients || [])
+    .filter(p => p && p.status !== 'Discharged')
     .sort((a, b) => {
       const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
       const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);

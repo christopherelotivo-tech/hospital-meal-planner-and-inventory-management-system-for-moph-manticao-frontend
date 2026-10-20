@@ -538,7 +538,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import {
   History,

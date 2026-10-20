@@ -118,7 +118,25 @@
 
     <!-- Main Content -->
     <div class="max-w-7xl mx-auto h-full">
-      <component :is="getCurrentModuleComponent()" @navigate="handleNavigate" />
+      <div v-if="moduleError" class="p-8 bg-red-50 border border-red-200 rounded-2xl text-center space-y-4 my-6">
+        <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+          <AlertCircle :size="24" />
+        </div>
+        <h3 class="text-lg font-bold text-red-800">Screen Error Encountered</h3>
+        <p class="text-sm text-red-600 max-w-md mx-auto">{{ moduleError }}</p>
+        <button
+          @click="recoverToDashboard"
+          class="px-5 py-2.5 bg-[#00a67e] text-white font-bold text-xs rounded-xl hover:bg-[#008a61] cursor-pointer shadow-sm transition-all"
+        >
+          Return to Dashboard
+        </button>
+      </div>
+      <component
+        v-else
+        :is="currentModuleComponent"
+        :key="currentModule"
+        @navigate="handleNavigate"
+      />
     </div>
     <!-- My Profile Modal -->
     <MyProfileModal :show="showProfileModal" @close="showProfileModal = false" />
@@ -127,11 +145,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, onErrorCaptured } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { User, LayoutDashboard, Users, Bed, FileText, UserCog, BarChart2, LogOut, ChevronDown, Settings, History } from 'lucide-vue-next';
+import { User, LayoutDashboard, Users, Bed, FileText, UserCog, BarChart2, LogOut, ChevronDown, Settings, History, AlertCircle } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
@@ -150,8 +168,20 @@ const dataStore = useDataStore();
 const layoutRef = ref(null);
 
 const currentModule = ref('dashboard');
+const moduleError = ref(null);
 const profileMenuOpen = ref(false);
 const showProfileModal = ref(false);
+
+onErrorCaptured((err, instance, info) => {
+  console.error('[AdmissionsPortal Captured Error]:', err, info);
+  moduleError.value = err?.message || 'A display error occurred on this screen.';
+  return false;
+});
+
+function recoverToDashboard() {
+  moduleError.value = null;
+  currentModule.value = 'dashboard';
+}
 
 function closeDropdown(e) {
   const target = e.target;
@@ -184,6 +214,7 @@ const menuItems = [
 ];
 
 function selectModule(moduleId) {
+  moduleError.value = null;
   currentModule.value = moduleId;
   if (layoutRef.value) {
     layoutRef.value.closeMobileMenu();
@@ -191,6 +222,7 @@ function selectModule(moduleId) {
 }
 
 function handleNavigate(target) {
+  moduleError.value = null;
   if (target === 'register' || target === 'patients' || target === 'discharge') {
     selectModule('patients');
   } else if (target === 'records-patient-history' || target === 'patient-history' || target === 'outpatient-history' || target === 'outpatient') {
@@ -206,7 +238,7 @@ function handleNavigate(target) {
   }
 }
 
-function getCurrentModuleComponent() {
+const currentModuleComponent = computed(() => {
   const components = {
     dashboard: AdmissionsDashboard,
     patients: PatientList,
@@ -220,6 +252,10 @@ function getCurrentModuleComponent() {
     settings: SystemSettings
   };
   return components[currentModule.value] || AdmissionsDashboard;
+});
+
+function getCurrentModuleComponent() {
+  return currentModuleComponent.value;
 }
 
 function handleLogout() {

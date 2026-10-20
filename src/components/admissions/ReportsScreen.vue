@@ -142,14 +142,14 @@ onMounted(async () => {
   await dataStore.fetchActivityLogs();
 });
 
-const totalPatients = computed(() => dataStore.patients.length);
-const activePatients = computed(() => dataStore.patients.filter(function(p) { return p.status === 'Active'; }).length);
-const dischargedPatients = computed(() => dataStore.patients.filter(function(p) { return p.status === 'Discharged'; }).length);
+const totalPatients = computed(() => (dataStore.patients || []).length);
+const activePatients = computed(() => (dataStore.patients || []).filter(function(p) { return p && p.status === 'Active'; }).length);
+const dischargedPatients = computed(() => (dataStore.patients || []).filter(function(p) { return p && p.status === 'Discharged'; }).length);
 
-const activePatientsIds = computed(() => dataStore.patients.filter(function(p) { return p.status === 'Active'; }).map(function(p) { return p.id; }));
+const activePatientsIds = computed(() => (dataStore.patients || []).filter(function(p) { return p && p.status === 'Active'; }).map(function(p) { return p.id; }));
 
 const withPrescription = computed(() => {
-  const ids = new Set(dataStore.prescriptions.filter(function(rx) { return rx.status === 'Active'; }).map(function(rx) { return rx.patientId; }));
+  const ids = new Set((dataStore.prescriptions || []).filter(function(rx) { return rx && rx.status === 'Active'; }).map(function(rx) { return rx.patientId; }));
   return activePatientsIds.value.filter(function(id) { return ids.has(id); }).length;
 });
 
@@ -159,13 +159,13 @@ const prescriptionRate = computed(() => activePatients.value === 0 ? 0 : Math.ro
 
 const withMealToday = computed(() => {
   const today = getLocalDateStr();
-  const ids = new Set(dataStore.mealAssignments.filter(function(m) { return m.date === today; }).map(function(m) { return m.patientId; }));
+  const ids = new Set((dataStore.mealAssignments || []).filter(function(m) { return m && m.date === today; }).map(function(m) { return m.patientId; }));
   return activePatientsIds.value.filter(function(id) { return ids.has(id); }).length;
 });
 
 const mealRate = computed(() => activePatients.value === 0 ? 0 : Math.round((withMealToday.value / activePatients.value) * 100));
 
-const totalUsers = computed(() => dataStore.users.length);
+const totalUsers = computed(() => (dataStore.users || []).length);
 
 const roleBreakdown = computed(() => {
   const roles = ['Doctor', 'Dietitian', 'Purchasing Officer', 'Kitchen Staff', 'Food Server'];
@@ -173,7 +173,7 @@ const roleBreakdown = computed(() => {
   return roles.map(function(role, i) {
     return {
       name: role,
-      count: dataStore.users.filter(function(u) { return u.role === role; }).length,
+      count: (dataStore.users || []).filter(function(u) { return u && u.role === role; }).length,
       color: colors[i]
     };
   });
