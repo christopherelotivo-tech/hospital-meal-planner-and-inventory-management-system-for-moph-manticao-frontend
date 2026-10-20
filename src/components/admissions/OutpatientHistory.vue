@@ -183,6 +183,13 @@
                     Transfer
                   </span>
                   <span
+                    v-else-if="record.admission_type === 'Check Up Only'"
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-50 text-cyan-800 border border-cyan-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-500 mr-1.5"></span>
+                    Check Up Only
+                  </span>
+                  <span
                     v-else
                     class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200"
                   >
@@ -368,35 +375,58 @@
                     <option value="Outpatient">Outpatient</option>
                     <option value="Emergency">Emergency</option>
                     <option value="Transfer">Transfer</option>
+                    <option value="Check Up Only">Check Up Only</option>
                   </select>
                 </div>
 
                 <!-- 2. Ward Assignment -->
                 <div>
                   <div class="flex items-center justify-between mb-1">
-                    <label class="block text-xs font-semibold text-gray-700">Ward Assignment</label>
-                    <span v-if="selectedWardDetails" class="text-[10px] font-bold" :class="(selectedWardDetails.available_beds || 0) > 0 ? 'text-emerald-600' : 'text-red-500'">
+                    <label class="block text-xs font-semibold text-gray-700">Ward / Room Assignment</label>
+                    <span v-if="readmitForm.admissionType === 'Check Up Only'" class="text-[10px] font-bold text-gray-400">
+                      Not Required (Consultation)
+                    </span>
+                    <span v-else-if="selectedWardDetails && !isClinicWard(selectedWardDetails)" class="text-[10px] font-bold" :class="(selectedWardDetails.available_beds || 0) > 0 ? 'text-emerald-600' : 'text-red-500'">
                       {{ selectedWardDetails.available_beds || 0 }} / {{ selectedWardDetails.bed_capacity || 0 }} Beds Available
                     </span>
+                    <span v-else-if="selectedWardDetails && isClinicWard(selectedWardDetails)" class="text-[10px] font-bold text-blue-600">
+                      Consultation Only (No Beds)
+                    </span>
                   </div>
-                  <select
-                    v-model="readmitForm.ward"
-                    class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none bg-white cursor-pointer"
-                  >
-                    <option value="">Unassigned Ward</option>
-                    <option
-                      v-for="w in activeWardsList"
-                      :key="w.id"
-                      :value="w.name"
-                      :disabled="(w.available_beds || 0) <= 0"
-                      :class="{'text-gray-400 bg-gray-50': (w.available_beds || 0) <= 0}"
+
+                  <!-- When Check Up Only: automatically N/A (Requirement 4.3) -->
+                  <div v-if="readmitForm.admissionType === 'Check Up Only'" class="space-y-1">
+                    <input
+                      type="text"
+                      value="N/A (Not Applicable - Check Up Only)"
+                      disabled
+                      class="w-full px-3.5 py-2.5 border border-gray-200 bg-gray-100 rounded-xl text-xs font-bold text-gray-500 cursor-not-allowed select-none"
+                    />
+                    <p class="text-[11px] text-blue-600 font-medium">
+                      ℹ️ Check Up Only: Room or bed assignment is not required. Automatically set to N/A.
+                    </p>
+                  </div>
+
+                  <div v-else>
+                    <select
+                      v-model="readmitForm.ward"
+                      class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none bg-white cursor-pointer"
                     >
-                      {{ w.name }} {{ (w.available_beds || 0) <= 0 ? '(Full - 0 beds available)' : '(' + w.available_beds + ' beds avail)' }}
-                    </option>
-                  </select>
-                  <p v-if="selectedWardDetails && (selectedWardDetails.available_beds || 0) <= 0" class="text-[11px] text-red-500 mt-1 font-medium">
-                    ⚠️ Puno na ang ward na kini (0 available beds). Palihug pagpili og laing ward.
-                  </p>
+                      <option value="">Unassigned Ward</option>
+                      <option
+                        v-for="w in activeWardsList"
+                        :key="w.id"
+                        :value="w.name"
+                        :disabled="isWardFull(w)"
+                        :class="{'text-gray-400 bg-gray-50': isWardFull(w)}"
+                      >
+                        {{ w.name }} {{ isClinicWard(w) ? '(No Beds / Consultation)' : (isWardFull(w) ? '(Full - 0 beds available)' : '(' + w.available_beds + ' beds avail)') }}
+                      </option>
+                    </select>
+                    <p v-if="selectedWardDetails && isWardFull(selectedWardDetails)" class="text-[11px] text-red-500 mt-1 font-medium">
+                      ⚠️ Puno na ang ward na kini (0 available beds). Palihug pagpili og laing ward.
+                    </p>
+                  </div>
                 </div>
 
                 <!-- 3. Attending Physician -->
@@ -561,6 +591,26 @@ const selectedWardDetails = computed(() => {
   return (dataStore.wards || []).find(w => w.name === readmitForm.value.ward);
 });
 
+function isClinicWard(ward) {
+  if (!ward) return false;
+  const name = typeof ward === 'string' ? ward : ward.name;
+  return String(name || '').trim().toLowerCase() === 'clinic';
+}
+
+function isWardFull(ward) {
+  if (isClinicWard(ward)) return false;
+  return (ward.available_beds || 0) <= 0 || ward.is_full;
+}
+
+// Requirement 4.3: Watch admission type - auto-set ward to N/A when Check Up Only
+watch(() => readmitForm.value.admissionType, (newType) => {
+  if (newType === 'Check Up Only') {
+    readmitForm.value.ward = 'N/A';
+  } else if (readmitForm.value.ward === 'N/A') {
+    readmitForm.value.ward = '';
+  }
+});
+
 onMounted(async () => {
   await refreshHistory();
 });
@@ -681,10 +731,12 @@ function closeReadmitModal() {
 async function executeReadmission() {
   if (!recordToReadmit.value) return;
 
-  // Validation: if ward is chosen, ensure it has available beds
-  if (readmitForm.value.ward) {
+  const isCheckUpOnly = readmitForm.value.admissionType === 'Check Up Only';
+
+  // Validation: if ward is chosen, ensure it has available beds (Clinic has no beds, exempt)
+  if (!isCheckUpOnly && readmitForm.value.ward && readmitForm.value.ward !== 'N/A') {
     const chosenWard = (dataStore.wards || []).find(w => w.name === readmitForm.value.ward);
-    if (chosenWard && (chosenWard.available_beds || 0) <= 0) {
+    if (chosenWard && !isClinicWard(chosenWard) && (chosenWard.available_beds || 0) <= 0) {
       alert('Puno na ang napiling ward (0 available beds). Palihug pagpili og laing ward nga may bakante.');
       return;
     }
@@ -695,7 +747,9 @@ async function executeReadmission() {
 
   try {
     const extraData = {
-      ward: readmitForm.value.ward || null,
+      ward: isCheckUpOnly ? 'N/A' : (readmitForm.value.ward || null),
+      room_number: isCheckUpOnly ? 'N/A' : null,
+      bed_number: isCheckUpOnly ? 'N/A' : null,
       physician: readmitForm.value.physician || null,
       chief_complaint: readmitForm.value.chief_complaint || null,
       condition: readmitForm.value.condition || null,

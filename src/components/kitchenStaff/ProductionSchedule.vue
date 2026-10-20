@@ -425,7 +425,7 @@ onMounted(async () => {
 });
 
 // Active patients and assignments
-const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active' && p.admissionType !== 'Outpatient'));
+const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only'));
 const todayStr = getLocalDateStr();
 
 const breakfastCount = computed(() => {

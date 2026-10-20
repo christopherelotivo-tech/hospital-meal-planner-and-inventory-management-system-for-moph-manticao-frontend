@@ -61,6 +61,13 @@
                     Outpatient
                   </span>
                   <span
+                    v-else-if="patient.admissionType === 'Check Up Only'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200"
+                    title="Check Up Only: Consultation without room or bed admission"
+                  >
+                    Check Up Only
+                  </span>
+                  <span
                     v-else-if="patient.admissionType && patient.admissionType !== 'Inpatient'"
                     class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600"
                   >
@@ -72,7 +79,10 @@
                 {{ patient.age }}
               </td>
               <td class="px-6 py-4">
-                <span class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold bg-[#e6f4f1] text-[#00a67e]">
+                <span
+                  class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold"
+                  :class="patient.admissionType === 'Check Up Only' || patient.ward === 'N/A' ? 'bg-gray-100 text-gray-500' : 'bg-[#e6f4f1] text-[#00a67e]'"
+                >
                   {{ patient.ward || patient.room || 'N/A' }}
                 </span>
               </td>

@@ -188,15 +188,26 @@
                 <span
                   v-if="ward.status === 'Active'"
                   class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
-                  :class="ward.is_full ? 'bg-red-100 text-red-700' : (ward.occupied_beds > 0 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700')"
+                  :class="isClinicName(ward.name) ? 'bg-blue-100 text-blue-700' : (ward.is_full ? 'bg-red-100 text-red-700' : (ward.occupied_beds > 0 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'))"
                 >
-                  {{ ward.is_full ? 'Full (0 Vacant)' : `${ward.available_beds} Vacant` }}
+                  {{ isClinicName(ward.name) ? 'Consultation (No Beds)' : (ward.is_full ? 'Full (0 Vacant)' : `${ward.available_beds} Vacant`) }}
                 </span>
               </div>
             </div>
 
-            <!-- Census Statistics Box -->
-            <div class="bg-gray-50/80 rounded-xl p-3 border border-gray-100 my-3.5">
+            <!-- Clinic Consultation Facility (No Beds Required / Allowed) -->
+            <div v-if="isClinicName(ward.name)" class="bg-blue-50/70 rounded-xl p-3.5 border border-blue-200/70 my-3.5">
+              <div class="flex items-center space-x-2 text-xs font-bold text-blue-800">
+                <Stethoscope :size="16" class="text-blue-600 shrink-0" />
+                <span>Consultation & Check-up Facility</span>
+              </div>
+              <p class="text-[11px] text-blue-700/80 mt-1 leading-relaxed">
+                Hospital bed assignment is neither required nor allowed for the Clinic. Designated for consultations, check-ups, and outpatient triage.
+              </p>
+            </div>
+
+            <!-- Inpatient Census Statistics Box (Wards with Beds) -->
+            <div v-else class="bg-gray-50/80 rounded-xl p-3 border border-gray-100 my-3.5">
               <div class="grid grid-cols-3 text-center divide-x divide-gray-200">
                 <div>
                   <p class="text-[10px] uppercase font-bold text-gray-400">Total Beds</p>
@@ -229,7 +240,7 @@
             </div>
 
             <!-- Visual Bed Layout Matrix (Slots B1 to B8) -->
-            <div class="mt-3">
+            <div v-if="!isClinicName(ward.name)" class="mt-3">
               <div class="flex items-center justify-between text-[11px] font-semibold text-gray-500 mb-2">
                 <span>Bed Allocation Matrix</span>
                 <span class="text-[10px] text-gray-400">{{ ward.bed_capacity }} Bed Slots</span>
@@ -401,8 +412,21 @@
                 />
               </div>
 
-              <!-- Bed Capacity -->
-              <div>
+              <!-- Bed Capacity (Clinic Bed Restrictions - Requirement 4.1) -->
+              <div v-if="isClinicName(wardForm.name)">
+                <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-4 text-xs text-blue-900 flex items-start space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <Stethoscope :size="18" />
+                  </div>
+                  <div>
+                    <p class="font-bold text-blue-950">Clinic Bed Restriction (Consultation / Outpatient Only)</p>
+                    <p class="text-blue-700 mt-0.5 leading-relaxed">
+                      The Clinic does not require or allow the assignment of beds. Patients visiting the Clinic receive consultation or check-ups without bed allocation.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div v-else>
                 <div class="flex items-center justify-between mb-1.5">
                   <label class="block text-xs font-semibold text-gray-700">
                     Bed Capacity (Number of Beds) <span class="text-red-500">*</span>
@@ -621,7 +645,8 @@ import {
   RotateCw,
   AlertCircle,
   ShieldCheck,
-  Lock
+  Lock,
+  Stethoscope
 } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
@@ -648,6 +673,10 @@ const wardForm = ref({
 });
 
 // Helper functions for checking ward & room occupancy
+function isClinicName(name) {
+  return (name || '').trim().toLowerCase() === 'clinic';
+}
+
 function hasActivePatients(ward) {
   if (!ward) return false;
   return (ward.occupied_beds > 0) || (Array.isArray(ward.active_patients) && ward.active_patients.length > 0);
@@ -768,7 +797,10 @@ async function saveWard() {
     return;
   }
 
-  if (wardForm.value.bed_capacity < 1) {
+  const isClinic = isClinicName(wardForm.value.name);
+  if (isClinic) {
+    wardForm.value.bed_capacity = 0;
+  } else if (wardForm.value.bed_capacity < 1) {
     modalError.value = 'Bed capacity must be at least 1 bed.';
     return;
   }

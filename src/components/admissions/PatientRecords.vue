@@ -64,7 +64,11 @@
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#e6f4f1] text-[#00a67e]">
                   Admitted
                 </span>
-                <span v-if="patient.admissionType" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                <span
+                  v-if="patient.admissionType"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold"
+                  :class="patient.admissionType === 'Check Up Only' ? 'bg-cyan-50 text-cyan-800 border border-cyan-200' : 'bg-blue-50 text-blue-700 border border-blue-200'"
+                >
                   {{ patient.admissionType }}
                 </span>
               </div>
@@ -74,7 +78,9 @@
                 <span>•</span>
                 <span>{{ patient.gender }}</span>
                 <span>•</span>
-                <span class="text-gray-700 font-semibold">{{ patient.ward || patient.room || 'Unassigned Ward' }}</span>
+                <span class="font-semibold" :class="patient.admissionType === 'Check Up Only' || patient.ward === 'N/A' ? 'text-gray-400 italic' : 'text-gray-700'">
+                  {{ patient.admissionType === 'Check Up Only' || patient.ward === 'N/A' ? 'Room: N/A (Check Up Only)' : (patient.ward || patient.room || 'Unassigned Ward') }}
+                </span>
                 <span v-if="patient.physician">•</span>
                 <span v-if="patient.physician" class="text-emerald-800 font-bold flex items-center space-x-1">
                   <Stethoscope :size="12" class="text-emerald-600" />
