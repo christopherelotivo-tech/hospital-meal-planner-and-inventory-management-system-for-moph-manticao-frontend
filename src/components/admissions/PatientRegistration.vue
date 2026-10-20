@@ -25,9 +25,21 @@
               <p class="text-xs text-gray-500 mt-0.5">{{ patientToEdit ? 'Update the comprehensive details for this patient.' : 'Fill in the comprehensive details for admission.' }}</p>
             </div>
           </div>
-          <button @click="$emit('close')" class="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100">
-            <X :size="24" />
-          </button>
+          <div class="flex items-center space-x-2">
+            <button
+              v-if="patientToEdit"
+              type="button"
+              @click="openMedicalModal"
+              class="inline-flex items-center space-x-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold bg-emerald-50 text-[#00a67e] border border-emerald-200 hover:bg-emerald-100 transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+              title="Open separate form to view and update medical information"
+            >
+              <Stethoscope :size="15" class="text-[#00a67e]" />
+              <span>Edit Medical Information</span>
+            </button>
+            <button @click="$emit('close')" class="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100 cursor-pointer">
+              <X :size="24" />
+            </button>
+          </div>
         </div>
         
         <!-- Scrollable Form Body -->
@@ -81,8 +93,45 @@
               </div>
             </section>
 
-            <!-- Medical Information -->
-            <section>
+            <!-- Medical Information Section -->
+            <!-- Requirement 2.3: In Edit Mode, full section is REMOVED from the main form.
+                 Instead, display a prominent card with a separate "Edit Medical Information" button. -->
+            <section v-if="patientToEdit">
+              <div class="bg-gradient-to-r from-emerald-50/70 via-teal-50/40 to-white rounded-2xl p-5 border border-emerald-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start space-x-3.5">
+                  <div class="w-11 h-11 rounded-xl bg-emerald-100 text-[#00a67e] flex items-center justify-center shrink-0 mt-0.5">
+                    <Stethoscope :size="22" />
+                  </div>
+                  <div>
+                    <div class="flex items-center space-x-2">
+                      <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider">Medical Information</h3>
+                      <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Separate Form</span>
+                    </div>
+                    <p class="text-xs text-gray-600 mt-1">
+                      Primary Diagnosis: <strong class="text-[#00a67e] font-bold">{{ form.condition || 'None Specified' }}</strong>
+                      <span class="mx-1.5 text-gray-300">|</span>
+                      Physician: <strong class="text-gray-800 font-bold">{{ form.physician || 'Unassigned' }}</strong>
+                    </p>
+                    <p class="text-[11px] text-gray-400 mt-0.5">
+                      Symptoms: {{ form.chiefComplaint || 'None Reported' }} · Co-morbidities: {{ form.comorbidities || 'None' }}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Separate Edit Medical Information Button -->
+                <button
+                  type="button"
+                  @click="openMedicalModal"
+                  class="px-4 py-2.5 bg-[#00a67e] hover:bg-[#008a61] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center space-x-2 shrink-0 cursor-pointer hover:shadow"
+                >
+                  <Edit2 :size="14" />
+                  <span>Edit Medical Information</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- When Admitting New Patient (!patientToEdit): Full Medical Information section is included in admission -->
+            <section v-else>
               <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 flex items-center">
                 <span class="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
                 Medical Information
@@ -131,7 +180,6 @@
                     <option value="O-">O-</option>
                   </select>
                 </div>
-
               </div>
             </section>
 
@@ -234,7 +282,207 @@
       </div>
     </div>
   </transition>
-</Teleport>
+  </Teleport>
+
+  <!-- Separate Form: Edit Medical Information Modal (Requirement 2.3) -->
+  <Teleport to="body">
+    <transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="opacity-0 scale-95"
+      enter-to-class="opacity-100 scale-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="opacity-100 scale-100"
+      leave-to-class="opacity-0 scale-95"
+    >
+      <div v-if="showMedicalModal" class="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6">
+        <!-- Backdrop -->
+        <div class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm" @click="closeMedicalModal"></div>
+
+        <!-- Modal Box -->
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col relative z-10 overflow-hidden border border-gray-100">
+          <!-- Header -->
+          <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 rounded-full bg-emerald-50 text-[#00a67e] flex items-center justify-center">
+                <Stethoscope :size="20" />
+              </div>
+              <div>
+                <h2 class="text-lg font-bold text-gray-800">Edit Medical Information</h2>
+                <p class="text-xs text-gray-500 mt-0.5">
+                  Patient: <strong class="text-gray-700 font-semibold">{{ patientToEdit?.name || form.name }}</strong>
+                  <span v-if="patientToEdit?.id" class="ml-1 text-gray-400">({{ patientToEdit.id }})</span>
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="closeMedicalModal"
+              class="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100 cursor-pointer"
+            >
+              <X :size="20" />
+            </button>
+          </div>
+
+          <!-- Scrollable Form Body -->
+          <div class="px-6 py-6 overflow-y-auto flex-1 bg-gray-50/40 custom-scrollbar space-y-5">
+            <!-- Success Banner -->
+            <div
+              v-if="medicalSuccessMessage"
+              class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center space-x-2.5 text-xs font-semibold animate-fadeIn"
+            >
+              <CheckCircle2 :size="18" class="text-emerald-600 shrink-0" />
+              <span>{{ medicalSuccessMessage }}</span>
+            </div>
+
+            <!-- Medical Form -->
+            <form id="medicalInfoForm" @submit.prevent="handleSaveMedicalInfo" class="space-y-5">
+              <!-- Attending Physician -->
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Attending Physician <span class="text-red-500">*</span>
+                </label>
+                <select
+                  v-model="medicalForm.physician"
+                  required
+                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white"
+                >
+                  <option value="" disabled>Select Attending Physician</option>
+                  <option v-for="doctor in doctors" :key="doctor.id" :value="doctor.name">
+                    {{ doctor.name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Chief Complaint (Symptoms) -->
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Chief Complaint (Symptoms) <span class="text-red-500">*</span>
+                </label>
+                <input
+                  v-model="medicalForm.chiefComplaint"
+                  @input="medicalForm.chiefComplaint = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                  type="text"
+                  required
+                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                  placeholder="e.g. Severe headache, Fever"
+                />
+              </div>
+
+              <!-- Primary Admitting Diagnosis -->
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Primary Admitting Diagnosis <span class="text-red-500">*</span>
+                </label>
+                <input
+                  v-model="medicalForm.condition"
+                  @input="medicalForm.condition = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                  type="text"
+                  required
+                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                  placeholder="e.g. Dengue Fever"
+                />
+              </div>
+
+              <!-- Co-morbidities (Underlying Conditions) -->
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Co-morbidities (Underlying Conditions)
+                </label>
+                <input
+                  v-model="medicalForm.comorbidities"
+                  @input="medicalForm.comorbidities = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                  type="text"
+                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                  placeholder="e.g. Hypertension, Type 2 Diabetes"
+                />
+              </div>
+
+              <!-- Physical Metrics: Height, Weight, Blood Type -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Height (cm)</label>
+                  <input
+                    v-model.number="medicalForm.height"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                    placeholder="e.g. 170"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Weight (kg)</label>
+                  <input
+                    v-model.number="medicalForm.weight"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                    placeholder="e.g. 65.5"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Blood Type</label>
+                  <select
+                    v-model="medicalForm.bloodType"
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white"
+                  >
+                    <option value="">Select Blood Type</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Known Allergies -->
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Known Allergies
+                </label>
+                <input
+                  v-model="medicalForm.allergies"
+                  type="text"
+                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                  placeholder="e.g. Penicillin, Peanuts, Seafood"
+                />
+              </div>
+            </form>
+          </div>
+
+          <!-- Footer -->
+          <div class="px-6 py-4 border-t border-gray-100 bg-white shrink-0 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              @click="closeMedicalModal"
+              :disabled="isSavingMedical"
+              class="px-5 py-2.5 text-sm font-bold text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="medicalInfoForm"
+              :disabled="isSavingMedical"
+              class="px-6 py-2.5 bg-[#00a67e] hover:bg-[#008a61] text-white text-sm font-bold rounded-xl transition-colors shadow-sm flex items-center space-x-2 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <svg v-if="isSavingMedical" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <Save v-else :size="16" />
+              <span>{{ isSavingMedical ? 'Saving Medical Info...' : 'Update Medical Information' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
+  </Teleport>
 </template>
 
 <script setup>
@@ -242,7 +490,7 @@
 import { ref, watch, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
-import { UserPlus, X, Clock } from 'lucide-vue-next';
+import { UserPlus, X, Clock, Stethoscope, Edit2, Save, CheckCircle2 } from 'lucide-vue-next';
 import { formatForDateTimeLocal, getNowDateTimeLocal, getTodayStartISO } from '@/utils/dateFormatter';
 
 const props = defineProps({
@@ -253,6 +501,10 @@ const props = defineProps({
   patientToEdit: {
     type: Object,
     default: null
+  },
+  openMedicalFirst: {
+    type: Boolean,
+    default: false
   }
 });
 
@@ -269,9 +521,15 @@ onMounted(async () => {
 
 // Watch modal visibility to refresh admissionDate to exact current time when opening for new patient
 watch(() => props.show, (isOpen) => {
-  if (isOpen && !props.patientToEdit) {
-    resetForm();
-    form.value.admissionDate = getNowDateTimeLocal();
+  if (isOpen) {
+    if (!props.patientToEdit) {
+      resetForm();
+      form.value.admissionDate = getNowDateTimeLocal();
+    } else if (props.openMedicalFirst) {
+      openMedicalModal();
+    }
+  } else {
+    closeMedicalModal();
   }
 });
 
@@ -489,6 +747,104 @@ function resetForm() {
 function toTitleCase(str) {
   if (!str) return '';
   return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+// Separate Medical Information Form Logic (Requirement 2.3)
+const showMedicalModal = ref(false);
+const isSavingMedical = ref(false);
+const medicalSuccessMessage = ref('');
+
+const medicalForm = ref({
+  physician: '',
+  chiefComplaint: '',
+  condition: '',
+  comorbidities: '',
+  height: null,
+  weight: null,
+  bloodType: '',
+  allergies: ''
+});
+
+function openMedicalModal() {
+  const p = props.patientToEdit;
+  medicalForm.value = {
+    physician: form.value.physician || (p && p.physician) || '',
+    chiefComplaint: form.value.chiefComplaint || (p && p.chiefComplaint) || '',
+    condition: form.value.condition || (p && p.condition) || '',
+    comorbidities: form.value.comorbidities || (p && p.comorbidities) || '',
+    height: form.value.height !== null && form.value.height !== undefined ? form.value.height : (p && p.height !== null ? p.height : null),
+    weight: form.value.weight !== null && form.value.weight !== undefined ? form.value.weight : (p && p.weight !== null ? p.weight : null),
+    bloodType: form.value.bloodType || (p && p.bloodType) || '',
+    allergies: Array.isArray(form.value.allergies) 
+      ? form.value.allergies.join(', ') 
+      : (form.value.allergies || (p && (p.allergies || p.otherAllergies)) || '')
+  };
+  medicalSuccessMessage.value = '';
+  showMedicalModal.value = true;
+}
+
+function closeMedicalModal() {
+  showMedicalModal.value = false;
+  medicalSuccessMessage.value = '';
+}
+
+async function handleSaveMedicalInfo() {
+  if (!props.patientToEdit) return;
+
+  if (!medicalForm.value.physician) {
+    alert('Please select an Attending Physician.');
+    return;
+  }
+  if (!medicalForm.value.chiefComplaint) {
+    alert('Please provide the Chief Complaint (Symptoms).');
+    return;
+  }
+  if (!medicalForm.value.condition) {
+    alert('Please provide the Primary Admitting Diagnosis.');
+    return;
+  }
+
+  isSavingMedical.value = true;
+  try {
+    const updates = {
+      physician: medicalForm.value.physician,
+      chiefComplaint: medicalForm.value.chiefComplaint,
+      condition: medicalForm.value.condition,
+      comorbidities: medicalForm.value.comorbidities || null,
+      height: medicalForm.value.height ? parseFloat(medicalForm.value.height) : null,
+      weight: medicalForm.value.weight ? parseFloat(medicalForm.value.weight) : null,
+      bloodType: medicalForm.value.bloodType || null,
+      allergies: medicalForm.value.allergies || null,
+      otherAllergies: medicalForm.value.allergies || null
+    };
+
+    await dataStore.updatePatient(props.patientToEdit.id, updates);
+
+    // Sync back to main registration form state
+    form.value.physician = updates.physician;
+    form.value.chiefComplaint = updates.chiefComplaint;
+    form.value.condition = updates.condition;
+    form.value.comorbidities = updates.comorbidities || '';
+    form.value.height = updates.height;
+    form.value.weight = updates.weight;
+    form.value.bloodType = updates.bloodType || '';
+    form.value.allergies = updates.allergies ? updates.allergies.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+    // Update patientToEdit object properties
+    Object.assign(props.patientToEdit, updates);
+
+    medicalSuccessMessage.value = 'Medical information updated successfully!';
+    emit('updated', { ...props.patientToEdit, ...updates });
+
+    setTimeout(() => {
+      closeMedicalModal();
+    }, 1200);
+  } catch (error) {
+    console.error('Failed to update medical information:', error);
+    alert('Failed to update medical information. Please try again.');
+  } finally {
+    isSavingMedical.value = false;
+  }
 }
 </script>
 

@@ -130,6 +130,7 @@
     <PatientRegistration 
       :show="showAdmitModal" 
       :patientToEdit="selectedPatientToEdit"
+      :openMedicalFirst="shouldOpenMedicalFirst"
       @close="closeRegistration" 
       @admitted="handleAdmitted" 
       @updated="handleUpdated"
@@ -140,6 +141,7 @@
       :patient="selectedPatient"
       @close="showDetailsModal = false"
       @edit="openEditModal"
+      @edit-medical="openMedicalEditModal"
     />
 
     <ConfirmDialog
@@ -681,6 +683,8 @@ function handleUpdated() {
   closeRegistration();
 }
 
+const shouldOpenMedicalFirst = ref(false);
+
 function viewPatientDetails(patient) {
   selectedPatient.value = patient;
   showDetailsModal.value = true;
@@ -689,12 +693,21 @@ function viewPatientDetails(patient) {
 function openEditModal() {
   showDetailsModal.value = false;
   selectedPatientToEdit.value = selectedPatient.value;
+  shouldOpenMedicalFirst.value = false;
+  showAdmitModal.value = true;
+}
+
+function openMedicalEditModal(patient) {
+  showDetailsModal.value = false;
+  selectedPatientToEdit.value = patient || selectedPatient.value;
+  shouldOpenMedicalFirst.value = true;
   showAdmitModal.value = true;
 }
 
 function closeRegistration() {
   showAdmitModal.value = false;
   selectedPatientToEdit.value = null;
+  shouldOpenMedicalFirst.value = false;
 }
 
 function toTitleCase(str) {

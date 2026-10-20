@@ -77,10 +77,21 @@
 
           <!-- Medical Information -->
           <section>
-            <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 flex items-center">
-              <span class="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
-              Medical Information
-            </h3>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider flex items-center">
+                <span class="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
+                Medical Information
+              </h3>
+              <button
+                type="button"
+                @click="$emit('edit-medical', patient)"
+                class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-[#00a67e] border border-emerald-200 hover:bg-emerald-100 transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+                title="Edit medical information directly in separate form"
+              >
+                <Stethoscope :size="14" />
+                <span>Edit Medical Information</span>
+              </button>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
               <div class="sm:col-span-2">
                 <div class="flex items-center justify-between mb-1">
@@ -294,11 +305,19 @@
 
         <!-- Footer -->
         <div class="px-6 md:px-8 py-4 border-t border-gray-100 bg-white shrink-0 flex items-center justify-end gap-3">
-          <button type="button" @click="$emit('edit')" class="px-6 py-2.5 bg-[#00a67e] hover:bg-[#008a61] text-white text-sm font-bold rounded-xl transition-colors shadow-sm flex items-center space-x-2">
+          <button
+            type="button"
+            @click="$emit('edit-medical', patient)"
+            class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-[#00a67e] border border-emerald-200 text-sm font-bold rounded-xl transition-colors shadow-2xs flex items-center space-x-1.5 cursor-pointer"
+          >
+            <Stethoscope :size="16" />
+            <span>Edit Medical Info</span>
+          </button>
+          <button type="button" @click="$emit('edit')" class="px-6 py-2.5 bg-[#00a67e] hover:bg-[#008a61] text-white text-sm font-bold rounded-xl transition-colors shadow-sm flex items-center space-x-2 cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-edit-2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
             <span>Edit Patient</span>
           </button>
-          <button type="button" @click="$emit('close')" class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold rounded-xl transition-colors">
+          <button type="button" @click="$emit('close')" class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold rounded-xl transition-colors cursor-pointer">
             Close View
           </button>
         </div>
@@ -333,7 +352,7 @@ defineProps({
   }
 });
 
-defineEmits(['close', 'edit']);
+defineEmits(['close', 'edit', 'edit-medical']);
 </script>
 
 <style scoped>
