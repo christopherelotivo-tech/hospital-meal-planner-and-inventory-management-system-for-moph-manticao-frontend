@@ -12,6 +12,9 @@ export default defineConfig({
   },
   server: {
     host: true,
+    watch: {
+      ignored: ['**/.git/**', '**/node_modules/**', '**/dist/**', '**/.temp*/**']
+    },
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8000',
