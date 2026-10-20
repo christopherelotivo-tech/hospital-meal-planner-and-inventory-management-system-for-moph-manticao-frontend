@@ -177,7 +177,7 @@ const menuItems = [
   { id: 'patients', label: 'Patients', icon: Users },
   { id: 'outpatient-history', label: 'Records and Patient History', icon: History },
   { id: 'wards', label: 'Ward Management', icon: Bed },
-  { id: 'records', label: 'Records', icon: FileText },
+  { id: 'records', label: 'Patient Records', icon: FileText },
   { id: 'reports', label: 'Activity Logs', icon: BarChart2 },
   { id: 'user-management', label: 'User Management', icon: UserCog },
   { id: 'settings', label: 'Settings', icon: Settings }
@@ -199,7 +199,7 @@ function handleNavigate(target) {
     selectModule('reports');
   } else if (target === 'wards') {
     selectModule('wards');
-  } else if (target === 'records') {
+  } else if (target === 'records' || target === 'patient-records') {
     selectModule('records');
   } else {
     selectModule(target);
