@@ -168,7 +168,7 @@
           <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm" @click="closeReassignModal"></div>
 
           <!-- Dialog -->
-          <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col relative z-10 overflow-hidden border border-gray-100 my-6">
+          <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col relative z-10 overflow-hidden border border-gray-100 my-6">
             <!-- Modal Header -->
             <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-emerald-50/50 shrink-0">
               <div class="flex items-center space-x-3">
@@ -326,16 +326,14 @@
                   Loading assignment history...
                 </div>
 
-                <div v-else-if="patientDoctorHistory.length > 0" class="overflow-x-auto rounded-xl border border-gray-200 max-h-72 custom-scrollbar bg-white">
-                  <table class="w-full text-left border-collapse text-xs">
+                <div v-else-if="patientDoctorHistory.length > 0" class="overflow-x-hidden overflow-y-auto rounded-xl border border-gray-200 max-h-72 custom-scrollbar bg-white">
+                  <table class="w-full text-left border-collapse text-xs table-fixed">
                     <thead>
                       <tr class="bg-gray-50 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-200">
-                        <th class="px-3 py-2.5">Date & Time</th>
-                        <th class="px-3 py-2.5">Previous Doctor</th>
-                        <th class="px-3 py-2.5">New Doctor</th>
-                        <th class="px-3 py-2.5">Reason</th>
-                        <th class="px-3 py-2.5">By</th>
-                        <th class="px-3 py-2.5 text-center">Action / Dropdown</th>
+                        <th class="w-[26%] px-3 py-2.5">Date & Admin</th>
+                        <th class="w-[34%] px-3 py-2.5">Doctor Assignment</th>
+                        <th class="w-[25%] px-3 py-2.5">Reason</th>
+                        <th class="w-[15%] px-2.5 py-2.5 text-center">Action</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -345,41 +343,45 @@
                           :class="{ 'bg-emerald-50/20': expandedHistoryIds[h.id || idx] }"
                           @click="toggleHistoryDropdown(h.id || idx)"
                         >
-                          <td class="px-3 py-2.5 text-gray-600 whitespace-nowrap text-[11px] font-medium">
-                            {{ formatDateTime(h.reassignment_date || h.reassignmentDate || h.created_at) }}
+                          <td class="px-3 py-2.5">
+                            <div class="text-[11px] font-semibold text-gray-700 truncate">
+                              {{ formatDateTime(h.reassignment_date || h.reassignmentDate || h.created_at) }}
+                            </div>
+                            <div class="text-[10px] text-gray-400 truncate">
+                              by {{ h.reassigned_by || h.reassignedBy || 'Admin' }}
+                            </div>
                           </td>
-                          <td class="px-3 py-2.5 text-gray-600 whitespace-nowrap">
-                            <span v-if="(h.previous_doctor || h.previousDoctor) && (h.previous_doctor || h.previousDoctor) !== 'Unassigned' && (h.previous_doctor || h.previousDoctor) !== 'Initial Assignment'" class="font-medium">
-                              {{ h.previous_doctor || h.previousDoctor }}
+                          <td class="px-3 py-2.5">
+                            <div class="text-xs font-bold text-emerald-700 flex items-center space-x-1 truncate">
+                              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
+                              <span class="truncate">{{ h.new_doctor || h.newDoctor }}</span>
+                            </div>
+                            <div class="text-[10px] text-gray-500 truncate mt-0.5">
+                              <span class="text-gray-400">Prev:</span> {{ (h.previous_doctor || h.previousDoctor) && (h.previous_doctor || h.previousDoctor) !== 'Unassigned' ? (h.previous_doctor || h.previousDoctor) : 'Initial Assignment' }}
+                            </div>
+                          </td>
+                          <td class="px-3 py-2.5">
+                            <span class="text-[11px] text-gray-600 truncate block" :title="h.reason">
+                              {{ h.reason }}
                             </span>
-                            <span v-else class="text-gray-400 italic">Initial Assignment</span>
                           </td>
-                          <td class="px-3 py-2.5 text-emerald-700 font-bold whitespace-nowrap">
-                            {{ h.new_doctor || h.newDoctor }}
-                          </td>
-                          <td class="px-3 py-2.5 text-gray-600 text-[11px] max-w-[150px] truncate" :title="h.reason">
-                            {{ h.reason }}
-                          </td>
-                          <td class="px-3 py-2.5 text-gray-400 text-[10px] whitespace-nowrap">
-                            {{ h.reassigned_by || h.reassignedBy || 'Admin' }}
-                          </td>
-                          <td class="px-3 py-2.5 text-center whitespace-nowrap">
+                          <td class="px-2.5 py-2.5 text-center">
                             <button
                               type="button"
                               @click.stop="toggleHistoryDropdown(h.id || idx)"
-                              class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer"
+                              class="inline-flex items-center space-x-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer"
                               :class="expandedHistoryIds[h.id || idx] ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'"
                               title="Dropdown to view full reason and complete medical information"
                             >
-                              <span>{{ expandedHistoryIds[h.id || idx] ? 'Hide Details' : 'Full Reason & Medical Info' }}</span>
-                              <ChevronDown :size="12" class="transition-transform duration-200" :class="{ 'rotate-180': expandedHistoryIds[h.id || idx] }" />
+                              <span>{{ expandedHistoryIds[h.id || idx] ? 'Hide' : 'Full Info' }}</span>
+                              <ChevronDown :size="11" class="transition-transform duration-200" :class="{ 'rotate-180': expandedHistoryIds[h.id || idx] }" />
                             </button>
                           </td>
                         </tr>
 
                         <!-- DROPDOWN CONTENT: Full Reason & Full Medical Information -->
                         <tr v-if="expandedHistoryIds[h.id || idx]" class="bg-gray-50/70 border-b border-gray-200">
-                          <td colspan="6" class="p-3.5">
+                          <td colspan="4" class="p-3.5">
                             <div class="bg-white rounded-xl p-4 border border-emerald-200/80 shadow-xs space-y-3.5">
                               
                               <!-- 1. Full Reason for Reassignment -->
@@ -701,4 +703,16 @@ function toTitleCase(str) {
 }
 </script>
 
-
+<style scoped>
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 0px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+</style>
