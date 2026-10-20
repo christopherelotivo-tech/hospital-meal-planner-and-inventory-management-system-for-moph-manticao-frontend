@@ -32,14 +32,10 @@
         </div>
       </div>
 
-      <!-- KPI Summary Cards -->
+      <!-- KPI Summary Cards (Informational View-Only) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <!-- Card 1: Active Census Outpatients -->
-        <div
-          @click="filterMode = 'active'"
-          class="rounded-xl p-4 border shadow-xs flex items-center justify-between cursor-pointer transition-all"
-          :class="filterMode === 'active' ? 'bg-gradient-to-br from-emerald-50 to-white border-emerald-300 ring-2 ring-emerald-200' : 'bg-gradient-to-br from-emerald-50/40 to-white border-emerald-100 hover:border-emerald-200'"
-        >
+        <div class="bg-gradient-to-br from-emerald-50/40 to-white rounded-xl p-4 border border-emerald-100 shadow-xs flex items-center justify-between select-none">
           <div>
             <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Active Census Outpatients</p>
             <h3 class="text-2xl font-bold text-[#00a67e] mt-0.5">{{ activeCensusCount }}</h3>
@@ -51,11 +47,7 @@
         </div>
 
         <!-- Card 2: Ready for Readmission -->
-        <div
-          @click="filterMode = 'ready'"
-          class="rounded-xl p-4 border shadow-xs flex items-center justify-between cursor-pointer transition-all"
-          :class="filterMode === 'ready' ? 'bg-gradient-to-br from-blue-50 to-white border-blue-300 ring-2 ring-blue-200' : 'bg-gradient-to-br from-blue-50/40 to-white border-blue-100 hover:border-blue-200'"
-        >
+        <div class="bg-gradient-to-br from-blue-50/40 to-white rounded-xl p-4 border border-blue-100 shadow-xs flex items-center justify-between select-none">
           <div>
             <p class="text-[11px] font-bold text-blue-800 uppercase tracking-wider">Ready for Readmission</p>
             <h3 class="text-2xl font-bold text-gray-800 mt-0.5">{{ availableForReadmissionCount }}</h3>
@@ -67,11 +59,7 @@
         </div>
 
         <!-- Card 3: Outpatient History -->
-        <div
-          @click="filterMode = 'history'"
-          class="rounded-xl p-4 border shadow-xs flex items-center justify-between cursor-pointer transition-all"
-          :class="filterMode === 'history' ? 'bg-gradient-to-br from-purple-50 to-white border-purple-300 ring-2 ring-purple-200' : 'bg-gradient-to-br from-purple-50/40 to-white border-purple-100 hover:border-purple-200'"
-        >
+        <div class="bg-gradient-to-br from-purple-50/40 to-white rounded-xl p-4 border border-purple-100 shadow-xs flex items-center justify-between select-none">
           <div>
             <p class="text-[11px] font-bold text-purple-800 uppercase tracking-wider">Outpatient History</p>
             <h3 class="text-2xl font-bold text-gray-800 mt-0.5">{{ historyRecords.length }}</h3>
