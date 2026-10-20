@@ -354,98 +354,128 @@
 
               <!-- Form for New Admission -->
               <form @submit.prevent="executeReadmission" class="space-y-4">
-                <!-- Admission Type Selector -->
+                <!-- 1. Admission Type for NEW Admission * -->
                 <div>
                   <label class="block text-xs font-bold text-gray-700 mb-1.5">
                     Admission Type for NEW Admission <span class="text-red-500">*</span>
                   </label>
                   <select
                     v-model="readmitForm.admissionType"
+                    required
                     class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-all text-sm font-semibold bg-white cursor-pointer"
                   >
-                    <option value="Outpatient">Outpatient (Admissions Admin Portal Only)</option>
-                    <option value="Inpatient">Inpatient (Ward Bed, Doctor & Dietary Workflows)</option>
-                    <option value="Emergency">Emergency (Emergency Department Workflow)</option>
-                    <option value="Transfer">Transfer (Transfer Admission Workflow)</option>
+                    <option value="Inpatient">Inpatient</option>
+                    <option value="Outpatient">Outpatient</option>
+                    <option value="Emergency">Emergency</option>
+                    <option value="Transfer">Transfer</option>
                   </select>
                 </div>
 
-                <!-- Workflow Notification Banner based on selected Admission Type -->
-                <div
-                  v-if="readmitForm.admissionType === 'Outpatient'"
-                  class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start space-x-2"
-                >
-                  <AlertCircle :size="16" class="text-amber-600 shrink-0 mt-0.5" />
-                  <div>
-                    <strong class="font-bold">Outpatient Restriction:</strong> Patient remains exclusively in the Admissions Admin portal. They will NOT proceed to Doctor, Dietitian, Kitchen, or Food Server portals.
+                <!-- 2. Ward Assignment -->
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-xs font-semibold text-gray-700">Ward Assignment</label>
+                    <span v-if="selectedWardDetails" class="text-[10px] font-bold" :class="(selectedWardDetails.available_beds || 0) > 0 ? 'text-emerald-600' : 'text-red-500'">
+                      {{ selectedWardDetails.available_beds || 0 }} / {{ selectedWardDetails.bed_capacity || 0 }} Beds Available
+                    </span>
                   </div>
-                </div>
-
-                <div
-                  v-else
-                  class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start space-x-2"
-                >
-                  <CheckCircle2 :size="16" class="text-[#00a67e] shrink-0 mt-0.5" />
-                  <div>
-                    <strong class="font-bold">Clinical Workflow:</strong> Patient will be added to the Admitted Patients List and will automatically proceed to the Doctor portal and subsequent dietary modules.
-                  </div>
-                </div>
-
-                <!-- If Inpatient / Emergency / Transfer: Ward & Physician -->
-                <div v-if="readmitForm.admissionType !== 'Outpatient'" class="space-y-3 pt-1">
-                  <div>
-                    <div class="flex items-center justify-between mb-1">
-                      <label class="block text-xs font-semibold text-gray-700">Ward Assignment</label>
-                      <span v-if="selectedWardDetails" class="text-[10px] font-bold" :class="(selectedWardDetails.available_beds || 0) > 0 ? 'text-emerald-600' : 'text-red-500'">
-                        {{ selectedWardDetails.available_beds || 0 }} / {{ selectedWardDetails.bed_capacity || 0 }} Beds Available
-                      </span>
-                    </div>
-                    <select
-                      v-model="readmitForm.ward"
-                      class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none bg-white cursor-pointer"
+                  <select
+                    v-model="readmitForm.ward"
+                    class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none bg-white cursor-pointer"
+                  >
+                    <option value="">Unassigned Ward</option>
+                    <option
+                      v-for="w in activeWardsList"
+                      :key="w.id"
+                      :value="w.name"
+                      :disabled="(w.available_beds || 0) <= 0"
+                      :class="{'text-gray-400 bg-gray-50': (w.available_beds || 0) <= 0}"
                     >
-                      <option value="">Unassigned Ward</option>
-                      <option
-                        v-for="w in activeWardsList"
-                        :key="w.id"
-                        :value="w.name"
-                        :disabled="(w.available_beds || 0) <= 0"
-                        :class="{'text-gray-400 bg-gray-50': (w.available_beds || 0) <= 0}"
-                      >
-                        {{ w.name }} {{ (w.available_beds || 0) <= 0 ? '(Full - 0 beds available)' : '(' + w.available_beds + ' beds avail)' }}
-                      </option>
-                    </select>
-                    <p v-if="selectedWardDetails && (selectedWardDetails.available_beds || 0) <= 0" class="text-[11px] text-red-500 mt-1 font-medium">
-                      ⚠️ Puno na ang ward na kini (0 available beds). Palihug pagpili og laing ward.
-                    </p>
+                      {{ w.name }} {{ (w.available_beds || 0) <= 0 ? '(Full - 0 beds available)' : '(' + w.available_beds + ' beds avail)' }}
+                    </option>
+                  </select>
+                  <p v-if="selectedWardDetails && (selectedWardDetails.available_beds || 0) <= 0" class="text-[11px] text-red-500 mt-1 font-medium">
+                    ⚠️ Puno na ang ward na kini (0 available beds). Palihug pagpili og laing ward.
+                  </p>
+                </div>
+
+                <!-- 3. Attending Physician -->
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">Attending Physician</label>
+                  <select
+                    v-model="readmitForm.physician"
+                    class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none bg-white cursor-pointer"
+                  >
+                    <option value="">Select Attending Physician</option>
+                    <option v-if="readmitForm.physician && !doctorsList.some(d => d.name === readmitForm.physician)" :value="readmitForm.physician">
+                      {{ readmitForm.physician }} (Previous Assigned Physician)
+                    </option>
+                    <option v-for="doc in doctorsList" :key="doc.id" :value="doc.name">
+                      {{ doc.name }}
+                    </option>
+                  </select>
+                </div>
+
+                <!-- 4. Medical Information Section -->
+                <div class="border-t border-gray-100 pt-3.5 space-y-3">
+                  <div class="flex items-center space-x-1.5 text-xs font-bold text-gray-800 uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>Medical Information</span>
                   </div>
 
+                  <!-- Chief Complaint (Symptoms) * -->
                   <div>
-                    <div class="flex items-center justify-between mb-1">
-                      <label class="block text-xs font-semibold text-gray-700">Attending Physician</label>
-                      <span class="text-[10px] text-gray-400 italic">Dili pwedi ilisan diri (sa Admitted Patients List ilisan)</span>
-                    </div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">
+                      Chief Complaint (Symptoms) <span class="text-red-500">*</span>
+                    </label>
                     <input
-                      :value="readmitForm.physician || 'No physician assigned'"
+                      v-model="readmitForm.chief_complaint"
                       type="text"
-                      disabled
-                      readonly
-                      class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs bg-gray-100 text-gray-600 cursor-not-allowed select-none font-medium"
+                      required
+                      placeholder="e.g. Severe headache, High fever, Recurrence of symptoms"
+                      class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
                     />
                   </div>
-                </div>
 
-                <!-- Reason for return visit -->
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">
-                    Chief Complaint / Reason for Return Visit
-                  </label>
-                  <input
-                    v-model="readmitForm.chief_complaint"
-                    type="text"
-                    placeholder="e.g. Follow-up consultation, recurrence of symptoms"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
-                  />
+                  <!-- Primary Admitting Diagnosis * -->
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">
+                      Primary Admitting Diagnosis <span class="text-red-500">*</span>
+                    </label>
+                    <input
+                      v-model="readmitForm.condition"
+                      type="text"
+                      required
+                      placeholder="e.g. Dengue Fever, Acute Bronchitis, Hypertension"
+                      class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                    />
+                  </div>
+
+                  <!-- Co-morbidities (Underlying Conditions) -->
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">
+                      Co-morbidities (Underlying Conditions)
+                    </label>
+                    <input
+                      v-model="readmitForm.comorbidities"
+                      type="text"
+                      placeholder="e.g. Hypertension, Type 2 Diabetes Mellitus"
+                      class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                    />
+                  </div>
+
+                  <!-- Chief Complaint / Reason for Return Visit -->
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">
+                      Chief Complaint / Reason for Return Visit
+                    </label>
+                    <input
+                      v-model="readmitForm.reason_for_return"
+                      type="text"
+                      placeholder="e.g. Follow-up consultation, recurrence of symptoms"
+                      class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                    />
+                  </div>
                 </div>
 
                 <!-- Modal Actions -->
@@ -509,10 +539,17 @@ const showReadmitModal = ref(false);
 const recordToReadmit = ref(null);
 const isReadmitting = ref(false);
 const readmitForm = ref({
-  admissionType: 'Outpatient',
+  admissionType: 'Inpatient',
   ward: '',
   physician: '',
-  chief_complaint: ''
+  chief_complaint: '',
+  condition: '',
+  comorbidities: '',
+  reason_for_return: ''
+});
+
+const doctorsList = computed(() => {
+  return (dataStore.users || []).filter(u => (u.role === 'Doctor' || u.role === 'doctor') && u.status === 'Active');
 });
 
 const activeWardsList = computed(() => {
@@ -534,10 +571,11 @@ async function refreshHistory() {
     await Promise.all([
       dataStore.fetchOutpatientHistory(),
       dataStore.fetchPatients(),
-      dataStore.fetchWards()
+      dataStore.fetchWards(),
+      dataStore.fetchUsers()
     ]);
   } catch (err) {
-    console.error('Error refreshing outpatient history:', err);
+    console.error('Error refreshing history:', err);
   } finally {
     isLoading.value = false;
   }
@@ -624,10 +662,13 @@ function openMedicalModal(record) {
 function promptReadmit(record) {
   recordToReadmit.value = record;
   readmitForm.value = {
-    admissionType: record.admission_type || 'Outpatient',
+    admissionType: record.admission_type || 'Inpatient',
     ward: record.ward || '',
     physician: record.attending_physician || '',
-    chief_complaint: ''
+    chief_complaint: record.chief_complaint || '',
+    condition: record.condition || '',
+    comorbidities: record.comorbidities || '',
+    reason_for_return: ''
   };
   showReadmitModal.value = true;
 }
@@ -640,8 +681,8 @@ function closeReadmitModal() {
 async function executeReadmission() {
   if (!recordToReadmit.value) return;
 
-  // Validation: if non-outpatient ward is chosen, ensure it has available beds
-  if (readmitForm.value.admissionType !== 'Outpatient' && readmitForm.value.ward) {
+  // Validation: if ward is chosen, ensure it has available beds
+  if (readmitForm.value.ward) {
     const chosenWard = (dataStore.wards || []).find(w => w.name === readmitForm.value.ward);
     if (chosenWard && (chosenWard.available_beds || 0) <= 0) {
       alert('Puno na ang napiling ward (0 available beds). Palihug pagpili og laing ward nga may bakante.');
@@ -653,14 +694,14 @@ async function executeReadmission() {
   const target = recordToReadmit.value;
 
   try {
-    const extraData = {};
-    if (readmitForm.value.admissionType !== 'Outpatient') {
-      if (readmitForm.value.ward) extraData.ward = readmitForm.value.ward;
-      if (readmitForm.value.physician) extraData.physician = readmitForm.value.physician;
-    }
-    if (readmitForm.value.chief_complaint) {
-      extraData.chief_complaint = readmitForm.value.chief_complaint;
-    }
+    const extraData = {
+      ward: readmitForm.value.ward || null,
+      physician: readmitForm.value.physician || null,
+      chief_complaint: readmitForm.value.chief_complaint || null,
+      condition: readmitForm.value.condition || null,
+      comorbidities: readmitForm.value.comorbidities || null,
+      reason_for_return: readmitForm.value.reason_for_return || null
+    };
 
     await dataStore.readmitPatient(target.patient_id, readmitForm.value.admissionType, extraData);
     closeReadmitModal();
