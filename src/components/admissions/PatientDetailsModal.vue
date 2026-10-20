@@ -103,7 +103,7 @@
                       </span>
                       <span class="text-[10px] text-slate-500 group-open:rotate-180 transition-transform">▼</span>
                     </summary>
-                    <div class="mt-2.5 pt-2.5 border-t border-slate-200/80 space-y-2.5 max-h-72 overflow-y-auto custom-scrollbar">
+                    <div class="mt-2.5 pt-2.5 border-t border-slate-200/80 space-y-2.5">
                       <div
                         v-for="(h, idx) in patient.doctorHistories"
                         :key="h.id || idx"

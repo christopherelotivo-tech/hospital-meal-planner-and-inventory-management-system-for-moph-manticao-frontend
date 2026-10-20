@@ -326,7 +326,7 @@
                   Loading assignment history...
                 </div>
 
-                <div v-else-if="patientDoctorHistory.length > 0" class="overflow-x-hidden overflow-y-auto rounded-xl border border-gray-200 max-h-72 custom-scrollbar bg-white">
+                <div v-else-if="patientDoctorHistory.length > 0" class="rounded-xl border border-gray-200 bg-white overflow-hidden">
                   <table class="w-full text-left border-collapse text-xs table-fixed">
                     <thead>
                       <tr class="bg-gray-50 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-200">
