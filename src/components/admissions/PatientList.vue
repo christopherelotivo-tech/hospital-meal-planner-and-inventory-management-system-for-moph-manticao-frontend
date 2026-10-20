@@ -655,7 +655,7 @@ async function handleReassignDoctor() {
 
 const filteredPatients = computed(() => {
   // Only show active and pending patients — discharged are hidden from the list
-  let patients = dataStore.patients.filter((p) => p.status !== 'Discharged');
+  let patients = (dataStore.patients || []).filter((p) => p && p.status !== 'Discharged');
 
   if (statusFilter.value !== 'all') {
     patients = patients.filter((p) => p.status === statusFilter.value);
@@ -664,14 +664,15 @@ const filteredPatients = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase();
     patients = patients.filter((p) =>
-    (p.name && p.name.toLowerCase().includes(query)) ||
-    (p.firstName && p.firstName.toLowerCase().includes(query)) ||
-    (p.lastName && p.lastName.toLowerCase().includes(query)) ||
-    (p.middleName && p.middleName.toLowerCase().includes(query)) ||
-    String(p.id).toLowerCase().includes(query) ||
-    (p.ward || p.room || '').toLowerCase().includes(query) ||
-    p.condition.toLowerCase().includes(query) ||
-    p.physician && p.physician.toLowerCase().includes(query)
+      (p.name && p.name.toLowerCase().includes(query)) ||
+      (p.firstName && p.firstName.toLowerCase().includes(query)) ||
+      (p.lastName && p.lastName.toLowerCase().includes(query)) ||
+      (p.middleName && p.middleName.toLowerCase().includes(query)) ||
+      String(p.id || '').toLowerCase().includes(query) ||
+      (p.ward || p.room || '').toLowerCase().includes(query) ||
+      (p.condition && p.condition.toLowerCase().includes(query)) ||
+      (p.physician && p.physician.toLowerCase().includes(query)) ||
+      (p.admissionType && p.admissionType.toLowerCase().includes(query))
     );
   }
 
