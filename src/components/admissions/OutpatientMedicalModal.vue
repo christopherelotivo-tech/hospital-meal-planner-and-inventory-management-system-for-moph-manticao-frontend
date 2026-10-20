@@ -484,38 +484,123 @@
                       <th class="px-3.5 py-2.5">Newly Assigned Doctor</th>
                       <th class="px-3.5 py-2.5">Reason for Reassignment</th>
                       <th class="px-3.5 py-2.5">Reassigned By</th>
+                      <th class="px-3.5 py-2.5 text-center">Action / Dropdown</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-100">
-                    <tr
-                      v-for="(hist, idx) in record.doctor_histories"
-                      :key="hist.id || idx"
-                      class="hover:bg-gray-50/60 transition-colors"
-                    >
-                      <td class="px-3.5 py-2.5 font-medium text-gray-700 whitespace-nowrap">
-                        {{ formatDateTime(hist.reassignment_date) }}
-                      </td>
-                      <td class="px-3.5 py-2.5 text-gray-600 whitespace-nowrap">
-                        <span v-if="hist.previous_doctor && hist.previous_doctor !== 'Unassigned' && hist.previous_doctor !== 'Initial Assignment'" class="font-semibold text-gray-700">
-                          {{ hist.previous_doctor }}
-                        </span>
-                        <span v-else class="italic text-gray-400">Initial Assignment</span>
-                      </td>
-                      <td class="px-3.5 py-2.5 whitespace-nowrap">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          <Stethoscope :size="11" class="mr-1 text-emerald-600" />
-                          {{ hist.new_doctor }}
-                        </span>
-                      </td>
-                      <td class="px-3.5 py-2.5 text-gray-700 max-w-[250px]">
-                        <span class="line-clamp-2" :title="hist.reason">
+                    <template v-for="(hist, idx) in record.doctor_histories" :key="hist.id || idx">
+                      <tr
+                        class="hover:bg-gray-50/80 transition-colors cursor-pointer"
+                        :class="{ 'bg-emerald-50/20': expandedDoctorHistIds[hist.id || idx] }"
+                        @click="toggleDoctorHistDropdown(hist.id || idx)"
+                      >
+                        <td class="px-3.5 py-2.5 font-medium text-gray-700 whitespace-nowrap">
+                          {{ formatDateTime(hist.reassignment_date) }}
+                        </td>
+                        <td class="px-3.5 py-2.5 text-gray-600 whitespace-nowrap">
+                          <span v-if="hist.previous_doctor && hist.previous_doctor !== 'Unassigned' && hist.previous_doctor !== 'Initial Assignment'" class="font-semibold text-gray-700">
+                            {{ hist.previous_doctor }}
+                          </span>
+                          <span v-else class="italic text-gray-400">Initial Assignment</span>
+                        </td>
+                        <td class="px-3.5 py-2.5 whitespace-nowrap">
+                          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <Stethoscope :size="11" class="mr-1 text-emerald-600" />
+                            {{ hist.new_doctor }}
+                          </span>
+                        </td>
+                        <td class="px-3.5 py-2.5 text-gray-700 max-w-[200px] truncate" :title="hist.reason">
                           {{ hist.reason || 'Attending physician reassignment' }}
-                        </span>
-                      </td>
-                      <td class="px-3.5 py-2.5 text-gray-500 text-[11px] whitespace-nowrap">
-                        {{ hist.reassigned_by || 'Admissions Admin' }}
-                      </td>
-                    </tr>
+                        </td>
+                        <td class="px-3.5 py-2.5 text-gray-500 text-[11px] whitespace-nowrap">
+                          {{ hist.reassigned_by || 'Admissions Admin' }}
+                        </td>
+                        <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
+                          <button
+                            type="button"
+                            @click.stop="toggleDoctorHistDropdown(hist.id || idx)"
+                            class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer"
+                            :class="expandedDoctorHistIds[hist.id || idx] ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'"
+                            title="Dropdown to view full reason and complete medical information"
+                          >
+                            <span>{{ expandedDoctorHistIds[hist.id || idx] ? 'Hide Details' : 'Full Reason & Medical Info' }}</span>
+                            <ChevronDown :size="12" class="transition-transform duration-200" :class="{ 'rotate-180': expandedDoctorHistIds[hist.id || idx] }" />
+                          </button>
+                        </td>
+                      </tr>
+
+                      <!-- DROPDOWN CONTENT: Full Reason & Full Medical Information -->
+                      <tr v-if="expandedDoctorHistIds[hist.id || idx]" class="bg-gray-50/70 border-b border-gray-200">
+                        <td colspan="6" class="p-4">
+                          <div class="bg-white rounded-xl p-4 border border-emerald-200 shadow-xs space-y-3.5">
+                            
+                            <!-- 1. Full Reason for Reassignment -->
+                            <div>
+                              <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1 flex items-center space-x-1">
+                                <FileText :size="12" class="text-emerald-600" />
+                                <span>Full Reason for Reassignment</span>
+                              </span>
+                              <div class="p-3 rounded-lg bg-emerald-50/30 border border-emerald-100 text-gray-800 font-medium text-xs leading-relaxed whitespace-pre-wrap">
+                                {{ hist.reason || 'Attending physician reassignment' }}
+                              </div>
+                            </div>
+
+                            <!-- 2. Full Medical Information -->
+                            <div>
+                              <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5 flex items-center space-x-1">
+                                <Stethoscope :size="12" class="text-[#00a67e]" />
+                                <span>Full Medical Information</span>
+                              </span>
+                              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-gray-50/60 p-3 rounded-xl border border-gray-200 text-xs">
+                                <div class="sm:col-span-2">
+                                  <span class="text-[10px] font-bold text-gray-400 uppercase block mb-0.5">Primary Admitting Diagnosis</span>
+                                  <div class="text-xs font-bold text-[#00a67e] bg-emerald-50/60 p-2 rounded-lg border border-emerald-100">
+                                    {{ hist.condition || record.condition || 'None Specified' }}
+                                  </div>
+                                </div>
+                                <div class="sm:col-span-2">
+                                  <span class="text-[10px] font-bold text-gray-400 uppercase block mb-0.5">Chief Complaint (Symptoms)</span>
+                                  <div class="text-xs font-semibold text-amber-900 bg-amber-50/50 p-2 rounded-lg border border-amber-100">
+                                    {{ hist.chief_complaint || record.chief_complaint || 'None Reported' }}
+                                  </div>
+                                </div>
+                                <div>
+                                  <span class="text-[10px] font-bold text-gray-400 uppercase block">Co-morbidities</span>
+                                  <div class="text-xs font-medium text-gray-800 mt-0.5">
+                                    {{ hist.comorbidities || record.comorbidities || 'None' }}
+                                  </div>
+                                </div>
+                                <div>
+                                  <span class="text-[10px] font-bold text-gray-400 uppercase block">Known Allergies</span>
+                                  <div class="text-xs font-medium text-red-600 mt-0.5">
+                                    {{ hist.allergies || record.allergies || 'None' }}
+                                  </div>
+                                </div>
+                                <div>
+                                  <span class="text-[10px] font-bold text-gray-400 uppercase block">Dietary Restrictions</span>
+                                  <div class="text-xs font-medium text-gray-800 mt-0.5">
+                                    {{ hist.dietary_restrictions || record.dietary_restrictions || 'None' }}
+                                  </div>
+                                </div>
+                                <div>
+                                  <span class="text-[10px] font-bold text-gray-400 uppercase block">Ward & Bed Assignment</span>
+                                  <div class="text-xs font-medium text-gray-800 mt-0.5">
+                                    {{ (hist.ward || record.ward || 'Unassigned') + (hist.bed_number || record.bed_number ? ' · Bed ' + (hist.bed_number || record.bed_number) : '') }}
+                                  </div>
+                                </div>
+                                <div v-if="(hist.height || record.height) || (hist.weight || record.weight) || (hist.blood_type || record.blood_type)" class="sm:col-span-2 pt-2 border-t border-gray-200/60 flex flex-wrap items-center gap-4 text-[11px] text-gray-600">
+                                  <span v-if="hist.height || record.height">Height: <strong>{{ hist.height || record.height }} cm</strong></span>
+                                  <span v-if="hist.weight || record.weight">Weight: <strong>{{ hist.weight || record.weight }} kg</strong></span>
+                                  <span v-if="hist.blood_type || record.blood_type">Blood Type: <strong class="text-red-600">{{ hist.blood_type || record.blood_type }}</strong></span>
+                                  <span v-if="hist.admission_type || record.admission_type">Admission Type: <strong class="text-blue-700">{{ hist.admission_type || record.admission_type }}</strong></span>
+                                </div>
+                              </div>
+                            </div>
+
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
                   </tbody>
                 </table>
               </div>
@@ -641,6 +726,14 @@ const activeTab = ref('all');
 
 const comorbiditiesDropdownRef = ref(null);
 const comorbiditiesDropdownOpen = ref(false);
+const expandedDoctorHistIds = ref({});
+
+function toggleDoctorHistDropdown(id) {
+  expandedDoctorHistIds.value = {
+    ...expandedDoctorHistIds.value,
+    [id]: !expandedDoctorHistIds.value[id]
+  };
+}
 
 const hasComorbidities = computed(() => {
   if (!props.record?.comorbidities) return false;
@@ -672,6 +765,7 @@ function handleClickOutside(e) {
 watch(() => props.show, (newVal) => {
   if (!newVal) {
     comorbiditiesDropdownOpen.value = false;
+    expandedDoctorHistIds.value = {};
     activeTab.value = 'all';
   }
 });

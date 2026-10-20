@@ -121,7 +121,19 @@ export const useDataStore = defineStore('data', () => {
             newDoctor: h.new_doctor,
             reassignmentDate: h.reassignment_date,
             reason: h.reason || 'Attending physician reassignment',
-            reassignedBy: h.reassigned_by || 'Admissions Admin'
+            reassignedBy: h.reassigned_by || 'Admissions Admin',
+            chiefComplaint: h.chief_complaint || '',
+            condition: h.condition || '',
+            comorbidities: h.comorbidities || '',
+            dietaryRestrictions: h.dietary_restrictions || '',
+            allergies: h.allergies || '',
+            ward: h.ward || '',
+            roomNumber: h.room_number || '',
+            bedNumber: h.bed_number || '',
+            admissionType: h.admission_type || '',
+            height: h.height || null,
+            weight: h.weight || null,
+            bloodType: h.blood_type || ''
           })),
           createdAt: p.created_at || p.admission_date || new Date().toISOString(),
           updatedAt: p.updated_at || p.created_at || new Date().toISOString()

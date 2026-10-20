@@ -93,35 +93,113 @@
                   <span>{{ patient.physician || 'Not Assigned' }}</span>
                 </div>
 
-                <!-- Doctor Assignment History Accordion -->
+                <!-- Doctor Assignment History Accordion with Dropdown Details -->
                 <div v-if="patient.doctorHistories && patient.doctorHistories.length > 0" class="mt-2.5">
-                  <details class="group bg-slate-50/80 rounded-xl p-3 border border-slate-200 text-xs">
+                  <details class="group bg-slate-50/80 rounded-xl p-3 border border-slate-200 text-xs" open>
                     <summary class="font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none">
                       <span class="flex items-center space-x-1.5">
                         <History :size="13" class="text-emerald-600" />
-                        <span>Doctor Assignment History</span>
+                        <span>Doctor Assignment History ({{ patient.doctorHistories.length }})</span>
                       </span>
                       <span class="text-[10px] text-slate-500 group-open:rotate-180 transition-transform">▼</span>
                     </summary>
-                    <div class="mt-2.5 pt-2.5 border-t border-slate-200/80 space-y-2 max-h-56 overflow-y-auto custom-scrollbar">
+                    <div class="mt-2.5 pt-2.5 border-t border-slate-200/80 space-y-2.5 max-h-72 overflow-y-auto custom-scrollbar">
                       <div
                         v-for="(h, idx) in patient.doctorHistories"
                         :key="h.id || idx"
-                        class="p-2.5 bg-white rounded-lg border border-slate-200/60 shadow-2xs flex flex-col space-y-1"
+                        class="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col space-y-2"
                       >
                         <div class="flex items-center justify-between font-semibold text-gray-800">
-                          <span class="text-emerald-700">● {{ h.newDoctor }}</span>
+                          <span class="text-emerald-700 font-bold flex items-center space-x-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                            <span>{{ h.newDoctor }}</span>
+                          </span>
                           <span class="text-[10px] text-gray-400 font-normal">{{ formatDateTime(h.reassignmentDate) }}</span>
                         </div>
-                        <div class="text-[11px] text-gray-600">
-                          <span class="text-gray-400">Previous:</span> {{ h.previousDoctor || 'Initial Assignment' }}
+                        <div class="text-[11px] text-gray-600 flex items-center justify-between">
+                          <span>
+                            <span class="text-gray-400 font-medium">Previous:</span>
+                            <strong class="text-gray-700 ml-1">{{ h.previousDoctor || 'Initial Assignment' }}</strong>
+                          </span>
+                          <span v-if="h.reassignedBy" class="text-[10px] text-gray-400">
+                            By: {{ h.reassignedBy }}
+                          </span>
                         </div>
-                        <div class="text-[11px] text-gray-500 italic bg-gray-50/50 p-1.5 rounded">
-                          "{{ h.reason }}"
+
+                        <!-- Dropdown toggle button -->
+                        <div class="pt-1 flex justify-end">
+                          <button
+                            type="button"
+                            @click="toggleHistoryDropdown(h.id || idx)"
+                            class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer"
+                            :class="expandedHistories[h.id || idx] ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'"
+                            title="Dropdown to view full reason and full medical information"
+                          >
+                            <span>{{ expandedHistories[h.id || idx] ? 'Hide Details' : 'Full Reason & Medical Info' }}</span>
+                            <ChevronDown :size="12" class="transition-transform duration-200" :class="{ 'rotate-180': expandedHistories[h.id || idx] }" />
+                          </button>
                         </div>
-                        <div v-if="h.reassignedBy" class="text-[10px] text-gray-400">
-                          Assigned by: {{ h.reassignedBy }}
+
+                        <!-- DROPDOWN CONTENT: Full Reason & Full Medical Information -->
+                        <div v-if="expandedHistories[h.id || idx]" class="mt-2 pt-2 border-t border-gray-100 space-y-2.5 bg-gray-50/50 p-2.5 rounded-lg">
+                          <!-- 1. Full Reason for Reassignment -->
+                          <div>
+                            <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1 flex items-center space-x-1">
+                              <FileText :size="11" class="text-emerald-600" />
+                              <span>Full Reason for Reassignment</span>
+                            </span>
+                            <div class="p-2.5 rounded-lg bg-emerald-50/50 border border-emerald-100 text-gray-800 font-medium text-xs leading-relaxed whitespace-pre-wrap">
+                              {{ h.reason || 'Attending physician reassignment' }}
+                            </div>
+                          </div>
+
+                          <!-- 2. Full Medical Information -->
+                          <div>
+                            <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1 flex items-center space-x-1">
+                              <Stethoscope :size="11" class="text-[#00a67e]" />
+                              <span>Full Medical Information</span>
+                            </span>
+                            <div class="grid grid-cols-1 gap-2 bg-white p-2.5 rounded-lg border border-gray-200 text-xs">
+                              <div>
+                                <span class="text-[10px] font-bold text-gray-400 uppercase block mb-0.5">Primary Admitting Diagnosis</span>
+                                <div class="text-xs font-bold text-[#00a67e] bg-emerald-50/50 p-1.5 rounded border border-emerald-100">
+                                  {{ h.condition || patient.condition || 'None Specified' }}
+                                </div>
+                              </div>
+                              <div>
+                                <span class="text-[10px] font-bold text-gray-400 uppercase block mb-0.5">Chief Complaint (Symptoms)</span>
+                                <div class="text-xs font-semibold text-amber-900 bg-amber-50/50 p-1.5 rounded border border-amber-100">
+                                  {{ h.chiefComplaint || patient.chiefComplaint || 'None Reported' }}
+                                </div>
+                              </div>
+                              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                <div>
+                                  <span class="font-bold text-gray-400 uppercase text-[9px] block">Co-morbidities</span>
+                                  <span class="text-gray-800">{{ h.comorbidities || patient.comorbidities || 'None' }}</span>
+                                </div>
+                                <div>
+                                  <span class="font-bold text-gray-400 uppercase text-[9px] block">Known Allergies</span>
+                                  <span class="text-red-600 font-semibold">{{ h.allergies || patient.allergies || 'None' }}</span>
+                                </div>
+                                <div>
+                                  <span class="font-bold text-gray-400 uppercase text-[9px] block">Dietary Restrictions</span>
+                                  <span class="text-gray-800">{{ h.dietaryRestrictions || patient.dietaryRestrictions || 'None' }}</span>
+                                </div>
+                                <div>
+                                  <span class="font-bold text-gray-400 uppercase text-[9px] block">Ward & Bed</span>
+                                  <span class="text-gray-800">{{ (h.ward || patient.ward || 'Unassigned') + (h.bedNumber || patient.bedNumber ? ' · Bed ' + (h.bedNumber || patient.bedNumber) : '') }}</span>
+                                </div>
+                              </div>
+                              <div v-if="(h.height || patient.height) || (h.weight || patient.weight) || (h.bloodType || patient.bloodType)" class="pt-1.5 border-t border-gray-100 flex flex-wrap gap-2 text-[10px] text-gray-600">
+                                <span v-if="h.height || patient.height">H: <strong>{{ h.height || patient.height }}cm</strong></span>
+                                <span v-if="h.weight || patient.weight">W: <strong>{{ h.weight || patient.weight }}kg</strong></span>
+                                <span v-if="h.bloodType || patient.bloodType">Blood: <strong class="text-red-600">{{ h.bloodType || patient.bloodType }}</strong></span>
+                                <span v-if="h.admissionType || patient.admissionType">Type: <strong class="text-blue-700">{{ h.admissionType || patient.admissionType }}</strong></span>
+                              </div>
+                            </div>
+                          </div>
                         </div>
+
                       </div>
                     </div>
                   </details>
@@ -231,10 +309,18 @@
 </template>
 
 <script setup>
-
-
-import { User, X, History } from 'lucide-vue-next';
+import { ref } from 'vue';
+import { User, X, History, ChevronDown, FileText, Stethoscope } from 'lucide-vue-next';
 import { formatDateTime } from '@/utils/dateFormatter';
+
+const expandedHistories = ref({});
+
+const toggleHistoryDropdown = (id) => {
+  expandedHistories.value = {
+    ...expandedHistories.value,
+    [id]: !expandedHistories.value[id]
+  };
+};
 
 defineProps({
   show: {
