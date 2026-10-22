@@ -977,15 +977,14 @@ function closeModal() {
 // Date helpers
 function formatDate(dateString) {
   if (!dateString) return '—';
-  const clean = dateString.split('T')[0];
-  const parts = clean.split('-');
-  if (parts.length === 3) {
-    const y = parseInt(parts[0], 10);
-    const m = parseInt(parts[1], 10) - 1;
-    const d = parseInt(parts[2], 10);
-    return new Date(y, m, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  try {
+    const str = String(dateString).includes(' ') && !String(dateString).includes('T') ? String(dateString).replace(' ', 'T') : dateString;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return dateString;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch {
+    return dateString;
   }
-  return dateString;
 }
 
 function formatDateTime(isoString) {

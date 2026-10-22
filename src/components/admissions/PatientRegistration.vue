@@ -192,7 +192,9 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
-                    <label class="block text-xs font-semibold text-gray-700">Admission Date & Time <span class="text-red-500">*</span></label>
+                    <label class="block text-xs font-semibold text-gray-700">
+                      {{ patientToEdit ? 'Original Admission Date & Time' : 'Admission Date & Time' }} <span class="text-red-500">*</span>
+                    </label>
                     <button
                       type="button"
                       @click="form.admissionDate = getNowDateTimeLocal()"
@@ -204,6 +206,9 @@
                     </button>
                   </div>
                   <input v-model="form.admissionDate" type="datetime-local" :min="minAdmissionDate" @change="validateAdmissionDate" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
+                  <p v-if="patientToEdit" class="text-[11px] text-gray-400 mt-1">
+                    Petsa sa admission sa pasyente. Magpabilin kini sa original admission date gawas kung tuyuon og ilis.
+                  </p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Type <span class="text-red-500">*</span></label>
@@ -556,15 +561,16 @@ const doctors = computed(() => {
   return dataStore.users.filter((u) => u.role === 'Doctor' && u.status === 'Active');
 });
 
-// Strict backdate prevention: minimum selectable date is start of today (00:00)
+// Strict backdate prevention for new admissions only: minimum selectable date is start of today (00:00)
 const minAdmissionDate = computed(() => {
+  if (props.patientToEdit) return undefined;
   return getTodayStartISO();
 });
 
 function validateAdmissionDate() {
-  if (form.value.admissionDate && form.value.admissionDate < minAdmissionDate.value) {
+  if (!props.patientToEdit && form.value.admissionDate && minAdmissionDate.value && form.value.admissionDate < minAdmissionDate.value) {
     form.value.admissionDate = getNowDateTimeLocal();
-    alert('Dili pwedi ang backdate sa Admission Date & Time. Palihug pagpili og petsa karon o sa umaabot.');
+    alert('Dili pwedi ang backdate sa Admission Date & Time sa bag-ong pasyente. Palihug pagpili og petsa karon o sa umaabot.');
   }
 }
 
@@ -659,10 +665,10 @@ watch(() => form.value.dob, (newDob) => {
 async function handleSubmit() {
   if (!form.value.gender) return;
 
-  // Strict validation: disallow backdated admission dates
-  if (form.value.admissionDate && form.value.admissionDate < minAdmissionDate.value) {
+  // Strict validation: disallow backdated admission dates for new patients
+  if (!props.patientToEdit && form.value.admissionDate && minAdmissionDate.value && form.value.admissionDate < minAdmissionDate.value) {
     form.value.admissionDate = getNowDateTimeLocal();
-    alert('Dili pwedi ang backdate sa Admission Date & Time. Palihug pagpili og petsa karon o sa umaabot.');
+    alert('Dili pwedi ang backdate sa Admission Date & Time sa bag-ong pasyente. Palihug pagpili og petsa karon o sa umaabot.');
     return;
   }
 
