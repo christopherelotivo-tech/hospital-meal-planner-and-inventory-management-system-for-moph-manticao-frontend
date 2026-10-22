@@ -91,7 +91,7 @@
           </div>
 
           <!-- View Filter Toggle -->
-          <div class="flex items-center space-x-1 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold shrink-0">
+          <div class="flex flex-wrap items-center gap-1 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold shrink-0">
             <button
               @click="filterMode = 'active'"
               class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
@@ -129,7 +129,7 @@
 
       <!-- History Records Table -->
       <div class="bg-white rounded-xl border border-gray-200/80 shadow-xs overflow-hidden flex-1 flex flex-col justify-between">
-        <div class="overflow-x-auto no-scrollbar w-full">
+        <div class="overflow-x-auto custom-scrollbar w-full">
           <table class="w-full text-left border-collapse table-auto">
             <thead>
               <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
@@ -153,7 +153,7 @@
                   <div class="text-[11px] text-gray-400 mt-0.5">
                     {{ record.age ? record.age + ' yrs old' : '' }}
                     {{ record.gender ? '· ' + record.gender : '' }}
-                    <span v-if="record.condition" class="text-emerald-700 font-semibold block truncate max-w-[220px]" :title="record.condition">
+                    <span v-if="record.condition" class="text-emerald-700 font-semibold block break-words text-[11px] mt-0.5" :title="record.condition">
                       Dx: {{ record.condition }}
                     </span>
                   </div>

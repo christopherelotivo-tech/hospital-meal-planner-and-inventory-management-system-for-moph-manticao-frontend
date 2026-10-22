@@ -13,7 +13,7 @@
         <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm" @click="$emit('close')"></div>
 
         <!-- Modal Dialog -->
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[92vh] flex flex-col relative z-10 overflow-hidden border border-gray-100">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl xl:max-w-6xl max-h-[92vh] flex flex-col relative z-10 overflow-hidden border border-gray-100">
           
           <!-- Header -->
           <div class="px-6 md:px-8 py-5 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
@@ -131,7 +131,7 @@
                 </div>
                 <div>
                   <span class="block text-[10px] font-bold text-gray-400 uppercase">Address</span>
-                  <span class="text-gray-700 font-medium mt-0.5 block truncate" :title="record.address">{{ record.address || 'Not Recorded' }}</span>
+                  <span class="text-gray-700 font-medium mt-0.5 block break-words" :title="record.address">{{ record.address || 'Not Recorded' }}</span>
                 </div>
                 <div>
                   <span class="block text-[10px] font-bold text-gray-400 uppercase">Emergency Contact</span>
@@ -382,18 +382,18 @@
               </div>
 
               <!-- Admissions Table -->
-              <div v-if="(record.all_admissions || []).length > 0" class="overflow-x-auto no-scrollbar rounded-xl border border-gray-200/70">
+              <div v-if="(record.all_admissions || []).length > 0" class="overflow-x-auto rounded-xl border border-gray-200/70 custom-scrollbar">
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr class="bg-gray-50/80 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                      <th class="px-3.5 py-2.5">Visit #</th>
-                      <th class="px-3.5 py-2.5">Type</th>
-                      <th class="px-3.5 py-2.5">Admission Date</th>
-                      <th class="px-3.5 py-2.5">Discharge Date</th>
-                      <th class="px-3.5 py-2.5">Location / Ward</th>
-                      <th class="px-3.5 py-2.5">Physician</th>
-                      <th class="px-3.5 py-2.5">Diagnosis</th>
-                      <th class="px-3.5 py-2.5 text-center">Status</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Visit #</th>
+                      <th class="px-2.5 py-2.5 whitespace-nowrap">Type</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Admission Date</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Discharge Date</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Location / Ward</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Physician</th>
+                      <th class="px-3 py-2.5">Diagnosis</th>
+                      <th class="px-3 py-2.5 text-center whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-100">
@@ -403,11 +403,11 @@
                       class="hover:bg-gray-50/60 transition-colors"
                       :class="{'bg-blue-50/30 font-medium': adm.id === record.admission_id}"
                     >
-                      <td class="px-3.5 py-2.5 font-mono text-gray-600 font-bold whitespace-nowrap">
+                      <td class="px-3 py-2.5 font-mono text-gray-600 font-bold whitespace-nowrap">
                         #{{ adm.id || (idx + 1) }}
                         <span v-if="adm.id === record.admission_id" class="text-[9px] text-blue-600 font-sans ml-1 font-semibold">(Selected)</span>
                       </td>
-                      <td class="px-3.5 py-2.5">
+                      <td class="px-2.5 py-2.5 whitespace-nowrap">
                         <span
                           class="px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center"
                           :class="{
@@ -420,31 +420,34 @@
                           {{ adm.admission_type || 'Outpatient' }}
                         </span>
                       </td>
-                      <td class="px-3.5 py-2.5 text-gray-700 whitespace-nowrap">
-                        {{ formatDateTime(adm.admission_date) }}
+                      <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">
+                        <div class="font-medium text-gray-800">{{ formatDatePart(adm.admission_date) }}</div>
+                        <div class="text-[10px] text-gray-400 font-normal">{{ formatTimePart(adm.admission_date) }}</div>
                       </td>
-                      <td class="px-3.5 py-2.5 whitespace-nowrap">
-                        <span v-if="adm.discharge_date" class="text-gray-700">
-                          {{ formatDateTime(adm.discharge_date) }}
-                        </span>
-                        <span v-else class="text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px]">
+                      <td class="px-3 py-2.5 whitespace-nowrap">
+                        <div v-if="adm.discharge_date">
+                          <div class="font-medium text-gray-800">{{ formatDatePart(adm.discharge_date) }}</div>
+                          <div class="text-[10px] text-gray-400 font-normal">{{ formatTimePart(adm.discharge_date) }}</div>
+                        </div>
+                        <span v-else class="text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px] inline-flex items-center">
                           Active / Admitted
                         </span>
                       </td>
-                      <td class="px-3.5 py-2.5 text-gray-600">
+                      <td class="px-3 py-2.5 text-gray-700 font-medium">
                         {{ adm.ward ? (adm.ward + (adm.bed_number ? ' · Bed ' + adm.bed_number : '')) : 'Outpatient / N/A' }}
                       </td>
-                      <td class="px-3.5 py-2.5 text-gray-700">
+                      <td class="px-3 py-2.5 text-gray-700 font-medium">
                         {{ adm.physician || 'Not Recorded' }}
                       </td>
-                      <td class="px-3.5 py-2.5 text-gray-700 max-w-[150px] truncate" :title="adm.condition">
+                      <td class="px-3 py-2.5 text-gray-700 break-words min-w-[130px] max-w-[200px]" :title="adm.condition">
                         {{ adm.condition || 'Not Recorded' }}
                       </td>
-                      <td class="px-3.5 py-2.5 text-center">
+                      <td class="px-3 py-2.5 text-center whitespace-nowrap">
                         <span
-                          class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                          class="px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center"
                           :class="adm.status === 'Discharged' ? 'bg-gray-100 text-gray-600 border border-gray-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
                         >
+                          <span class="w-1.5 h-1.5 rounded-full mr-1" :class="adm.status === 'Discharged' ? 'bg-gray-400' : 'bg-emerald-500'"></span>
                           {{ adm.status }}
                         </span>
                       </td>
@@ -475,16 +478,16 @@
               </div>
 
               <!-- History Table -->
-              <div v-if="(record.doctor_histories || []).length > 0" class="overflow-x-auto no-scrollbar rounded-xl border border-gray-200/70">
+              <div v-if="(record.doctor_histories || []).length > 0" class="overflow-x-auto rounded-xl border border-gray-200/70 custom-scrollbar">
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr class="bg-gray-50/80 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                      <th class="px-3.5 py-2.5">Date & Time</th>
-                      <th class="px-3.5 py-2.5">Previous Doctor</th>
-                      <th class="px-3.5 py-2.5">Newly Assigned Doctor</th>
-                      <th class="px-3.5 py-2.5">Reason for Reassignment</th>
-                      <th class="px-3.5 py-2.5">Reassigned By</th>
-                      <th class="px-3.5 py-2.5 text-center">Action / Dropdown</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Date & Time</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Previous Doctor</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Newly Assigned Doctor</th>
+                      <th class="px-3 py-2.5">Reason for Reassignment</th>
+                      <th class="px-3 py-2.5 whitespace-nowrap">Reassigned By</th>
+                      <th class="px-3 py-2.5 text-center whitespace-nowrap">Action / Details</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-100">
@@ -494,28 +497,29 @@
                         :class="{ 'bg-emerald-50/20': expandedDoctorHistIds[hist.id || idx] }"
                         @click="toggleDoctorHistDropdown(hist.id || idx)"
                       >
-                        <td class="px-3.5 py-2.5 font-medium text-gray-700 whitespace-nowrap">
-                          {{ formatDateTime(hist.reassignment_date) }}
+                        <td class="px-3 py-2.5 font-medium text-gray-700 whitespace-nowrap">
+                          <div class="font-medium text-gray-800">{{ formatDatePart(hist.reassignment_date) }}</div>
+                          <div class="text-[10px] text-gray-400 font-normal">{{ formatTimePart(hist.reassignment_date) }}</div>
                         </td>
-                        <td class="px-3.5 py-2.5 text-gray-600 whitespace-nowrap">
+                        <td class="px-3 py-2.5 text-gray-600 whitespace-nowrap">
                           <span v-if="hist.previous_doctor && hist.previous_doctor !== 'Unassigned' && hist.previous_doctor !== 'Initial Assignment'" class="font-semibold text-gray-700">
                             {{ hist.previous_doctor }}
                           </span>
                           <span v-else class="italic text-gray-400">Initial Assignment</span>
                         </td>
-                        <td class="px-3.5 py-2.5 whitespace-nowrap">
+                        <td class="px-3 py-2.5 whitespace-nowrap">
                           <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                             <Stethoscope :size="11" class="mr-1 text-emerald-600" />
                             {{ hist.new_doctor }}
                           </span>
                         </td>
-                        <td class="px-3.5 py-2.5 text-gray-700 max-w-[200px] truncate" :title="hist.reason">
+                        <td class="px-3 py-2.5 text-gray-700 break-words max-w-[220px]" :title="hist.reason">
                           {{ hist.reason || 'Attending physician reassignment' }}
                         </td>
-                        <td class="px-3.5 py-2.5 text-gray-500 text-[11px] whitespace-nowrap">
+                        <td class="px-3 py-2.5 text-gray-500 text-[11px] whitespace-nowrap">
                           {{ hist.reassigned_by || 'Admissions Admin' }}
                         </td>
-                        <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
+                        <td class="px-3 py-2.5 text-center whitespace-nowrap">
                           <button
                             type="button"
                             @click.stop="toggleDoctorHistDropdown(hist.id || idx)"
@@ -523,7 +527,7 @@
                             :class="expandedDoctorHistIds[hist.id || idx] ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'"
                             title="Dropdown to view full reason and complete medical information"
                           >
-                            <span>{{ expandedDoctorHistIds[hist.id || idx] ? 'Hide Details' : 'Full Reason & Medical Info' }}</span>
+                            <span>{{ expandedDoctorHistIds[hist.id || idx] ? 'Hide Details' : 'Full Reason & Info' }}</span>
                             <ChevronDown :size="12" class="transition-transform duration-200" :class="{ 'rotate-180': expandedDoctorHistIds[hist.id || idx] }" />
                           </button>
                         </td>
@@ -804,6 +808,30 @@ function valueOrNotRecorded(val) {
   return val;
 }
 
+function formatDatePart(dateStr) {
+  if (!dateStr) return 'Not Recorded';
+  try {
+    const str = String(dateStr).includes(' ') && !String(dateStr).includes('T') ? String(dateStr).replace(' ', 'T') : dateStr;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return 'Not Recorded';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch (e) {
+    return 'Not Recorded';
+  }
+}
+
+function formatTimePart(dateStr) {
+  if (!dateStr) return '';
+  try {
+    const str = String(dateStr).includes(' ') && !String(dateStr).includes('T') ? String(dateStr).replace(' ', 'T') : dateStr;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  } catch (e) {
+    return '';
+  }
+}
+
 function formatDateTime(dateStr) {
   if (!dateStr) return 'Not Recorded';
   try {
@@ -822,21 +850,16 @@ function formatDateTime(dateStr) {
 <style scoped>
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #e5e7eb;
+  background-color: #d1d5db;
   border-radius: 10px;
 }
-.no-scrollbar::-webkit-scrollbar {
-  display: none !important;
-  height: 0 !important;
-  width: 0 !important;
-}
-.no-scrollbar {
-  -ms-overflow-style: none !important;
-  scrollbar-width: none !important;
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af;
 }
 </style>
