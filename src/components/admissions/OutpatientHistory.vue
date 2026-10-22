@@ -129,16 +129,16 @@
 
       <!-- History Records Table -->
       <div class="bg-white rounded-xl border border-gray-200/80 shadow-xs overflow-hidden flex-1 flex flex-col justify-between">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[950px]">
+        <div class="overflow-x-auto no-scrollbar w-full">
+          <table class="w-full text-left border-collapse table-auto">
             <thead>
               <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
-                <th class="px-5 py-3.5">Patient Name</th>
-                <th class="px-5 py-3.5">Admission Type</th>
-                <th class="px-5 py-3.5">Admission Date</th>
-                <th class="px-5 py-3.5">Discharge Date</th>
-                <th class="px-5 py-3.5">Status</th>
-                <th class="px-5 py-3.5 text-center">Actions</th>
+                <th class="px-3.5 py-3">Patient Name</th>
+                <th class="px-3 py-3 whitespace-nowrap">Admission Type</th>
+                <th class="px-3 py-3 whitespace-nowrap">Admission Date</th>
+                <th class="px-3 py-3 whitespace-nowrap">Discharge Date</th>
+                <th class="px-3 py-3 whitespace-nowrap">Status</th>
+                <th class="px-3.5 py-3 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 text-xs">
@@ -148,43 +148,43 @@
                 class="hover:bg-blue-50/30 transition-colors"
               >
                 <!-- 1. Patient Name -->
-                <td class="px-5 py-4">
-                  <div class="font-bold text-sm text-gray-900">{{ record.patient_name }}</div>
+                <td class="px-3.5 py-3.5">
+                  <div class="font-bold text-sm text-gray-900 leading-snug">{{ record.patient_name }}</div>
                   <div class="text-[11px] text-gray-400 mt-0.5">
                     {{ record.age ? record.age + ' yrs old' : '' }}
                     {{ record.gender ? '· ' + record.gender : '' }}
-                    <span v-if="record.condition" class="text-emerald-700 font-semibold block truncate max-w-[200px]" :title="record.condition">
+                    <span v-if="record.condition" class="text-emerald-700 font-semibold block truncate max-w-[220px]" :title="record.condition">
                       Dx: {{ record.condition }}
                     </span>
                   </div>
                 </td>
 
                 <!-- 2. Admission Type (Distinguished Badges) -->
-                <td class="px-5 py-4">
+                <td class="px-3 py-3.5 whitespace-nowrap">
                   <span
                     v-if="record.admission_type === 'Emergency'"
-                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"
                   >
                     <span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5"></span>
                     Emergency
                   </span>
                   <span
                     v-else-if="record.admission_type === 'Inpatient'"
-                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
                   >
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
                     Inpatient
                   </span>
                   <span
                     v-else-if="record.admission_type === 'Transfer'"
-                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
                   >
                     <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mr-1.5"></span>
                     Transfer
                   </span>
                   <span
                     v-else
-                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200"
                   >
                     <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5"></span>
                     {{ record.admission_type || 'Outpatient' }}
@@ -192,26 +192,26 @@
                 </td>
 
                 <!-- 3. Admission Date -->
-                <td class="px-5 py-4 font-medium text-gray-600">
+                <td class="px-3 py-3.5 font-medium text-gray-600 whitespace-nowrap">
                   <div>{{ formatDatePart(record.admission_date) }}</div>
                   <div class="text-[10px] text-gray-400">{{ formatTimePart(record.admission_date) }}</div>
                 </td>
 
                 <!-- 4. Discharge Date -->
-                <td class="px-5 py-4 font-medium text-gray-600">
+                <td class="px-3 py-3.5 font-medium text-gray-600 whitespace-nowrap">
                   <div v-if="record.discharge_date">
                     <div class="text-gray-800 font-semibold">{{ formatDatePart(record.discharge_date) }}</div>
                     <div class="text-[10px] text-gray-400">{{ formatTimePart(record.discharge_date) }}</div>
                   </div>
-                  <span v-else class="inline-flex items-center text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  <span v-else class="inline-flex items-center text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                     Active / Admitted
                   </span>
                 </td>
 
                 <!-- 5. Status -->
-                <td class="px-5 py-4">
+                <td class="px-3 py-3.5 whitespace-nowrap">
                   <span
-                    class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
                     :class="record.status === 'Discharged' ? 'bg-gray-100 text-gray-700 border border-gray-200' : 'bg-emerald-50 text-[#00a67e] border border-emerald-200'"
                   >
                     <span
@@ -222,19 +222,19 @@
                   </span>
                   <span
                     v-if="record.current_patient_status === 'admitted' && record.status === 'Discharged'"
-                    class="block text-[10px] text-emerald-600 font-bold mt-1"
+                    class="block text-[10px] text-emerald-600 font-bold mt-0.5"
                   >
                     ● Readmitted to Census
                   </span>
                 </td>
 
                 <!-- 6. Actions -->
-                <td class="px-5 py-4 text-center">
-                  <div class="flex items-center justify-center space-x-2">
+                <td class="px-3.5 py-3.5 text-center whitespace-nowrap">
+                  <div class="flex items-center justify-center space-x-1.5">
                     <!-- Button 1: View Medical Information & History (Available across all views) -->
                     <button
                       @click="openMedicalModal(record)"
-                      class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#00a67e] hover:border-emerald-300 font-bold text-xs transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer"
+                      class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#00a67e] hover:border-emerald-300 font-bold text-xs transition-all shadow-xs flex items-center space-x-1 cursor-pointer"
                       title="View complete medical information, previous admissions, and recorded activities"
                     >
                       <Eye :size="13" class="text-[#00a67e]" />
@@ -244,7 +244,7 @@
                     <!-- Active Census Badge (Shown when patient is in active census, no readmit button) -->
                     <span
                       v-if="record.status === 'Admitted' || record.current_patient_status === 'admitted' || record.current_patient_status === 'Active'"
-                      class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 select-none inline-flex items-center"
+                      class="px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 select-none inline-flex items-center"
                       title="Patient is currently active in census"
                     >
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
@@ -255,7 +255,7 @@
                     <button
                       v-else-if="filterMode === 'ready' && record.status === 'Discharged'"
                       @click="promptReadmit(record)"
-                      class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center space-x-1.5 cursor-pointer"
+                      class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center space-x-1 cursor-pointer"
                       title="Readmit this patient to active census"
                     >
                       <RotateCcw :size="13" />
@@ -758,3 +758,15 @@ function formatTimePart(dateStr) {
   }
 }
 </script>
+
+<style scoped>
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  height: 0 !important;
+  width: 0 !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+</style>

@@ -39,7 +39,7 @@
           </div>
 
           <!-- Section Switcher Tabs -->
-          <div class="px-6 md:px-8 py-2.5 bg-gray-50/80 border-b border-gray-100 flex items-center space-x-2 overflow-x-auto shrink-0">
+          <div class="px-6 md:px-8 py-2.5 bg-gray-50/80 border-b border-gray-100 flex flex-wrap items-center gap-2 shrink-0">
             <button
               @click="activeTab = 'all'"
               type="button"
@@ -382,8 +382,8 @@
               </div>
 
               <!-- Admissions Table -->
-              <div v-if="(record.all_admissions || []).length > 0" class="overflow-x-auto rounded-xl border border-gray-200/70">
-                <table class="w-full text-left border-collapse min-w-[700px] text-xs">
+              <div v-if="(record.all_admissions || []).length > 0" class="overflow-x-auto no-scrollbar rounded-xl border border-gray-200/70">
+                <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr class="bg-gray-50/80 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                       <th class="px-3.5 py-2.5">Visit #</th>
@@ -475,8 +475,8 @@
               </div>
 
               <!-- History Table -->
-              <div v-if="(record.doctor_histories || []).length > 0" class="overflow-x-auto rounded-xl border border-gray-200/70">
-                <table class="w-full text-left border-collapse min-w-[700px] text-xs">
+              <div v-if="(record.doctor_histories || []).length > 0" class="overflow-x-auto no-scrollbar rounded-xl border border-gray-200/70">
+                <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr class="bg-gray-50/80 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                       <th class="px-3.5 py-2.5">Date & Time</th>
@@ -829,5 +829,14 @@ function formatDateTime(dateStr) {
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background-color: #e5e7eb;
   border-radius: 10px;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  height: 0 !important;
+  width: 0 !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
 }
 </style>
