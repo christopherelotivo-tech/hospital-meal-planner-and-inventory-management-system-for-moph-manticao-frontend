@@ -289,13 +289,36 @@
                 <label class="block text-sm font-semibold text-gray-700 mb-2">
                   Dietary Restrictions
                 </label>
-                <input
-                  v-model="restrictionInput" @input="restrictionInput = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
-                  type="text"
-                  @keydown.enter.prevent="addRestriction"
-                  class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-                  placeholder="Type and press Enter"
-                />
+                <select
+                  v-model="restrictionInput"
+                  @change="restrictionInput !== 'Others' && addRestriction()"
+                  class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm bg-white"
+                >
+                  <option value="" disabled>Select a dietary restriction to add</option>
+                  <option v-for="opt in restrictionOptions" :key="opt.value" :value="opt.value">
+                    {{ opt.label }}
+                  </option>
+                  <option value="Others">Others (specify below)</option>
+                </select>
+                <!-- Custom restriction input shown when 'Others' is selected -->
+                <div v-if="restrictionInput === 'Others'" class="mt-2 flex gap-2">
+                  <input
+                    v-model="customRestrictionInput"
+                    @input="customRestrictionInput = customRestrictionInput.charAt(0).toUpperCase() + customRestrictionInput.slice(1)"
+                    type="text"
+                    @keydown.enter.prevent="addCustomRestriction"
+                    class="flex-1 px-4 py-2 border-2 border-blue-300 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm"
+                    placeholder="e.g. No Organ Meats, Low Oxalate, Halal..."
+                    autofocus
+                  />
+                  <button
+                    type="button"
+                    @click="addCustomRestriction"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer shrink-0"
+                  >
+                    Add
+                  </button>
+                </div>
                 <div v-if="prescriptionForm.restrictions.length > 0" class="flex flex-wrap gap-2 mt-2">
                   <span
                     v-for="(restriction, index) in prescriptionForm.restrictions"
@@ -926,7 +949,7 @@
 
 <script setup>
 
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -962,6 +985,39 @@ const editingPrescription = ref(null);
 const allergyInput = ref('');
 const customAllergyInput = ref('');
 const restrictionInput = ref('');
+const customRestrictionInput = ref('');
+
+const defaultRestrictionPresets = [
+  'Low Sodium',
+  'Low Fat',
+  'Low Carb',
+  'Low Sugar',
+  'Low Protein',
+  'Low Oxalate',
+  'Low Purine',
+  'High Fiber',
+  'High Protein',
+  'High Calorie',
+  'No Red Meat',
+  'No Pork',
+  'No Organ Meats',
+  'Vegetarian',
+  'Vegan',
+  'Halal',
+  'Kosher',
+  'Fluid Restriction',
+  'Soft Diet / Easy Chew',
+  'Renal Diet Friendly'
+];
+
+const restrictionOptions = computed(() => {
+  const dynamic = (dataStore.allergenCategories || [])
+    .filter(cat => cat && (cat.type === 'dietary_restriction' || cat.type === 'restriction'))
+    .map(cat => cat.name);
+  
+  const combined = Array.from(new Set([...defaultRestrictionPresets, ...dynamic])).filter(Boolean);
+  return combined.map(name => ({ label: name, value: name }));
+});
 
 const patientForm = ref({
   name: '',
@@ -1204,14 +1260,30 @@ function removeAllergy(index) {
 }
 
 function addRestriction() {
-  const val = restrictionInput.value.trim();
+  const newRestriction = restrictionInput.value.trim();
+  if (newRestriction && newRestriction !== 'Others' && !prescriptionForm.value.restrictions.includes(newRestriction)) {
+    const placeholderWords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions'];
+    if (!placeholderWords.includes(newRestriction.toLowerCase())) {
+      prescriptionForm.value.restrictions.push(newRestriction);
+      dataStore.ensureDietaryRestrictionCategory(newRestriction);
+    }
+  }
+  if (newRestriction !== 'Others') {
+    restrictionInput.value = '';
+  }
+}
+
+async function addCustomRestriction() {
+  const val = customRestrictionInput.value.trim();
   if (val) {
     const placeholderWords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions'];
     if (!placeholderWords.includes(val.toLowerCase()) && !prescriptionForm.value.restrictions.includes(val)) {
       prescriptionForm.value.restrictions.push(val);
+      await dataStore.ensureDietaryRestrictionCategory(val);
     }
-    restrictionInput.value = '';
   }
+  customRestrictionInput.value = '';
+  restrictionInput.value = '';
 }
 
 function removeRestriction(index) {
@@ -1227,8 +1299,13 @@ async function handleSubmit() {
     addCustomAllergy();
   }
 
-  // Add any pending restriction input that the user typed but didn't press Enter for
-  if (restrictionInput.value && restrictionInput.value.trim() !== '') {
+  // Add any pending custom restriction that the user typed but didn't press Add for
+  if (customRestrictionInput.value && customRestrictionInput.value.trim() !== '') {
+    await addCustomRestriction();
+  }
+
+  // Add any pending restriction input that the user selected but didn't trigger change for
+  if (restrictionInput.value && restrictionInput.value.trim() !== '' && restrictionInput.value !== 'Others') {
     addRestriction();
   }
 
@@ -1312,13 +1389,24 @@ function resetForm() {
     feedingInstructions: ''
   };
   allergyInput.value = '';
+  customAllergyInput.value = '';
   restrictionInput.value = '';
+  customRestrictionInput.value = '';
 }
 
 function toTitleCase(str) {
   if (!str) return '';
   return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
+
+onMounted(async () => {
+  if (dataStore.fetchAllergenCategories) {
+    await dataStore.fetchAllergenCategories();
+  }
+  if (dataStore.fetchIngredientMappings) {
+    await dataStore.fetchIngredientMappings();
+  }
+});
 </script>
 
 <style scoped>

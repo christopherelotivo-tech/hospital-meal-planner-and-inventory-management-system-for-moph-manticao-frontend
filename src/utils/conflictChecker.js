@@ -165,8 +165,15 @@ export function getDietaryRestrictionKeywords(restriction) {
     ];
   }
 
-  // Default: the restriction itself and words
-  return [r];
+  // 7. General / Custom restrictions (e.g., "No Organ Meats" -> extract "organ meats")
+  const stripped = r
+    .replace(/\b(no|avoid|without|free|zero|low|high)\b/gi, '')
+    .trim();
+  const keywords = [r];
+  if (stripped && stripped !== r && stripped.length > 2) {
+    keywords.push(stripped);
+  }
+  return keywords;
 }
 
 /**
@@ -239,6 +246,13 @@ export function isRestrictionCategoryEquivalent(restriction, candidateCategory) 
     return true;
   }
   if ((r.includes('chicken') || r.includes('poultry')) && (c === 'chicken' || c === 'poultry' || c === 'meat/poultry')) {
+    return true;
+  }
+
+  const strippedR = r.replace(/\b(no|avoid|without|free|zero|low|high)\b/gi, '').trim();
+  const strippedC = c.replace(/\b(no|avoid|without|free|zero|low|high)\b/gi, '').trim();
+
+  if (strippedR && strippedC && (strippedR === strippedC || strippedC.includes(strippedR) || strippedR.includes(strippedC))) {
     return true;
   }
 

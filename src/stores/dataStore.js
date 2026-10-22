@@ -875,6 +875,25 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  async function ensureDietaryRestrictionCategory(restrictionName) {
+    if (!restrictionName) return;
+    const clean = String(restrictionName).trim();
+    if (!clean || ['none', 'n/a', 'no restrictions'].includes(clean.toLowerCase())) return;
+
+    try {
+      await api.post('/allergen-categories', {
+        name: clean,
+        type: 'dietary_restriction',
+        severity_level: 'moderate',
+        description: 'Doctor prescribed dietary restriction'
+      });
+      await fetchAllergenCategories();
+      await fetchIngredientMappings();
+    } catch (e) {
+      console.warn('Could not ensure dietary restriction category:', e);
+    }
+  }
+
   async function addPrescription(prescription) {
     try {
       // Find all existing prescriptions for this patient
@@ -894,12 +913,23 @@ export const useDataStore = defineStore('data', () => {
       delete newRx.patientName;
       dbRxs.push(newRx);
 
+      // Auto-ensure any dietary restrictions in AllergenCategories
+      if (Array.isArray(prescription.restrictions)) {
+        for (const r of prescription.restrictions) {
+          ensureDietaryRestrictionCategory(r).catch(() => {});
+        }
+      }
+
       const payload = {
-        diet_prescription: dbRxs
+        diet_prescription: dbRxs,
+        dietary_restrictions: Array.isArray(prescription.restrictions) ? prescription.restrictions.join(', ') : (prescription.restrictions || ''),
+        other_allergies: Array.isArray(prescription.allergies) ? prescription.allergies.join(', ') : (prescription.allergies || '')
       };
       await api.put(`/patients/${prescription.patientId}`, payload);
       await fetchPatients();
       await fetchActivityLogs();
+      await fetchAllergenCategories();
+      await fetchIngredientMappings();
     } catch (e) {
       console.error('Error adding prescription:', e);
     }
@@ -1534,6 +1564,7 @@ export const useDataStore = defineStore('data', () => {
     allergenCategories,
     ingredientMappings,
     fetchAllergenCategories,
+    ensureDietaryRestrictionCategory,
     fetchIngredientMappings,
     saveIngredientMapping,
     updateIngredientMapping,

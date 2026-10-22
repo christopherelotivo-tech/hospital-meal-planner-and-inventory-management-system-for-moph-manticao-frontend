@@ -879,7 +879,7 @@
               <!-- Restriction Preset Toggle Chips -->
               <div class="flex flex-wrap gap-1.5">
                 <button
-                  v-for="preset in commonRestrictionPresets"
+                  v-for="preset in availableRestrictionPresets"
                   :key="preset.name"
                   type="button"
                   @click="toggleRestriction(preset.name)"
@@ -1132,6 +1132,20 @@ const commonRestrictionPresets = [
   { name: 'Vegetarian', label: 'Vegetarian' },
   { name: 'Vegan', label: 'Vegan' },
 ];
+
+const availableRestrictionPresets = computed(() => {
+  const dynamic = (dataStore.allergenCategories || [])
+    .filter(cat => cat && (cat.type === 'dietary_restriction' || cat.type === 'restriction'))
+    .map(cat => ({ name: cat.name, label: cat.name }));
+
+  const combined = [...commonRestrictionPresets];
+  dynamic.forEach(dyn => {
+    if (!combined.some(c => c.name.toLowerCase() === dyn.name.toLowerCase())) {
+      combined.push(dyn);
+    }
+  });
+  return combined;
+});
 
 const activeIngredientMappings = computed(() => {
   const ingName = (mappingForm.value?.ingredient_name || '').toLowerCase().trim();
