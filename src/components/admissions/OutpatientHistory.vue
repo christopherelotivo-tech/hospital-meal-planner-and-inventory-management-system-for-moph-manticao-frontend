@@ -264,10 +264,10 @@
                     <button
                       @click="openMedicalModal(record)"
                       class="px-3 py-1.5 rounded-xl border border-[#00a67e]/30 bg-emerald-50/60 hover:bg-[#00a67e] hover:text-white text-[#007a5e] font-bold text-xs transition-all shadow-2xs flex items-center space-x-1.5 cursor-pointer mx-auto"
-                      title="View complete medical information, doctor prescriptions, diagnosis, and activity history"
+                      title="View complete patient history, doctor prescriptions, diagnosis, and activity history"
                     >
                       <Eye :size="13" />
-                      <span>View Medical Info</span>
+                      <span>View Patient History</span>
                     </button>
                   </td>
                 </template>
@@ -361,10 +361,10 @@
                       <button
                         @click="openMedicalModal(record)"
                         class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#00a67e] hover:border-emerald-300 font-bold text-xs transition-all shadow-xs flex items-center space-x-1 cursor-pointer"
-                        title="View complete medical information, previous admissions, and recorded activities"
+                        title="View complete patient history, previous admissions, and recorded activities"
                       >
                         <Eye :size="13" class="text-[#00a67e]" />
-                        <span>View Records & History</span>
+                        <span>View Patient History</span>
                       </button>
 
                       <span
