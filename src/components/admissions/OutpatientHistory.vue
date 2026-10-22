@@ -32,30 +32,10 @@
         </div>
       </div>
 
-      <!-- KPI Summary Cards (Informational View-Only) -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <!-- Card 1: Active Census Patients (Informational Summary) -->
-        <div
-          @click="emit('navigate', 'patients')"
-          class="bg-gradient-to-br from-emerald-50/40 to-white rounded-xl p-4 border border-emerald-100 hover:border-emerald-200 shadow-xs flex items-center justify-between select-none cursor-pointer transition-all"
-          title="Click to view Active Census Patients in Patients module"
-        >
-          <div>
-            <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Active Census Patients</p>
-            <h3 class="text-2xl font-bold text-[#00a67e] mt-0.5">{{ activeCensusCount }}</h3>
-            <p class="text-[11px] text-gray-500 mt-0.5">Currently active in hospital census</p>
-          </div>
-          <div class="w-11 h-11 rounded-xl bg-emerald-100/70 text-[#00a67e] flex items-center justify-center">
-            <Users :size="22" />
-          </div>
-        </div>
-
-        <!-- Card 2: Ready for Readmission -->
-        <div
-          @click="setFilterMode('ready')"
-          class="bg-gradient-to-br from-blue-50/40 to-white rounded-xl p-4 border transition-all cursor-pointer select-none"
-          :class="filterMode === 'ready' ? 'border-blue-300 ring-2 ring-blue-500/10 shadow-xs' : 'border-blue-100 hover:border-blue-200'"
-        >
+      <!-- KPI Summary Cards (Informational View-Only, Non-Clickable) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <!-- Card 1: Ready for Readmission -->
+        <div class="bg-gradient-to-br from-blue-50/40 to-white rounded-xl p-4 border border-blue-100 shadow-xs select-none">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-[11px] font-bold text-blue-800 uppercase tracking-wider">Ready for Readmission</p>
@@ -68,12 +48,8 @@
           </div>
         </div>
 
-        <!-- Card 3: Patient History -->
-        <div
-          @click="setFilterMode('history')"
-          class="bg-gradient-to-br from-purple-50/40 to-white rounded-xl p-4 border transition-all cursor-pointer select-none"
-          :class="filterMode === 'history' ? 'border-purple-300 ring-2 ring-purple-500/10 shadow-xs' : 'border-purple-100 hover:border-purple-200'"
-        >
+        <!-- Card 2: Patient History -->
+        <div class="bg-gradient-to-br from-purple-50/40 to-white rounded-xl p-4 border border-purple-100 shadow-xs select-none">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-[11px] font-bold text-purple-800 uppercase tracking-wider">Patient History</p>
