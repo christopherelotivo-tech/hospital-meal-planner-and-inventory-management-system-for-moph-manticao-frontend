@@ -22,14 +22,25 @@
                 <FileText :size="20" />
               </div>
               <div>
-                <div class="flex items-center space-x-2">
-                  <h2 class="text-lg md:text-xl font-bold text-gray-800">Records & Patient History</h2>
+                <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                  <h2 class="text-lg md:text-xl font-bold text-gray-800">Medical Information & Patient Record</h2>
+                  <!-- Patient Status Badge: Active vs Discharged -->
+                  <span
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold shadow-2xs"
+                    :class="isPatientActive ? 'bg-emerald-50 text-[#007a5e] border border-emerald-300' : 'bg-gray-100 text-gray-700 border border-gray-300'"
+                  >
+                    <span
+                      class="w-2 h-2 rounded-full mr-1.5"
+                      :class="isPatientActive ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'"
+                    ></span>
+                    {{ isPatientActive ? 'Active / Admitted' : 'Discharged' }}
+                  </span>
                   <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-600 border border-gray-200">
                     Preserved Record
                   </span>
                 </div>
                 <p class="text-xs text-gray-500 mt-0.5">
-                  Complete medical information, previous admissions, discharges, and recorded activity timeline for {{ record.patient_name }}
+                  Complete medical information, doctor's diet prescriptions, previous admissions, and recorded activity timeline for {{ record.patient_name }}
                 </p>
               </div>
             </div>
@@ -185,6 +196,152 @@
                   <div class="flex items-center space-x-2 text-sm p-2.5 rounded-xl border" :class="record.allergies ? 'bg-red-50/70 border-red-200 text-red-700 font-semibold' : 'bg-gray-50 border-gray-200 text-gray-500'">
                     <AlertTriangle v-if="record.allergies" :size="16" class="text-red-500 shrink-0" />
                     <span>{{ record.allergies || 'Not Recorded' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Doctor's Diet Prescription & Clinical Dietary Orders -->
+              <div class="rounded-2xl border transition-all overflow-hidden" :class="latestPrescription ? 'bg-gradient-to-br from-emerald-50/50 via-white to-white border-emerald-200 shadow-xs' : 'bg-gray-50/70 border-gray-200'">
+                <!-- Card Header -->
+                <div class="px-5 py-3 border-b flex items-center justify-between" :class="latestPrescription ? 'border-emerald-100 bg-emerald-100/30' : 'border-gray-200 bg-gray-100/50'">
+                  <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 rounded-xl flex items-center justify-center font-bold" :class="latestPrescription ? 'bg-[#00a67e] text-white shadow-2xs' : 'bg-gray-200 text-gray-500'">
+                      <Utensils :size="15" />
+                    </div>
+                    <div>
+                      <div class="flex items-center space-x-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider" :class="latestPrescription ? 'text-emerald-950' : 'text-gray-700'">
+                          Doctor's Diet Prescription & Clinical Dietary Orders
+                        </h4>
+                        <span v-if="latestPrescription" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          {{ latestPrescription.status || 'Active Rx' }}
+                        </span>
+                        <span v-else class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                          Pending Doctor Rx
+                        </span>
+                      </div>
+                      <p class="text-[11px]" :class="latestPrescription ? 'text-emerald-700/80' : 'text-gray-500'">
+                        Direct dietary prescription and meal orders recorded by the attending doctor
+                      </p>
+                    </div>
+                  </div>
+
+                  <span v-if="parsedPrescriptions.length > 1" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    {{ parsedPrescriptions.length }} Prescriptions On File
+                  </span>
+                </div>
+
+                <!-- Card Body -->
+                <div class="p-4 sm:p-5">
+                  <div v-if="latestPrescription" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <!-- Diet Type -->
+                      <div class="p-3 bg-white rounded-xl border border-emerald-200/80 shadow-2xs">
+                        <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Prescribed Diet Type</span>
+                        <div class="text-sm font-bold text-[#007a5e] leading-snug">
+                          {{ latestPrescription.dietType || latestPrescription.diet_type || 'Regular Diet' }}
+                        </div>
+                      </div>
+
+                      <!-- Prescribing Physician -->
+                      <div class="p-3 bg-white rounded-xl border border-emerald-200/80 shadow-2xs">
+                        <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Prescribing Doctor</span>
+                        <div class="flex items-center space-x-1.5 text-xs font-bold text-gray-800">
+                          <Stethoscope :size="14" class="text-blue-600 shrink-0" />
+                          <span>{{ latestPrescription.doctorName || latestPrescription.doctor_name || record.attending_physician || 'Attending Doctor' }}</span>
+                        </div>
+                        <span v-if="latestPrescription.id" class="text-[10px] font-mono text-gray-400 block mt-0.5">
+                          Ref: {{ latestPrescription.id }}
+                        </span>
+                      </div>
+
+                      <!-- Date & Time Prescribed -->
+                      <div class="p-3 bg-white rounded-xl border border-emerald-200/80 shadow-2xs">
+                        <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Date & Time Prescribed</span>
+                        <div class="text-xs font-bold text-gray-800">
+                          {{ formatDateTime(latestPrescription.createdAt || latestPrescription.created_at || latestPrescription.updatedAt) }}
+                        </div>
+                        <span class="text-[10px] text-emerald-600 font-medium block mt-0.5">
+                          Synchronized with Dietary System
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- Medical Orders & Feeding Instructions -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <span class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Doctor's Medical Orders</span>
+                        <div class="p-3 rounded-xl bg-white border border-emerald-200/70 text-xs text-gray-800 font-medium leading-relaxed whitespace-pre-wrap min-h-[50px]">
+                          {{ latestPrescription.medicalOrders || latestPrescription.medical_orders || 'No specific clinical medical orders specified.' }}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Feeding Instructions</span>
+                        <div class="p-3 rounded-xl bg-white border border-emerald-200/70 text-xs text-gray-800 font-medium leading-relaxed whitespace-pre-wrap min-h-[50px]">
+                          {{ latestPrescription.feedingInstructions || latestPrescription.feeding_instructions || 'Standard meal tray serving.' }}
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Prescribed Restrictions & Allergies tags -->
+                    <div v-if="(latestPrescription.restrictions && latestPrescription.restrictions.length > 0) || (latestPrescription.allergies && latestPrescription.allergies.length > 0)" class="pt-2 border-t border-emerald-100 flex flex-wrap gap-4 text-xs">
+                      <div v-if="latestPrescription.restrictions && latestPrescription.restrictions.length > 0" class="flex items-center space-x-1.5">
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">Prescribed Restrictions:</span>
+                        <div class="flex flex-wrap gap-1">
+                          <span v-for="(r, i) in (Array.isArray(latestPrescription.restrictions) ? latestPrescription.restrictions : [latestPrescription.restrictions])" :key="i" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">
+                            {{ r }}
+                          </span>
+                        </div>
+                      </div>
+                      <div v-if="latestPrescription.allergies && latestPrescription.allergies.length > 0" class="flex items-center space-x-1.5">
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">Prescribed Allergies:</span>
+                        <div class="flex flex-wrap gap-1">
+                          <span v-for="(a, i) in (Array.isArray(latestPrescription.allergies) ? latestPrescription.allergies : [latestPrescription.allergies])" :key="i" class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 text-[10px] font-semibold">
+                            {{ a }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Prescription History if multiple updates occurred -->
+                    <div v-if="parsedPrescriptions.length > 1" class="pt-3 border-t border-emerald-100">
+                      <button
+                        type="button"
+                        @click="showAllPrescriptions = !showAllPrescriptions"
+                        class="text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center space-x-1.5 cursor-pointer"
+                      >
+                        <span>{{ showAllPrescriptions ? 'Hide Past Prescriptions' : 'View Previous Prescription Updates (' + (parsedPrescriptions.length - 1) + ' prior)' }}</span>
+                        <ChevronDown :size="13" class="transition-transform duration-200" :class="{ 'rotate-180': showAllPrescriptions }" />
+                      </button>
+
+                      <div v-if="showAllPrescriptions" class="mt-3 space-y-2">
+                        <div
+                          v-for="(rx, idx) in parsedPrescriptions.slice(0, -1).reverse()"
+                          :key="rx.id || idx"
+                          class="p-3 bg-white/80 rounded-xl border border-gray-200 text-xs space-y-1"
+                        >
+                          <div class="flex items-center justify-between">
+                            <span class="font-bold text-gray-800">{{ rx.dietType || rx.diet_type || 'Diet' }}</span>
+                            <span class="text-[10px] text-gray-400 font-mono">{{ formatDateTime(rx.createdAt || rx.created_at) }}</span>
+                          </div>
+                          <p class="text-[11px] text-gray-600">
+                            Prescribed by <strong class="text-gray-700">{{ rx.doctorName || rx.doctor_name || 'Doctor' }}</strong>: {{ rx.medicalOrders || rx.medical_orders || 'No specific orders' }}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Empty State -->
+                  <div v-else class="py-4 text-center">
+                    <div class="w-9 h-9 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-2">
+                      <Utensils :size="16" />
+                    </div>
+                    <h5 class="text-xs font-bold text-gray-700">No Doctor's Diet Prescription Recorded Yet</h5>
+                    <p class="text-[11px] text-gray-400 max-w-md mx-auto mt-0.5">
+                      The attending doctor has not yet submitted a clinical diet prescription for this patient.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -643,10 +800,14 @@
                       'bg-purple-100 text-purple-700': act.action === 'transfer' || act.action === 'transferred',
                       'bg-amber-100 text-amber-700': act.action === 'update' || act.action === 'updated',
                       'bg-gray-100 text-gray-700': act.action === 'discharge' || act.action === 'discharged',
-                      'bg-indigo-100 text-indigo-700': !['admission', 'readmission', 'transfer', 'update', 'discharge'].includes(act.action)
+                      'bg-emerald-100 text-[#007a5e]': act.action === 'diet_prescribed' || act.action === 'diet_changed',
+                      'bg-blue-100 text-blue-800': act.action === 'doctor_reassigned',
+                      'bg-indigo-100 text-indigo-700': !['admission', 'readmission', 'transfer', 'update', 'discharge', 'diet_prescribed', 'diet_changed', 'doctor_reassigned'].includes(act.action)
                     }"
                   >
-                    <Activity :size="13" />
+                    <Utensils v-if="act.action === 'diet_prescribed' || act.action === 'diet_changed'" :size="13" />
+                    <UserCheck v-else-if="act.action === 'doctor_reassigned'" :size="13" />
+                    <Activity v-else :size="13" />
                   </div>
                   <div class="flex-1 min-w-0">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
@@ -701,6 +862,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { useDataStore } from '@/stores/dataStore';
 import {
   FileText,
   X,
@@ -710,7 +872,8 @@ import {
   Activity,
   History,
   Clock,
-  UserCheck
+  UserCheck,
+  Utensils
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -726,7 +889,9 @@ const props = defineProps({
 
 defineEmits(['close']);
 
+const dataStore = useDataStore();
 const activeTab = ref('all');
+const showAllPrescriptions = ref(false);
 
 const comorbiditiesDropdownRef = ref(null);
 const comorbiditiesDropdownOpen = ref(false);
@@ -738,6 +903,51 @@ function toggleDoctorHistDropdown(id) {
     [id]: !expandedDoctorHistIds.value[id]
   };
 }
+
+const isPatientActive = computed(() => {
+  if (!props.record) return false;
+  if (props.record.current_patient_status) {
+    const s = String(props.record.current_patient_status).toLowerCase();
+    return s === 'admitted' || s === 'active';
+  }
+  if (props.record.status) {
+    const s = String(props.record.status).toLowerCase();
+    return s === 'admitted' || s === 'active';
+  }
+  return false;
+});
+
+const parsedPrescriptions = computed(() => {
+  if (!props.record) return [];
+  let rx = props.record.diet_prescription;
+  if (!rx && props.record.patient_id) {
+    const live = (dataStore.patients || []).find(p => p.id === props.record.patient_id);
+    if (live) {
+      rx = live.diet_prescription || live.dietPrescription;
+    }
+  }
+  if (!rx) return [];
+  if (typeof rx === 'string') {
+    try {
+      rx = JSON.parse(rx);
+    } catch (e) {
+      return [];
+    }
+  }
+  if (Array.isArray(rx)) {
+    return rx;
+  }
+  if (typeof rx === 'object' && rx !== null) {
+    return [rx];
+  }
+  return [];
+});
+
+const latestPrescription = computed(() => {
+  const list = parsedPrescriptions.value;
+  if (list.length === 0) return null;
+  return list[list.length - 1];
+});
 
 const hasComorbidities = computed(() => {
   if (!props.record?.comorbidities) return false;
@@ -770,12 +980,14 @@ watch(() => props.show, (newVal) => {
   if (!newVal) {
     comorbiditiesDropdownOpen.value = false;
     expandedDoctorHistIds.value = {};
+    showAllPrescriptions.value = false;
     activeTab.value = 'all';
   }
 });
 
 watch(() => props.record, () => {
   comorbiditiesDropdownOpen.value = false;
+  showAllPrescriptions.value = false;
 });
 
 onMounted(() => {
@@ -793,10 +1005,11 @@ function formatActionName(action) {
     discharge: 'Patient Discharged',
     readmission: 'Patient Readmission',
     transfer: 'Ward Transfer',
-    update: 'Information Updated',
+    update: 'Medical Information Updated',
     status_change: 'Status Change',
-    diet_prescribed: 'Dietary Prescription',
-    doctor_reassigned: 'Doctor Reassigned'
+    diet_prescribed: 'Diet Prescription Prescribed',
+    diet_changed: 'Diet Prescription Updated',
+    doctor_reassigned: 'Attending Doctor Reassigned'
   };
   return map[action] || action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 }
