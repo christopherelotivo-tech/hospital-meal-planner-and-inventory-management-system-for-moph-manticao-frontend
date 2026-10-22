@@ -149,13 +149,12 @@ import { ref, computed, onMounted, onUnmounted, onErrorCaptured } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { User, LayoutDashboard, Users, Bed, FileText, UserCog, BarChart2, LogOut, ChevronDown, Settings, History, AlertCircle } from 'lucide-vue-next';
+import { User, LayoutDashboard, Users, Bed, UserCog, BarChart2, LogOut, ChevronDown, Settings, History, AlertCircle } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import AdmissionsDashboard from '@/components/admissions/AdmissionsDashboard.vue';
 import PatientList from '@/components/admissions/PatientList.vue';
-import PatientRecords from '@/components/admissions/PatientRecords.vue';
 import OutpatientHistory from '@/components/admissions/OutpatientHistory.vue';
 import WardManagement from '@/components/admissions/WardManagement.vue';
 import UserManagement from '@/components/admissions/UserManagement.vue';
@@ -207,7 +206,6 @@ const menuItems = [
   { id: 'patients', label: 'Patients', icon: Users },
   { id: 'outpatient-history', label: 'Records and Patient History', icon: History },
   { id: 'wards', label: 'Ward Management', icon: Bed },
-  { id: 'records', label: 'Patient Records', icon: FileText },
   { id: 'reports', label: 'Activity Logs', icon: BarChart2 },
   { id: 'user-management', label: 'User Management', icon: UserCog },
   { id: 'settings', label: 'Settings', icon: Settings }
@@ -225,14 +223,12 @@ function handleNavigate(target) {
   moduleError.value = null;
   if (target === 'register' || target === 'patients' || target === 'discharge') {
     selectModule('patients');
-  } else if (target === 'records-patient-history' || target === 'patient-history' || target === 'outpatient-history' || target === 'outpatient') {
+  } else if (target === 'records-patient-history' || target === 'patient-history' || target === 'outpatient-history' || target === 'outpatient' || target === 'records' || target === 'patient-records') {
     selectModule('outpatient-history');
   } else if (target === 'reports' || target === 'activity' || target === 'activity-logs') {
     selectModule('reports');
   } else if (target === 'wards') {
     selectModule('wards');
-  } else if (target === 'records' || target === 'patient-records') {
-    selectModule('records');
   } else {
     selectModule(target);
   }
@@ -245,8 +241,9 @@ const currentModuleComponent = computed(() => {
     'outpatient-history': OutpatientHistory,
     'records-patient-history': OutpatientHistory,
     'patient-history': OutpatientHistory,
+    records: OutpatientHistory,
+    'patient-records': OutpatientHistory,
     wards: WardManagement,
-    records: PatientRecords,
     reports: ReportsScreen,
     'user-management': UserManagement,
     settings: SystemSettings
