@@ -88,10 +88,11 @@
       </div>
 
       <!-- Search & Filters Toolbar -->
-      <div class="bg-gray-50/80 border border-gray-100 rounded-xl p-4 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 max-w-2xl">
+      <div class="bg-gray-50/80 border border-gray-100 rounded-xl p-4 mb-6 flex flex-col gap-3">
+        <!-- Top row: Search input and Module View Toggle -->
+        <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <!-- Search input -->
-          <div class="relative flex-1">
+          <div class="relative flex-1 max-w-xl">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
               <Search :size="16" />
             </div>
@@ -106,7 +107,7 @@
             </button>
           </div>
 
-          <!-- View Filter Toggle -->
+          <!-- Module View Filter Toggle -->
           <div class="flex flex-wrap items-center gap-1 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold shrink-0">
             <button
               @click="filterMode = 'history'"
@@ -129,8 +130,62 @@
           </div>
         </div>
 
-        <div class="text-xs text-gray-500 self-end md:self-center shrink-0">
-          Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'ready' ? 'patients ready for readmission' : 'patient history records' }}
+        <!-- Filter Controls Row: Status Filter, Date Sort, and Showing Counter -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-gray-200/60">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- 1. Status Filter (Admitted / Discharged / All) -->
+            <div class="flex items-center space-x-1.5 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+              <Filter :size="13" class="text-blue-600 shrink-0" />
+              <label class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status:</label>
+              <select
+                v-model="statusFilter"
+                class="bg-transparent text-xs font-bold text-gray-800 outline-none cursor-pointer pr-1"
+                title="Filter by patient admission status"
+              >
+                <option value="all">All Status</option>
+                <option value="admitted">Admitted / Active</option>
+                <option value="discharged">Discharged</option>
+              </select>
+            </div>
+
+            <!-- 2. Date Sort Order (Date Followed: Latest / Earliest) -->
+            <div class="flex items-center space-x-1.5 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+              <ArrowUpDown :size="13" class="text-[#00a67e] shrink-0" />
+              <label class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Sort Date:</label>
+              <select
+                v-model="dateSortOrder"
+                class="bg-transparent text-xs font-bold text-gray-800 outline-none cursor-pointer pr-1"
+                title="Sort records by date"
+              >
+                <option value="latest">Date Followed: Latest</option>
+                <option value="earliest">Date Followed: Earliest</option>
+              </select>
+            </div>
+
+            <!-- Active filter chips indicator & Reset button -->
+            <div v-if="statusFilter !== 'all' || dateSortOrder !== 'latest' || searchQuery" class="flex items-center space-x-1.5">
+              <span v-if="statusFilter !== 'all'" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                {{ statusFilter === 'admitted' ? 'Admitted only' : 'Discharged only' }}
+              </span>
+              <span v-if="dateSortOrder !== 'latest'" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                Earliest date first
+              </span>
+              <button
+                @click="resetFilters"
+                class="text-xs font-bold text-gray-500 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition-colors flex items-center space-x-1 cursor-pointer"
+                title="Reset all filters and sorting"
+              >
+                <RotateCcw :size="12" />
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Total Showing Count -->
+          <div class="text-xs text-gray-500 shrink-0">
+            Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'ready' ? 'patients ready for readmission' : 'patient history records' }}
+            <span v-if="statusFilter !== 'all'" class="text-gray-400 font-medium">({{ statusFilter }})</span>
+          </div>
         </div>
       </div>
 
@@ -281,14 +336,14 @@
             {{ filterMode === 'ready' ? 'No Patients Awaiting Readmission' : 'No Patient History Found' }}
           </h3>
           <p class="text-xs text-gray-500 max-w-sm mx-auto mt-1">
-            {{ searchQuery ? 'No records match your search query.' : (filterMode === 'ready' ? 'There are currently no discharged patients awaiting readmission.' : 'No patient history records currently registered.') }}
+            {{ (searchQuery || statusFilter !== 'all') ? 'No records match your selected filters and search query.' : (filterMode === 'ready' ? 'There are currently no discharged patients awaiting readmission.' : 'No patient history records currently registered.') }}
           </p>
           <button
-            v-if="searchQuery"
-            @click="searchQuery = ''"
+            v-if="searchQuery || statusFilter !== 'all' || dateSortOrder !== 'latest'"
+            @click="resetFilters"
             class="mt-4 px-4 py-2 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors cursor-pointer"
           >
-            Clear Search
+            Reset All Filters
           </button>
         </div>
       </div>
@@ -535,7 +590,9 @@ import {
   Stethoscope,
   Utensils,
   FileText,
-  Activity
+  Activity,
+  Filter,
+  ArrowUpDown
 } from 'lucide-vue-next';
 import OutpatientMedicalModal from './OutpatientMedicalModal.vue';
 
@@ -545,6 +602,29 @@ const dataStore = useDataStore();
 const isLoading = ref(false);
 const searchQuery = ref('');
 const filterMode = ref('history'); // default to 'history'
+const statusFilter = ref('all'); // 'all', 'admitted', 'discharged'
+const dateSortOrder = ref('latest'); // 'latest', 'earliest'
+
+function resetFilters() {
+  searchQuery.value = '';
+  statusFilter.value = 'all';
+  dateSortOrder.value = 'latest';
+}
+
+function getRecordTimestamp(record) {
+  if (!record) return 0;
+  const dateVal = record.admission_date || record.discharge_date || record.created_at;
+  if (!dateVal) return 0;
+  try {
+    const str = String(dateVal).includes(' ') && !String(dateVal).includes('T')
+      ? String(dateVal).replace(' ', 'T')
+      : dateVal;
+    const time = new Date(str).getTime();
+    return isNaN(time) ? 0 : time;
+  } catch (e) {
+    return 0;
+  }
+}
 
 const showMedicalModal = ref(false);
 const selectedRecord = ref(null);
@@ -670,7 +750,7 @@ const currentlyAdmittedCount = computed(() => {
   return (dataStore.patients || []).filter(p => p.status === 'Active' || p.status === 'admitted').length;
 });
 
-// Filtered Records based on filterMode and searchQuery
+// Filtered Records based on filterMode, statusFilter, dateSortOrder, and searchQuery
 const filteredRecords = computed(() => {
   let base = [];
   if (filterMode.value === 'ready') {
@@ -680,23 +760,49 @@ const filteredRecords = computed(() => {
     base = historyRecords.value;
   }
 
-  if (!searchQuery.value) return base;
+  // 1. Status Filter: Admitted vs Discharged
+  if (statusFilter.value !== 'all') {
+    base = base.filter(r => {
+      const active = isPatientActive(r);
+      if (statusFilter.value === 'admitted') return active;
+      if (statusFilter.value === 'discharged') return !active;
+      return true;
+    });
+  }
 
-  const q = searchQuery.value.trim().toLowerCase();
-  return base.filter(r => {
-    const nameMatch = r.patient_name && r.patient_name.toLowerCase().includes(q);
-    const typeMatch = r.admission_type && r.admission_type.toLowerCase().includes(q);
-    const condMatch = r.condition && r.condition.toLowerCase().includes(q);
-    const ccMatch = r.chief_complaint && r.chief_complaint.toLowerCase().includes(q);
-    const statusMatch = r.status && r.status.toLowerCase().includes(q);
-    const docMatch = (r.attending_physician && r.attending_physician.toLowerCase().includes(q)) || 
-                     (r.physician && r.physician.toLowerCase().includes(q));
-    const rx = getPatientPrescription(r);
-    const rxDietMatch = rx && (rx.dietType || rx.diet_type) && String(rx.dietType || rx.diet_type).toLowerCase().includes(q);
-    const rxDocMatch = rx && (rx.doctorName || rx.doctor_name) && String(rx.doctorName || rx.doctor_name).toLowerCase().includes(q);
+  // 2. Search Query Filter
+  if (searchQuery.value) {
+    const q = searchQuery.value.trim().toLowerCase();
+    base = base.filter(r => {
+      const nameMatch = r.patient_name && r.patient_name.toLowerCase().includes(q);
+      const typeMatch = r.admission_type && r.admission_type.toLowerCase().includes(q);
+      const condMatch = r.condition && r.condition.toLowerCase().includes(q);
+      const ccMatch = r.chief_complaint && r.chief_complaint.toLowerCase().includes(q);
+      const statusMatch = r.status && r.status.toLowerCase().includes(q);
+      const docMatch = (r.attending_physician && r.attending_physician.toLowerCase().includes(q)) || 
+                       (r.physician && r.physician.toLowerCase().includes(q));
+      const rx = getPatientPrescription(r);
+      const rxDietMatch = rx && (rx.dietType || rx.diet_type) && String(rx.dietType || rx.diet_type).toLowerCase().includes(q);
+      const rxDocMatch = rx && (rx.doctorName || rx.doctor_name) && String(rx.doctorName || rx.doctor_name).toLowerCase().includes(q);
 
-    return nameMatch || typeMatch || condMatch || ccMatch || statusMatch || docMatch || rxDietMatch || rxDocMatch;
+      return nameMatch || typeMatch || condMatch || ccMatch || statusMatch || docMatch || rxDietMatch || rxDocMatch;
+    });
+  }
+
+  // 3. Date Sort Order: latest vs earliest
+  const sorted = [...base];
+  sorted.sort((a, b) => {
+    const tA = getRecordTimestamp(a);
+    const tB = getRecordTimestamp(b);
+    if (tA !== tB) {
+      return dateSortOrder.value === 'earliest' ? tA - tB : tB - tA;
+    }
+    const idA = Number(a.admission_id || a.id || 0);
+    const idB = Number(b.admission_id || b.id || 0);
+    return dateSortOrder.value === 'earliest' ? idA - idB : idB - idA;
   });
+
+  return sorted;
 });
 
 function openMedicalModal(record) {
