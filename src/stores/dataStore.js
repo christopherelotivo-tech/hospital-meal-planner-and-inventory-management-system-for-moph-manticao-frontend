@@ -875,6 +875,25 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  async function ensureAllergenCategory(allergenName) {
+    if (!allergenName) return;
+    const clean = String(allergenName).trim();
+    if (!clean || ['none', 'n/a', 'no allergies', 'no known allergies', 'nka', 'nkda'].includes(clean.toLowerCase())) return;
+
+    try {
+      await api.post('/allergen-categories', {
+        name: clean,
+        type: 'allergen',
+        severity_level: 'high',
+        description: 'Doctor prescribed clinical allergen'
+      });
+      await fetchAllergenCategories();
+      await fetchIngredientMappings();
+    } catch (e) {
+      console.warn('Could not ensure allergen category:', e);
+    }
+  }
+
   async function ensureDietaryRestrictionCategory(restrictionName) {
     if (!restrictionName) return;
     const clean = String(restrictionName).trim();
@@ -920,10 +939,33 @@ export const useDataStore = defineStore('data', () => {
         }
       }
 
+      // Auto-ensure any allergens in AllergenCategories
+      if (Array.isArray(prescription.allergies)) {
+        for (const a of prescription.allergies) {
+          ensureAllergenCategory(a).catch(() => {});
+        }
+      }
+
+      const placeholderWords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions', 'no allergies', 'no known allergies', 'nka', 'nkda'];
+      const rawAllergies = Array.isArray(prescription.allergies) ? prescription.allergies : [];
+      const cleanAllergies = rawAllergies.filter(a => a && !placeholderWords.includes(a.trim().toLowerCase()));
+
+      const rawRestrictions = Array.isArray(prescription.restrictions) ? prescription.restrictions : [];
+      const cleanRestrictions = rawRestrictions.filter(r => r && !placeholderWords.includes(r.trim().toLowerCase()));
+
+      // Ensure that selected allergens are properly reflected in dietary restrictions
+      const combinedRestrictions = [...cleanRestrictions];
+      cleanAllergies.forEach(a => {
+        const restrName = /^(no|avoid|without|low)\b/i.test(a) ? a : `No ${a}`;
+        if (!combinedRestrictions.some(r => r.toLowerCase() === restrName.toLowerCase() || r.toLowerCase() === a.toLowerCase())) {
+          combinedRestrictions.push(restrName);
+        }
+      });
+
       const payload = {
         diet_prescription: dbRxs,
-        dietary_restrictions: Array.isArray(prescription.restrictions) ? prescription.restrictions.join(', ') : (prescription.restrictions || ''),
-        other_allergies: Array.isArray(prescription.allergies) ? prescription.allergies.join(', ') : (prescription.allergies || '')
+        dietary_restrictions: combinedRestrictions.join(', '),
+        other_allergies: cleanAllergies.join(', ')
       };
       await api.put(`/patients/${prescription.patientId}`, payload);
       await fetchPatients();
@@ -1564,6 +1606,7 @@ export const useDataStore = defineStore('data', () => {
     allergenCategories,
     ingredientMappings,
     fetchAllergenCategories,
+    ensureAllergenCategory,
     ensureDietaryRestrictionCategory,
     fetchIngredientMappings,
     saveIngredientMapping,

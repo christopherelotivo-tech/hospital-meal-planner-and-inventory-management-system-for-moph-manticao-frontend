@@ -331,6 +331,17 @@
                     </button>
                   </span>
                 </div>
+
+                <!-- Informative Notice: Allergens Automatically Reflected -->
+                <div v-if="prescriptionForm.allergies.length > 0" class="mt-2.5 p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                  <span class="text-amber-600 font-bold shrink-0 mt-0.5">ℹ️</span>
+                  <div>
+                    <span class="font-bold">Allergy Restrictions Active:</span>
+                    <span class="text-amber-800 ml-1">
+                      Patient's selected allergens ({{ prescriptionForm.allergies.join(', ') }}) are automatically reflected in dietary restrictions and the Ingredient Restrictions Mapping.
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <!-- Medical Orders -->
@@ -1186,6 +1197,16 @@ function openPrescriptionModal(patient, prescription) {
   } else {
     editingPrescription.value = null;
     resetForm();
+    if (patient) {
+      if (patient.allergies) {
+        const pAllergies = patient.allergies.split(',').map(s => s.trim()).filter(Boolean);
+        prescriptionForm.value.allergies = [...new Set(pAllergies)];
+      }
+      if (patient.dietaryRestrictions || patient.dietary_restrictions) {
+        const pRestrictions = (patient.dietaryRestrictions || patient.dietary_restrictions).split(',').map(s => s.trim()).filter(Boolean);
+        prescriptionForm.value.restrictions = [...new Set(pRestrictions)];
+      }
+    }
   }
 
   isModalOpen.value = true;
@@ -1240,16 +1261,18 @@ function addAllergy() {
   const newAllergy = allergyInput.value.trim();
   if (newAllergy && newAllergy !== 'Others' && !prescriptionForm.value.allergies.includes(newAllergy)) {
     prescriptionForm.value.allergies.push(newAllergy);
+    dataStore.ensureAllergenCategory(newAllergy);
   }
   if (newAllergy !== 'Others') {
     allergyInput.value = '';
   }
 }
 
-function addCustomAllergy() {
+async function addCustomAllergy() {
   const val = customAllergyInput.value.trim();
   if (val && !prescriptionForm.value.allergies.includes(val)) {
     prescriptionForm.value.allergies.push(val);
+    await dataStore.ensureAllergenCategory(val);
   }
   customAllergyInput.value = '';
   allergyInput.value = '';
@@ -1296,7 +1319,7 @@ async function handleSubmit() {
 
   // Add any pending custom allergy that the user typed but didn't press Add for
   if (customAllergyInput.value && customAllergyInput.value.trim() !== '') {
-    addCustomAllergy();
+    await addCustomAllergy();
   }
 
   // Add any pending custom restriction that the user typed but didn't press Add for
@@ -1312,6 +1335,14 @@ async function handleSubmit() {
   const placeholderWords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions', 'no allergies', 'no known allergies', 'nka', 'nkda'];
   const sanitizedAllergies = prescriptionForm.value.allergies.filter(a => a && !placeholderWords.includes(a.trim().toLowerCase()));
   const sanitizedRestrictions = prescriptionForm.value.restrictions.filter(r => r && !placeholderWords.includes(r.trim().toLowerCase()));
+
+  // Ensure all allergens are registered in AllergenCategory for ingredient mappings
+  for (const a of sanitizedAllergies) {
+    dataStore.ensureAllergenCategory(a).catch(() => {});
+  }
+  for (const r of sanitizedRestrictions) {
+    dataStore.ensureDietaryRestrictionCategory(r).catch(() => {});
+  }
 
   const prescription = {
     id: editingPrescription.value?.id || `RX${String(dataStore.prescriptions.length + 1).padStart(3, '0')}`,

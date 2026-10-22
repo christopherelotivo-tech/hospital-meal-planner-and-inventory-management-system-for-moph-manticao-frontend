@@ -165,7 +165,42 @@ export function getDietaryRestrictionKeywords(restriction) {
     ];
   }
 
-  // 7. General / Custom restrictions (e.g., "No Organ Meats" -> extract "organ meats")
+  // 7. Egg / Itlog restrictions
+  if (r.includes('egg') || r.includes('itlog')) {
+    return ['egg', 'eggs', 'itlog', 'mayo', 'mayonnaise', 'albumin', 'egg yolk', 'egg white'];
+  }
+
+  // 8. Milk / Dairy / Gatas restrictions
+  if (r.includes('milk') || r.includes('dairy') || r.includes('gatas') || r.includes('lactose')) {
+    return ['milk', 'dairy', 'gatas', 'cheese', 'butter', 'lactose', 'casein', 'whey', 'cream', 'condensed milk', 'evaporated milk'];
+  }
+
+  // 9. Peanut / Mani restrictions
+  if (r.includes('peanut') || r.includes('mani')) {
+    return ['peanut', 'peanuts', 'mani', 'peanut butter', 'groundnut'];
+  }
+
+  // 10. Soy / Tokwa / Tofu restrictions
+  if (r.includes('soy') || r.includes('soya') || r.includes('tofu') || r.includes('tokwa')) {
+    return ['soy', 'soya', 'tofu', 'tokwa', 'soy sauce', 'toyo', 'taho', 'miso'];
+  }
+
+  // 11. Wheat / Gluten restrictions
+  if (r.includes('wheat') || r.includes('gluten') || r.includes('trigo')) {
+    return ['wheat', 'gluten', 'flour', 'bread', 'trigo', 'pasta', 'noodle', 'noodles', 'barley', 'rye'];
+  }
+
+  // 12. Tree Nuts / Kasoy restrictions
+  if (r.includes('tree nut') || r.includes('cashew') || r.includes('almond') || r.includes('walnut') || r.includes('kasoy')) {
+    return ['tree nut', 'tree nuts', 'cashew', 'almond', 'walnut', 'kasoy', 'pistachio', 'hazelnut'];
+  }
+
+  // 13. Sesame / Lenga restrictions
+  if (r.includes('sesame') || r.includes('lenga')) {
+    return ['sesame', 'sesame oil', 'sesame seeds', 'lenga', 'tahini'];
+  }
+
+  // 14. General / Custom restrictions (e.g., "No Organ Meats" -> extract "organ meats")
   const stripped = r
     .replace(/\b(no|avoid|without|free|zero|low|high)\b/gi, '')
     .trim();

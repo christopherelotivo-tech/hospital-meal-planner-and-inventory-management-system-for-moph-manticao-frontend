@@ -813,7 +813,7 @@
               <!-- Allergen Preset Toggle Chips -->
               <div class="flex flex-wrap gap-1.5">
                 <button
-                  v-for="preset in commonAllergenPresets"
+                  v-for="preset in availableAllergenPresets"
                   :key="preset.name"
                   type="button"
                   @click="toggleAllergen(preset.name)"
@@ -1123,6 +1123,20 @@ const commonAllergenPresets = [
   { name: 'Tree Nuts', label: 'Tree Nuts (Cashews, Kasoy)' },
   { name: 'Sesame', label: 'Sesame (Seeds, Sesame Oil)' },
 ];
+
+const availableAllergenPresets = computed(() => {
+  const dynamic = (dataStore.allergenCategories || [])
+    .filter(cat => cat && (cat.type === 'allergen' || !cat.type || cat.type === 'food_allergen'))
+    .map(cat => ({ name: cat.name, label: cat.name }));
+
+  const combined = [...commonAllergenPresets];
+  dynamic.forEach(dyn => {
+    if (!combined.some(c => c.name.toLowerCase() === dyn.name.toLowerCase())) {
+      combined.push(dyn);
+    }
+  });
+  return combined;
+});
 
 const commonRestrictionPresets = [
   { name: 'Pork', label: 'Pork (Baboy, Lard, Bacon)' },
