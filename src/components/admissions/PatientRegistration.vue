@@ -344,23 +344,6 @@
 
             <!-- Medical Form -->
             <form id="medicalInfoForm" @submit.prevent="handleSaveMedicalInfo" class="space-y-5">
-              <!-- Attending Physician -->
-              <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Attending Physician <span class="text-red-500">*</span>
-                </label>
-                <select
-                  v-model="medicalForm.physician"
-                  required
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white"
-                >
-                  <option value="" disabled>Select Attending Physician</option>
-                  <option v-for="doctor in doctors" :key="doctor.id" :value="doctor.name">
-                    {{ doctor.name }}
-                  </option>
-                </select>
-              </div>
-
               <!-- Chief Complaint (Symptoms) -->
               <div>
                 <label class="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -448,18 +431,6 @@
                 </div>
               </div>
 
-              <!-- Known Allergies -->
-              <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Known Allergies
-                </label>
-                <input
-                  v-model="medicalForm.allergies"
-                  type="text"
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
-                  placeholder="e.g. Penicillin, Peanuts, Seafood"
-                />
-              </div>
             </form>
           </div>
 
@@ -772,29 +743,23 @@ const isSavingMedical = ref(false);
 const medicalSuccessMessage = ref('');
 
 const medicalForm = ref({
-  physician: '',
   chiefComplaint: '',
   condition: '',
   comorbidities: '',
   height: null,
   weight: null,
-  bloodType: '',
-  allergies: ''
+  bloodType: ''
 });
 
 function openMedicalModal() {
   const p = props.patientToEdit;
   medicalForm.value = {
-    physician: form.value.physician || (p && p.physician) || '',
     chiefComplaint: form.value.chiefComplaint || (p && p.chiefComplaint) || '',
     condition: form.value.condition || (p && p.condition) || '',
     comorbidities: form.value.comorbidities || (p && p.comorbidities) || '',
     height: form.value.height !== null && form.value.height !== undefined ? form.value.height : (p && p.height !== null ? p.height : null),
     weight: form.value.weight !== null && form.value.weight !== undefined ? form.value.weight : (p && p.weight !== null ? p.weight : null),
-    bloodType: form.value.bloodType || (p && p.bloodType) || '',
-    allergies: Array.isArray(form.value.allergies) 
-      ? form.value.allergies.join(', ') 
-      : (form.value.allergies || (p && (p.allergies || p.otherAllergies)) || '')
+    bloodType: form.value.bloodType || (p && p.bloodType) || ''
   };
   medicalSuccessMessage.value = '';
   showMedicalModal.value = true;
@@ -808,10 +773,6 @@ function closeMedicalModal() {
 async function handleSaveMedicalInfo() {
   if (!props.patientToEdit) return;
 
-  if (!medicalForm.value.physician) {
-    alert('Please select an Attending Physician.');
-    return;
-  }
   if (!medicalForm.value.chiefComplaint) {
     alert('Please provide the Chief Complaint (Symptoms).');
     return;
@@ -824,28 +785,23 @@ async function handleSaveMedicalInfo() {
   isSavingMedical.value = true;
   try {
     const updates = {
-      physician: medicalForm.value.physician,
       chiefComplaint: medicalForm.value.chiefComplaint,
       condition: medicalForm.value.condition,
       comorbidities: medicalForm.value.comorbidities || null,
       height: medicalForm.value.height ? parseFloat(medicalForm.value.height) : null,
       weight: medicalForm.value.weight ? parseFloat(medicalForm.value.weight) : null,
-      bloodType: medicalForm.value.bloodType || null,
-      allergies: medicalForm.value.allergies || null,
-      otherAllergies: medicalForm.value.allergies || null
+      bloodType: medicalForm.value.bloodType || null
     };
 
     await dataStore.updatePatient(props.patientToEdit.id, updates);
 
     // Sync back to main registration form state
-    form.value.physician = updates.physician;
     form.value.chiefComplaint = updates.chiefComplaint;
     form.value.condition = updates.condition;
     form.value.comorbidities = updates.comorbidities || '';
     form.value.height = updates.height;
     form.value.weight = updates.weight;
     form.value.bloodType = updates.bloodType || '';
-    form.value.allergies = updates.allergies ? updates.allergies.split(',').map(s => s.trim()).filter(Boolean) : [];
 
     // Update patientToEdit object properties
     Object.assign(props.patientToEdit, updates);
