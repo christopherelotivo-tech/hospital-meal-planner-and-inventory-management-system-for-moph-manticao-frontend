@@ -208,12 +208,12 @@ const today = getLocalDateStr();
 
 const activePrescriptions = computed(() => (dataStore.prescriptions || []).filter((p) => p && p.status === 'Active').length);
 const todayMealPlans = computed(() => (dataStore.mealAssignments || []).filter((m) => m && m.date === today).length);
-const activePatients = computed(() => (dataStore.patients || []).filter((p) => p && p.status === 'Active' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only').length);
+const activePatients = computed(() => (dataStore.patients || []).filter((p) => p && p.status === 'Active' && p.admissionType !== 'Outpatient').length);
 
 // Special Meal: patients who have been individually assigned a meal today
 const specialMealPatients = computed(() => {
   const result = [];
-  const pList = (dataStore.patients || []).filter(p => p && p.status === 'Active' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only');
+  const pList = (dataStore.patients || []).filter(p => p && p.status === 'Active' && p.admissionType !== 'Outpatient');
   const mList = dataStore.mealAssignments || [];
   const rxList = dataStore.prescriptions || [];
 

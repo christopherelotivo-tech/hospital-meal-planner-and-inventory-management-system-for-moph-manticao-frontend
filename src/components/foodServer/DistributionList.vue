@@ -125,7 +125,7 @@ const { currentDate, currentTime, greeting } = useRealtimeClock();
 const selectedTab = ref('breakfast');
 
 const todayStr = getLocalDateStr();
-const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only'));
+const activePatients = computed(() => dataStore.patients.filter(p => p.status === 'Active' && p.admissionType !== 'Outpatient'));
 
 const meals = {
   breakfast: computed(() => {

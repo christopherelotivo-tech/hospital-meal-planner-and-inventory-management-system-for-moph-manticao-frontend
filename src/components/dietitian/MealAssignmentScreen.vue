@@ -1386,11 +1386,11 @@ const editingMeal = ref(null);
 
 const today = getLocalDateStr();
 const activeInpatientsCount = computed(() => {
-  return dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only').length;
+  return dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient').length;
 });
 
 const assignedIndividualCount = computed(() => {
-  const activeIds = new Set(dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only').map(p => p.id));
+  const activeIds = new Set(dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient').map(p => p.id));
   return dataStore.mealAssignments.filter(m => 
     m.date === today && activeIds.has(m.patientId) && 
     (m.assignmentType === 'individual' || m.assignment_type === 'individual')
@@ -1411,7 +1411,7 @@ const modalSlots = computed(() => [
 
 const modalForm = ref({ date: today, breakfastCarb: '', breakfastProtein: '', breakfastSide: '', lunchCarb: '', lunchProtein: '', lunchSide: '', dinnerCarb: '', dinnerProtein: '', dinnerSide: '', breakfastPortion: 1.0, lunchPortion: 1.0, dinnerPortion: 1.0, breakfastCost: 0, lunchCost: 0, dinnerCost: 0, totalCost: 0, feedingInstructions: '' });
 
-const activePatients = computed(() => dataStore.patients.filter((p) => p.status === 'Active' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only'));
+const activePatients = computed(() => dataStore.patients.filter((p) => p.status === 'Active' && p.admissionType !== 'Outpatient'));
 
 function getPrescription(patientId) {
   return dataStore.prescriptions.find((rx) => String(rx.patientId) === String(patientId) && rx.status === 'Active');

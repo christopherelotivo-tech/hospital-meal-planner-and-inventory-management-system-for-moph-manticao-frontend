@@ -1572,7 +1572,7 @@ function calculateTotalCalories(assignment) {
 
 // Review Data Generator
 const reviewRows = computed(() => {
-  const activePatients = dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only');
+  const activePatients = dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient');
 
   return activePatients.map(patient => {
     // Find active prescription
@@ -1673,7 +1673,7 @@ const reviewRows = computed(() => {
 // Wards list for filter
 const availableWards = computed(() => {
   const wards = new Set();
-  dataStore.patients.filter(p => p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only').forEach(p => {
+  dataStore.patients.filter(p => p.admissionType !== 'Outpatient').forEach(p => {
     const w = p.ward || p.room;
     if (w) wards.add(w);
   });

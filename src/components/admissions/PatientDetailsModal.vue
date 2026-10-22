@@ -272,20 +272,14 @@
                 <span class="block text-xs font-semibold text-gray-500 mb-1">Ward / Section</span>
                 <span
                   class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold"
-                  :class="patient.admissionType === 'Check Up Only' || patient.ward === 'N/A' ? 'bg-gray-100 text-gray-500' : 'bg-[#e6f4f1] text-[#00a67e]'"
+                  :class="patient.ward === 'N/A' ? 'bg-gray-100 text-gray-500' : 'bg-[#e6f4f1] text-[#00a67e]'"
                 >
-                  {{ patient.admissionType === 'Check Up Only' || patient.ward === 'N/A' ? 'N/A (Check Up Only)' : (patient.ward || patient.room || 'N/A') }}
+                  {{ patient.ward || patient.room || 'N/A' }}
                 </span>
               </div>
               <div>
                 <span class="block text-xs font-semibold text-gray-500 mb-1">Admission Type</span>
-                <span
-                  v-if="patient.admissionType === 'Check Up Only'"
-                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-cyan-800 border border-cyan-200"
-                >
-                  Check Up Only
-                </span>
-                <span v-else class="text-sm font-bold text-gray-800">{{ patient.admissionType || 'Emergency' }}</span>
+                <span class="text-sm font-bold text-gray-800">{{ patient.admissionType || 'Emergency' }}</span>
               </div>
             </div>
           </section>

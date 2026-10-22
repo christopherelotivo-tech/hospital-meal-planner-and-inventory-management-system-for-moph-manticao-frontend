@@ -526,7 +526,7 @@ const isModalOpen = ref(false);
 const selectedPatient = ref(null);
 
 const activePatients = computed(() => {
-  return dataStore.patients.filter((p) => p.status === 'Active' && p.admissionType !== 'Outpatient' && p.admissionType !== 'Check Up Only');
+  return dataStore.patients.filter((p) => p.status === 'Active' && p.admissionType !== 'Outpatient');
 });
 
 const totalPatients = computed(() => activePatients.value.length);

@@ -212,19 +212,14 @@
                     <option value="Inpatient">Inpatient</option>
                     <option value="Outpatient">Outpatient</option>
                     <option value="Transfer">Transfer</option>
-                    <option value="Check Up Only">Check Up Only</option>
                   </select>
                 </div>
                 <div class="md:col-span-2">
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="block text-xs font-semibold text-gray-700">
-                      Ward / Section
-                      <span v-if="form.admissionType !== 'Check Up Only'" class="text-red-500">*</span>
+                      Ward / Section <span class="text-red-500">*</span>
                     </label>
-                    <span v-if="form.admissionType === 'Check Up Only'" class="text-[11px] font-bold text-gray-400">
-                      Not Required (Consultation Visit)
-                    </span>
-                    <span v-else-if="selectedWardDetails && !isClinicWard(selectedWardDetails)" class="text-[11px] font-bold" :class="selectedWardDetails.available_beds > 0 ? 'text-emerald-600' : 'text-red-500'">
+                    <span v-if="selectedWardDetails && !isClinicWard(selectedWardDetails)" class="text-[11px] font-bold" :class="selectedWardDetails.available_beds > 0 ? 'text-emerald-600' : 'text-red-500'">
                       {{ selectedWardDetails.available_beds }} / {{ selectedWardDetails.bed_capacity }} Beds Available
                     </span>
                     <span v-else-if="selectedWardDetails && isClinicWard(selectedWardDetails)" class="text-[11px] font-bold text-blue-600">
@@ -232,22 +227,8 @@
                     </span>
                   </div>
 
-                  <!-- When Check Up Only is selected: room assignment is automatically N/A (Requirement 4.3) -->
-                  <div v-if="form.admissionType === 'Check Up Only'" class="space-y-1.5">
-                    <input
-                      type="text"
-                      value="N/A (Not Applicable - Check Up Only)"
-                      disabled
-                      class="w-full px-4 py-2.5 border border-gray-200 bg-gray-100 rounded-xl text-sm font-bold text-gray-500 cursor-not-allowed select-none"
-                    />
-                    <p class="text-[11px] text-blue-600 font-medium">
-                      ℹ️ Check Up Only: Patient visiting for consultation or checkup without room or bed admission. Room assignment is automatically N/A.
-                    </p>
-                  </div>
-
-                  <!-- Standard Ward Selection for Hospital Accommodation -->
-                  <div v-else>
-                    <select v-model="form.ward" :required="form.admissionType !== 'Check Up Only'" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
+                  <div>
+                    <select v-model="form.ward" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
                       <option value="" disabled>Select Ward</option>
                       <option
                         v-for="ward in availableWardsForAdmission"
@@ -679,7 +660,7 @@ watch(() => props.patientToEdit, (newVal) => {
       weight: newVal.weight || null,
       bloodType: newVal.bloodType || '',
       allergies: newVal.allergies ? newVal.allergies.split(',').map(s => s.trim()).filter(s => s !== '') : [],
-      ward: newVal.admissionType === 'Check Up Only' ? 'N/A' : (newVal.ward || ''),
+      ward: newVal.ward || '',
       admissionDate: formatForDateTimeLocal(newVal.admissionDate),
       admissionType: newVal.admissionType || 'Emergency',
       emergencyContactName: newVal.emergencyContactName || '',
@@ -690,15 +671,6 @@ watch(() => props.patientToEdit, (newVal) => {
     resetForm();
   }
 }, { immediate: true });
-
-// Requirement 4.3: When Check Up Only is selected, room assignment is automatically N/A
-watch(() => form.value.admissionType, (newType) => {
-  if (newType === 'Check Up Only') {
-    form.value.ward = 'N/A';
-  } else if (form.value.ward === 'N/A') {
-    form.value.ward = '';
-  }
-});
 
 // Auto-calculate Age based on Date of Birth (DOB)
 watch(() => form.value.dob, (newDob) => {
@@ -726,14 +698,13 @@ async function handleSubmit() {
   isSubmitting.value = true;
 
   try {
-    const isCheckUpOnly = form.value.admissionType === 'Check Up Only';
     const fullName = [form.value.firstName, form.value.middleName, form.value.lastName].filter(Boolean).join(' ');
     const patientData = {
       ...form.value,
       name: fullName,
-      ward: isCheckUpOnly ? 'N/A' : form.value.ward,
-      room_number: isCheckUpOnly ? 'N/A' : (form.value.room_number || form.value.ward),
-      bed_number: isCheckUpOnly ? 'N/A' : (form.value.bed_number || null),
+      ward: form.value.ward,
+      room_number: form.value.room_number || form.value.ward,
+      bed_number: form.value.bed_number || null,
       allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
       age: form.value.age || 0,
       height: form.value.height || undefined,
