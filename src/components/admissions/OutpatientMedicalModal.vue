@@ -23,7 +23,7 @@
               </div>
               <div>
                 <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                  <h2 class="text-lg md:text-xl font-bold text-gray-800">Patient History</h2>
+                  <h2 class="text-lg md:text-xl font-bold text-gray-800">Medical Information History and Patient History</h2>
                   <!-- Patient Status Badge: Active vs Discharged -->
                   <span
                     class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold shadow-2xs"
@@ -40,7 +40,7 @@
                   </span>
                 </div>
                 <p class="text-xs text-gray-500 mt-0.5">
-                  Complete patient history, doctor's diet prescriptions, previous admissions, and recorded activity changes for {{ record.patient_name }}
+                  Complete medical information history, patient history, doctor's diet prescriptions, previous admissions, and recorded activity changes for {{ record.patient_name }}
                 </p>
               </div>
             </div>

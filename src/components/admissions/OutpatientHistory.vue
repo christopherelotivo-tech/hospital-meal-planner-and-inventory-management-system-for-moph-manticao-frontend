@@ -34,23 +34,19 @@
 
       <!-- KPI Summary Cards (Informational View-Only) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <!-- Card 1: Medical Information (formerly Active Census) -->
+        <!-- Card 1: Active Census Patients (Informational Summary) -->
         <div
-          @click="filterMode = 'medical'"
-          class="bg-gradient-to-br from-emerald-50/40 to-white rounded-xl p-4 border transition-all cursor-pointer select-none"
-          :class="filterMode === 'medical' ? 'border-emerald-300 ring-2 ring-emerald-500/10 shadow-xs' : 'border-emerald-100 hover:border-emerald-200'"
+          @click="emit('navigate', 'patients')"
+          class="bg-gradient-to-br from-emerald-50/40 to-white rounded-xl p-4 border border-emerald-100 hover:border-emerald-200 shadow-xs flex items-center justify-between select-none cursor-pointer transition-all"
+          title="Click to view Active Census Patients in Patients module"
         >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Medical Information</p>
-              <h3 class="text-2xl font-bold text-[#00a67e] mt-0.5">{{ medicalInfoRecords.length }} Patients</h3>
-              <p class="text-[11px] text-gray-500 mt-0.5 font-medium">
-                <span class="text-emerald-700 font-bold">{{ activeCensusCount }} Active</span> · <span class="text-gray-600">{{ dischargedCount }} Discharged</span>
-              </p>
-            </div>
-            <div class="w-11 h-11 rounded-xl bg-emerald-100/70 text-[#00a67e] flex items-center justify-center">
-              <Stethoscope :size="22" />
-            </div>
+          <div>
+            <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Active Census Patients</p>
+            <h3 class="text-2xl font-bold text-[#00a67e] mt-0.5">{{ activeCensusCount }}</h3>
+            <p class="text-[11px] text-gray-500 mt-0.5">Currently active in hospital census</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-100/70 text-[#00a67e] flex items-center justify-center">
+            <Users :size="22" />
           </div>
         </div>
 
@@ -113,13 +109,13 @@
           <!-- View Filter Toggle -->
           <div class="flex flex-wrap items-center gap-1 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold shrink-0">
             <button
-              @click="filterMode = 'medical'"
+              @click="filterMode = 'history'"
               class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
-              :class="filterMode === 'medical' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
-              title="Show patient medical information, active/discharged status, and doctor prescriptions"
+              :class="filterMode === 'history' ? 'bg-white text-purple-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
+              title="Complete patient history records across all admissions"
             >
-              <span v-if="filterMode === 'medical'" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              <span>Medical Information ({{ medicalInfoRecords.length }})</span>
+              <span v-if="filterMode === 'history'" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+              <span>Patient History ({{ historyRecords.length }})</span>
             </button>
             <button
               @click="filterMode = 'ready'"
@@ -130,20 +126,11 @@
               <span v-if="filterMode === 'ready'" class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
               <span>Ready for Readmission ({{ availableForReadmissionCount }})</span>
             </button>
-            <button
-              @click="filterMode = 'history'"
-              class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
-              :class="filterMode === 'history' ? 'bg-white text-purple-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
-              title="Complete patient history records across all admissions"
-            >
-              <span v-if="filterMode === 'history'" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-              <span>Patient History ({{ historyRecords.length }})</span>
-            </button>
           </div>
         </div>
 
         <div class="text-xs text-gray-500 self-end md:self-center shrink-0">
-          Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'medical' ? 'patient medical records' : (filterMode === 'ready' ? 'patients ready for readmission' : 'patient history records') }}
+          Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'ready' ? 'patients ready for readmission' : 'patient history records' }}
         </div>
       </div>
 
@@ -152,17 +139,7 @@
         <div class="overflow-x-auto custom-scrollbar w-full">
           <table class="w-full text-left border-collapse table-auto">
             <thead>
-              <!-- Table Headers for Medical Information view -->
-              <tr v-if="filterMode === 'medical'" class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
-                <th class="px-3.5 py-3">Patient Name & Demographics</th>
-                <th class="px-3 py-3 whitespace-nowrap">Status</th>
-                <th class="px-3 py-3">Medical Diagnosis</th>
-                <th class="px-3 py-3">Doctor's Diet Prescription</th>
-                <th class="px-3 py-3 whitespace-nowrap">Attending Physician</th>
-                <th class="px-3.5 py-3 text-center whitespace-nowrap">Actions</th>
-              </tr>
-              <!-- Table Headers for Ready for Readmission & Patient History views -->
-              <tr v-else class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
+              <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                 <th class="px-3.5 py-3">Patient Name</th>
                 <th class="px-3 py-3 whitespace-nowrap">Admission Type</th>
                 <th class="px-3 py-3 whitespace-nowrap">Admission Date</th>
@@ -177,217 +154,119 @@
                 :key="record.admission_id || record.id"
                 class="hover:bg-blue-50/30 transition-colors"
               >
-                <!-- ==================== VIEW 1: MEDICAL INFORMATION ROW ==================== -->
-                <template v-if="filterMode === 'medical'">
-                  <!-- 1. Patient Name & Demographics -->
-                  <td class="px-3.5 py-3.5">
-                    <div class="flex items-center space-x-2">
-                      <span class="text-[10px] font-bold text-gray-400 font-mono">
-                        PAT-{{ String(record.patient_id).padStart(4, '0') }}
-                      </span>
-                      <span
-                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold"
-                        :class="record.ward === 'Clinic' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-700'"
-                      >
-                        {{ record.ward || 'General' }}
-                      </span>
-                    </div>
-                    <div class="font-bold text-sm text-gray-900 leading-snug mt-0.5">{{ record.patient_name }}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">
-                      {{ record.age ? record.age + ' yrs old' : '' }}
-                      {{ record.gender ? '· ' + record.gender : '' }}
-                    </div>
-                  </td>
-
-                  <!-- 2. Status (Active / Admitted vs. Discharged) -->
-                  <td class="px-3 py-3.5 whitespace-nowrap">
-                    <span
-                      class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold"
-                      :class="isPatientActive(record) ? 'bg-emerald-50 text-[#00a67e] border border-emerald-200' : 'bg-gray-100 text-gray-700 border border-gray-200'"
-                    >
-                      <span
-                        class="w-2 h-2 rounded-full mr-1.5"
-                        :class="isPatientActive(record) ? 'bg-[#00a67e] animate-pulse' : 'bg-gray-400'"
-                      ></span>
-                      {{ isPatientActive(record) ? 'Active / Admitted' : 'Discharged' }}
+                <!-- 1. Patient Name -->
+                <td class="px-3.5 py-3.5">
+                  <div class="font-bold text-sm text-gray-900 leading-snug">{{ record.patient_name }}</div>
+                  <div class="text-[11px] text-gray-400 mt-0.5">
+                    {{ record.age ? record.age + ' yrs old' : '' }}
+                    {{ record.gender ? '· ' + record.gender : '' }}
+                    <span v-if="record.condition" class="text-emerald-700 font-semibold block break-words text-[11px] mt-0.5" :title="record.condition">
+                      Dx: {{ record.condition }}
                     </span>
-                    <div v-if="record.admission_date" class="text-[10px] text-gray-400 mt-1">
-                      Admitted: {{ formatDatePart(record.admission_date) }}
-                    </div>
-                  </td>
+                  </div>
+                </td>
 
-                  <!-- 3. Medical Diagnosis & Chief Complaint -->
-                  <td class="px-3 py-3.5">
-                    <div v-if="record.condition" class="font-bold text-xs text-emerald-800 break-words max-w-xs">
-                      {{ record.condition }}
-                    </div>
-                    <div v-else class="text-gray-400 italic text-xs">
-                      No diagnosis recorded
-                    </div>
-                    <div v-if="record.chief_complaint" class="text-[11px] text-gray-500 mt-0.5 break-words line-clamp-1" :title="record.chief_complaint">
-                      <span class="font-semibold text-gray-400">CC:</span> {{ record.chief_complaint }}
-                    </div>
-                  </td>
+                <!-- 2. Admission Type -->
+                <td class="px-3 py-3.5 whitespace-nowrap">
+                  <span
+                    v-if="record.admission_type === 'Emergency'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5"></span>
+                    Emergency
+                  </span>
+                  <span
+                    v-else-if="record.admission_type === 'Inpatient'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
+                    Inpatient
+                  </span>
+                  <span
+                    v-else-if="record.admission_type === 'Transfer'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mr-1.5"></span>
+                    Transfer
+                  </span>
+                  <span
+                    v-else
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5"></span>
+                    {{ record.admission_type || 'Outpatient' }}
+                  </span>
+                </td>
 
-                  <!-- 4. Doctor's Diet Prescription -->
-                  <td class="px-3 py-3.5">
-                    <div v-if="getPatientPrescription(record)">
-                      <div class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-bold bg-[#e6f4f1] text-[#00a67e] border border-emerald-200 max-w-xs truncate" :title="getPatientPrescription(record).dietType || getPatientPrescription(record).diet_type">
-                        <Utensils :size="12" class="mr-1 shrink-0" />
-                        <span class="truncate">{{ getPatientPrescription(record).dietType || getPatientPrescription(record).diet_type }}</span>
-                      </div>
-                      <div class="text-[10px] text-gray-500 mt-0.5">
-                        Rx by <strong class="text-gray-700">{{ getPatientPrescription(record).doctorName || getPatientPrescription(record).doctor_name || record.attending_physician || 'Doctor' }}</strong>
-                        <span v-if="getPatientPrescription(record).createdAt || getPatientPrescription(record).created_at" class="text-gray-400 block font-mono">
-                          {{ formatTimePart(getPatientPrescription(record).createdAt || getPatientPrescription(record).created_at) }} · {{ formatDatePart(getPatientPrescription(record).createdAt || getPatientPrescription(record).created_at) }}
-                        </span>
-                      </div>
-                    </div>
-                    <div v-else class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                      Pending Doctor Rx
-                    </div>
-                  </td>
+                <!-- 3. Admission Date -->
+                <td class="px-3 py-3.5 font-medium text-gray-600 whitespace-nowrap">
+                  <div>{{ formatDatePart(record.admission_date) }}</div>
+                  <div class="text-[10px] text-gray-400">{{ formatTimePart(record.admission_date) }}</div>
+                </td>
 
-                  <!-- 5. Attending Physician -->
-                  <td class="px-3 py-3.5 whitespace-nowrap">
-                    <div class="flex items-center space-x-1.5 text-xs font-semibold text-gray-800">
-                      <Stethoscope :size="14" class="text-blue-600 shrink-0" />
-                      <span>{{ record.attending_physician || record.physician || 'Unassigned' }}</span>
-                    </div>
-                    <div v-if="record.allergies" class="text-[10px] text-red-600 font-medium mt-0.5 truncate max-w-[150px]" :title="'Allergies: ' + record.allergies">
-                      ⚠ {{ record.allergies }}
-                    </div>
-                  </td>
+                <!-- 4. Discharge Date -->
+                <td class="px-3 py-3.5 font-medium text-gray-600 whitespace-nowrap">
+                  <div v-if="record.discharge_date">
+                    <div class="text-gray-800 font-semibold">{{ formatDatePart(record.discharge_date) }}</div>
+                    <div class="text-[10px] text-gray-400">{{ formatTimePart(record.discharge_date) }}</div>
+                  </div>
+                  <span v-else class="inline-flex items-center text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    Active / Admitted
+                  </span>
+                </td>
 
-                  <!-- 6. Actions -->
-                  <td class="px-3.5 py-3.5 text-center whitespace-nowrap">
+                <!-- 5. Status -->
+                <td class="px-3 py-3.5 whitespace-nowrap">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
+                    :class="record.status === 'Discharged' ? 'bg-gray-100 text-gray-700 border border-gray-200' : 'bg-emerald-50 text-[#00a67e] border border-emerald-200'"
+                  >
+                    <span
+                      class="w-1.5 h-1.5 rounded-full mr-1.5"
+                      :class="record.status === 'Discharged' ? 'bg-gray-400' : 'bg-[#00a67e]'"
+                    ></span>
+                    {{ record.status }}
+                  </span>
+                  <span
+                    v-if="record.current_patient_status === 'admitted' && record.status === 'Discharged'"
+                    class="block text-[10px] text-emerald-600 font-bold mt-0.5"
+                  >
+                    ● Readmitted to Census
+                  </span>
+                </td>
+
+                <!-- 6. Actions -->
+                <td class="px-3.5 py-3.5 text-center whitespace-nowrap">
+                  <div class="flex items-center justify-center space-x-1.5">
                     <button
                       @click="openMedicalModal(record)"
-                      class="px-3 py-1.5 rounded-xl border border-[#00a67e]/30 bg-emerald-50/60 hover:bg-[#00a67e] hover:text-white text-[#007a5e] font-bold text-xs transition-all shadow-2xs flex items-center space-x-1.5 cursor-pointer mx-auto"
-                      title="View complete patient history, doctor prescriptions, diagnosis, and activity history"
+                      class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#00a67e] hover:border-emerald-300 font-bold text-xs transition-all shadow-xs flex items-center space-x-1 cursor-pointer"
+                      title="View complete medical information history, doctor prescriptions, and recorded activities"
                     >
-                      <Eye :size="13" />
+                      <Eye :size="13" class="text-[#00a67e]" />
                       <span>View Patient History</span>
                     </button>
-                  </td>
-                </template>
 
-                <!-- ==================== VIEW 2: READY & HISTORY ADMISSION ROW ==================== -->
-                <template v-else>
-                  <!-- 1. Patient Name -->
-                  <td class="px-3.5 py-3.5">
-                    <div class="font-bold text-sm text-gray-900 leading-snug">{{ record.patient_name }}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">
-                      {{ record.age ? record.age + ' yrs old' : '' }}
-                      {{ record.gender ? '· ' + record.gender : '' }}
-                      <span v-if="record.condition" class="text-emerald-700 font-semibold block break-words text-[11px] mt-0.5" :title="record.condition">
-                        Dx: {{ record.condition }}
-                      </span>
-                    </div>
-                  </td>
-
-                  <!-- 2. Admission Type -->
-                  <td class="px-3 py-3.5 whitespace-nowrap">
                     <span
-                      v-if="record.admission_type === 'Emergency'"
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"
-                    >
-                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5"></span>
-                      Emergency
-                    </span>
-                    <span
-                      v-else-if="record.admission_type === 'Inpatient'"
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      v-if="record.status === 'Admitted' || record.current_patient_status === 'admitted' || record.current_patient_status === 'Active'"
+                      class="px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 select-none inline-flex items-center"
+                      title="Patient is currently active in census"
                     >
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
-                      Inpatient
+                      Active Census
                     </span>
-                    <span
-                      v-else-if="record.admission_type === 'Transfer'"
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+
+                    <button
+                      v-else-if="filterMode === 'ready' && record.status === 'Discharged'"
+                      @click="promptReadmit(record)"
+                      class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center space-x-1 cursor-pointer"
+                      title="Readmit this patient to active census"
                     >
-                      <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mr-1.5"></span>
-                      Transfer
-                    </span>
-                    <span
-                      v-else
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200"
-                    >
-                      <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5"></span>
-                      {{ record.admission_type || 'Outpatient' }}
-                    </span>
-                  </td>
-
-                  <!-- 3. Admission Date -->
-                  <td class="px-3 py-3.5 font-medium text-gray-600 whitespace-nowrap">
-                    <div>{{ formatDatePart(record.admission_date) }}</div>
-                    <div class="text-[10px] text-gray-400">{{ formatTimePart(record.admission_date) }}</div>
-                  </td>
-
-                  <!-- 4. Discharge Date -->
-                  <td class="px-3 py-3.5 font-medium text-gray-600 whitespace-nowrap">
-                    <div v-if="record.discharge_date">
-                      <div class="text-gray-800 font-semibold">{{ formatDatePart(record.discharge_date) }}</div>
-                      <div class="text-[10px] text-gray-400">{{ formatTimePart(record.discharge_date) }}</div>
-                    </div>
-                    <span v-else class="inline-flex items-center text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                      Active / Admitted
-                    </span>
-                  </td>
-
-                  <!-- 5. Status -->
-                  <td class="px-3 py-3.5 whitespace-nowrap">
-                    <span
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
-                      :class="record.status === 'Discharged' ? 'bg-gray-100 text-gray-700 border border-gray-200' : 'bg-emerald-50 text-[#00a67e] border border-emerald-200'"
-                    >
-                      <span
-                        class="w-1.5 h-1.5 rounded-full mr-1.5"
-                        :class="record.status === 'Discharged' ? 'bg-gray-400' : 'bg-[#00a67e]'"
-                      ></span>
-                      {{ record.status }}
-                    </span>
-                    <span
-                      v-if="record.current_patient_status === 'admitted' && record.status === 'Discharged'"
-                      class="block text-[10px] text-emerald-600 font-bold mt-0.5"
-                    >
-                      ● Readmitted to Census
-                    </span>
-                  </td>
-
-                  <!-- 6. Actions -->
-                  <td class="px-3.5 py-3.5 text-center whitespace-nowrap">
-                    <div class="flex items-center justify-center space-x-1.5">
-                      <button
-                        @click="openMedicalModal(record)"
-                        class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#00a67e] hover:border-emerald-300 font-bold text-xs transition-all shadow-xs flex items-center space-x-1 cursor-pointer"
-                        title="View complete patient history, previous admissions, and recorded activities"
-                      >
-                        <Eye :size="13" class="text-[#00a67e]" />
-                        <span>View Patient History</span>
-                      </button>
-
-                      <span
-                        v-if="record.status === 'Admitted' || record.current_patient_status === 'admitted' || record.current_patient_status === 'Active'"
-                        class="px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 select-none inline-flex items-center"
-                        title="Patient is currently active in census"
-                      >
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
-                        Active Census
-                      </span>
-
-                      <button
-                        v-else-if="filterMode === 'ready' && record.status === 'Discharged'"
-                        @click="promptReadmit(record)"
-                        class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center space-x-1 cursor-pointer"
-                        title="Readmit this patient to active census"
-                      >
-                        <RotateCcw :size="13" />
-                        <span>Readmit</span>
-                      </button>
-                    </div>
-                  </td>
-                </template>
+                      <RotateCcw :size="13" />
+                      <span>Readmit</span>
+                    </button>
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -399,10 +278,10 @@
             <ClipboardList :size="24" />
           </div>
           <h3 class="text-base font-bold text-gray-800">
-            {{ filterMode === 'medical' ? 'No Medical Information Records Found' : (filterMode === 'ready' ? 'No Patients Awaiting Readmission' : 'No Patient History Found') }}
+            {{ filterMode === 'ready' ? 'No Patients Awaiting Readmission' : 'No Patient History Found' }}
           </h3>
           <p class="text-xs text-gray-500 max-w-sm mx-auto mt-1">
-            {{ searchQuery ? 'No records match your search query.' : (filterMode === 'medical' ? 'There are currently no patient medical information records.' : (filterMode === 'ready' ? 'There are currently no discharged patients awaiting readmission.' : 'No patient history records currently registered.')) }}
+            {{ searchQuery ? 'No records match your search query.' : (filterMode === 'ready' ? 'There are currently no discharged patients awaiting readmission.' : 'No patient history records currently registered.') }}
           </p>
           <button
             v-if="searchQuery"
@@ -665,7 +544,7 @@ const dataStore = useDataStore();
 
 const isLoading = ref(false);
 const searchQuery = ref('');
-const filterMode = ref('medical'); // default to 'medical' information as requested
+const filterMode = ref('history'); // default to 'history'
 
 const showMedicalModal = ref(false);
 const selectedRecord = ref(null);
@@ -763,31 +642,8 @@ function isPatientActive(record) {
   return record.status === 'Admitted';
 }
 
-// 1. Unique Patients with their latest Medical Information (covers both Active and Discharged patients)
-const medicalInfoRecords = computed(() => {
-  const map = new Map();
-  // historyRecords is sorted with latest admission first
-  for (const r of historyRecords.value) {
-    if (!map.has(r.patient_id)) {
-      map.set(r.patient_id, r);
-    } else {
-      const existing = map.get(r.patient_id);
-      const isExistingActive = isPatientActive(existing);
-      const isCurrentActive = isPatientActive(r);
-      if (!isExistingActive && isCurrentActive) {
-        map.set(r.patient_id, r);
-      }
-    }
-  }
-  return Array.from(map.values());
-});
-
 const activeCensusCount = computed(() => {
-  return medicalInfoRecords.value.filter(r => isPatientActive(r)).length;
-});
-
-const dischargedCount = computed(() => {
-  return medicalInfoRecords.value.filter(r => !isPatientActive(r)).length;
+  return (dataStore.patients || []).filter(p => isPatientActive(p)).length;
 });
 
 // 2. Unique Patients Ready for Readmission (discharged outpatients not currently in census: exactly 1 entry per patient!)
@@ -817,9 +673,7 @@ const currentlyAdmittedCount = computed(() => {
 // Filtered Records based on filterMode and searchQuery
 const filteredRecords = computed(() => {
   let base = [];
-  if (filterMode.value === 'medical') {
-    base = medicalInfoRecords.value;
-  } else if (filterMode.value === 'ready') {
+  if (filterMode.value === 'ready') {
     base = readyForReadmissionRecords.value;
   } else {
     // 'history'
