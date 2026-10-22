@@ -52,7 +52,7 @@
 
         <!-- Card 2: Ready for Readmission -->
         <div
-          @click="filterMode = 'ready'"
+          @click="setFilterMode('ready')"
           class="bg-gradient-to-br from-blue-50/40 to-white rounded-xl p-4 border transition-all cursor-pointer select-none"
           :class="filterMode === 'ready' ? 'border-blue-300 ring-2 ring-blue-500/10 shadow-xs' : 'border-blue-100 hover:border-blue-200'"
         >
@@ -70,7 +70,7 @@
 
         <!-- Card 3: Patient History -->
         <div
-          @click="filterMode = 'history'"
+          @click="setFilterMode('history')"
           class="bg-gradient-to-br from-purple-50/40 to-white rounded-xl p-4 border transition-all cursor-pointer select-none"
           :class="filterMode === 'history' ? 'border-purple-300 ring-2 ring-purple-500/10 shadow-xs' : 'border-purple-100 hover:border-purple-200'"
         >
@@ -110,7 +110,7 @@
           <!-- Module View Filter Toggle -->
           <div class="flex flex-wrap items-center gap-1 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold shrink-0">
             <button
-              @click="filterMode = 'history'"
+              @click="setFilterMode('history')"
               class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
               :class="filterMode === 'history' ? 'bg-white text-purple-800 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
               title="Complete patient history records across all admissions"
@@ -119,7 +119,7 @@
               <span>Patient History ({{ historyRecords.length }})</span>
             </button>
             <button
-              @click="filterMode = 'ready'"
+              @click="setFilterMode('ready')"
               class="px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center space-x-1.5"
               :class="filterMode === 'ready' ? 'bg-white text-blue-700 shadow-xs font-bold' : 'text-gray-600 hover:text-gray-900'"
               title="Discharged patients available for readmission"
@@ -133,8 +133,11 @@
         <!-- Filter Controls Row: Status Filter, Date Sort, and Showing Counter -->
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-gray-200/60">
           <div class="flex flex-wrap items-center gap-2.5">
-            <!-- 1. Status Filter (Admitted / Discharged / All) -->
-            <div class="flex items-center space-x-1.5 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+            <!-- 1. Status Filter (Admitted / Discharged / All) - ONLY FOR PATIENT HISTORY -->
+            <div
+              v-if="filterMode === 'history'"
+              class="flex items-center space-x-1.5 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 shadow-2xs"
+            >
               <Filter :size="13" class="text-blue-600 shrink-0" />
               <label class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status:</label>
               <select
@@ -163,8 +166,8 @@
             </div>
 
             <!-- Active filter chips indicator & Reset button -->
-            <div v-if="statusFilter !== 'all' || dateSortOrder !== 'latest' || searchQuery" class="flex items-center space-x-1.5">
-              <span v-if="statusFilter !== 'all'" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+            <div v-if="(filterMode === 'history' && statusFilter !== 'all') || dateSortOrder !== 'latest' || searchQuery" class="flex items-center space-x-1.5">
+              <span v-if="filterMode === 'history' && statusFilter !== 'all'" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                 {{ statusFilter === 'admitted' ? 'Admitted only' : 'Discharged only' }}
               </span>
               <span v-if="dateSortOrder !== 'latest'" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
@@ -184,7 +187,7 @@
           <!-- Total Showing Count -->
           <div class="text-xs text-gray-500 shrink-0">
             Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'ready' ? 'patients ready for readmission' : 'patient history records' }}
-            <span v-if="statusFilter !== 'all'" class="text-gray-400 font-medium">({{ statusFilter }})</span>
+            <span v-if="filterMode === 'history' && statusFilter !== 'all'" class="text-gray-400 font-medium">({{ statusFilter }})</span>
           </div>
         </div>
       </div>
@@ -199,7 +202,7 @@
                 <th class="px-3 py-3 whitespace-nowrap">Admission Type</th>
                 <th class="px-3 py-3 whitespace-nowrap">Admission Date</th>
                 <th class="px-3 py-3 whitespace-nowrap">Discharge Date</th>
-                <th class="px-3 py-3 whitespace-nowrap">Status</th>
+                <th v-if="filterMode === 'history'" class="px-3 py-3 whitespace-nowrap">Status</th>
                 <th class="px-3.5 py-3 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
@@ -270,8 +273,8 @@
                   </span>
                 </td>
 
-                <!-- 5. Status -->
-                <td class="px-3 py-3.5 whitespace-nowrap">
+                <!-- 5. Status (Only in Patient History) -->
+                <td v-if="filterMode === 'history'" class="px-3 py-3.5 whitespace-nowrap">
                   <span
                     class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
                     :class="record.status === 'Discharged' ? 'bg-gray-100 text-gray-700 border border-gray-200' : 'bg-emerald-50 text-[#00a67e] border border-emerald-200'"
@@ -336,10 +339,10 @@
             {{ filterMode === 'ready' ? 'No Patients Awaiting Readmission' : 'No Patient History Found' }}
           </h3>
           <p class="text-xs text-gray-500 max-w-sm mx-auto mt-1">
-            {{ (searchQuery || statusFilter !== 'all') ? 'No records match your selected filters and search query.' : (filterMode === 'ready' ? 'There are currently no discharged patients awaiting readmission.' : 'No patient history records currently registered.') }}
+            {{ (searchQuery || (filterMode === 'history' && statusFilter !== 'all')) ? 'No records match your selected filters and search query.' : (filterMode === 'ready' ? 'There are currently no discharged patients awaiting readmission.' : 'No patient history records currently registered.') }}
           </p>
           <button
-            v-if="searchQuery || statusFilter !== 'all' || dateSortOrder !== 'latest'"
+            v-if="searchQuery || (filterMode === 'history' && statusFilter !== 'all') || dateSortOrder !== 'latest'"
             @click="resetFilters"
             class="mt-4 px-4 py-2 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors cursor-pointer"
           >
@@ -605,6 +608,13 @@ const filterMode = ref('history'); // default to 'history'
 const statusFilter = ref('all'); // 'all', 'admitted', 'discharged'
 const dateSortOrder = ref('latest'); // 'latest', 'earliest'
 
+function setFilterMode(mode) {
+  filterMode.value = mode;
+  if (mode === 'ready') {
+    statusFilter.value = 'all';
+  }
+}
+
 function resetFilters() {
   searchQuery.value = '';
   statusFilter.value = 'all';
@@ -760,8 +770,8 @@ const filteredRecords = computed(() => {
     base = historyRecords.value;
   }
 
-  // 1. Status Filter: Admitted vs Discharged
-  if (statusFilter.value !== 'all') {
+  // 1. Status Filter: Admitted vs Discharged (Only applicable to Patient History module)
+  if (filterMode.value === 'history' && statusFilter.value !== 'all') {
     base = base.filter(r => {
       const active = isPatientActive(r);
       if (statusFilter.value === 'admitted') return active;
