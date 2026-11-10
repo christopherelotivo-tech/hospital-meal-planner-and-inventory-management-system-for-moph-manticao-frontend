@@ -103,6 +103,9 @@ const unreadCount = computed(() => {
 
 function toggleDropdown() {
   dropdownOpen.value = !dropdownOpen.value;
+  if (dropdownOpen.value) {
+    dataStore.fetchNotifications(props.role);
+  }
 }
 
 function markAsRead(id) {
@@ -133,6 +136,8 @@ function getColorClass() {
   const colors = {
     blue: 'text-blue-600',
     green: 'text-green-600',
+    emerald: 'text-emerald-600',
+    lime: 'text-lime-600',
     purple: 'text-purple-600',
     orange: 'text-orange-600',
     red: 'text-red-600',
@@ -145,6 +150,8 @@ function getBadgeClass() {
   const colors = {
     blue: 'bg-blue-600',
     green: 'bg-green-600',
+    emerald: 'bg-emerald-600',
+    lime: 'bg-lime-600',
     purple: 'bg-purple-600',
     orange: 'bg-orange-600',
     red: 'bg-red-600',
@@ -157,6 +164,8 @@ function getTextColorClass() {
   const colors = {
     blue: 'text-blue-600',
     green: 'text-green-600',
+    emerald: 'text-emerald-600',
+    lime: 'text-lime-600',
     purple: 'text-purple-600',
     orange: 'text-orange-600',
     red: 'text-red-600',
@@ -172,13 +181,22 @@ function handleClickOutside(event) {
   }
 }
 
+let pollInterval = null;
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside);
   dataStore.fetchNotifications(props.role);
+  pollInterval = setInterval(() => {
+    dataStore.fetchNotifications(props.role);
+  }, 30000);
 });
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside);
+  if (pollInterval) {
+    clearInterval(pollInterval);
+    pollInterval = null;
+  }
 });
 </script>
 

@@ -20,7 +20,7 @@
           @click="selectModule(item.id); closeMobile && closeMobile()"
           class="w-full flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-sm font-medium whitespace-normal text-left cursor-pointer"
           :class="[
-            currentModule === item.id ? 'bg-green-600 text-white shadow-sm' : 'text-gray-600 hover:bg-green-50 hover:text-green-700',
+            currentModule === item.id ? 'bg-[#5a8f1c] text-white shadow-sm shadow-lime-900/20' : 'text-gray-600 hover:bg-lime-50 hover:text-[#5a8f1c]',
             desktopSidebarOpen ? 'space-x-3' : 'justify-center'
           ]"
           :title="!desktopSidebarOpen ? item.label : ''"
@@ -59,7 +59,7 @@
 
     <!-- Top Bar Right -->
     <template #topbar-right>
-      <NotificationBell role="Dietitian" color="purple" class="hidden md:block" />
+      <NotificationBell role="Dietitian" color="lime" class="hidden md:block" />
       <div class="relative profile-dropdown-container hidden md:block">
         <button @click="profileMenuOpen = !profileMenuOpen" class="flex items-center space-x-4 focus:outline-none hover:bg-gray-50 p-1.5 rounded-lg transition-colors">
           <div class="text-right hidden sm:block">
@@ -67,7 +67,7 @@
             <p class="font-dm-mono text-xs text-gray-500">Dietitian</p>
           </div>
           <div class="flex items-center space-x-2">
-            <div class="w-10 h-10 rounded-full bg-green-100 text-green-700 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden flex-shrink-0 font-bold" :class="{ 'ring-2 ring-green-600': profileMenuOpen }">
+            <div class="w-10 h-10 rounded-full bg-lime-100 text-[#5a8f1c] flex items-center justify-center border-2 border-white shadow-sm overflow-hidden flex-shrink-0 font-bold" :class="{ 'ring-2 ring-[#5a8f1c]': profileMenuOpen }">
               <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
               <span v-else>{{ getInitials(authStore.currentUser?.name) }}</span>
             </div>
@@ -85,7 +85,7 @@
         >
           <div v-if="profileMenuOpen" class="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-gray-100 z-50 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-50 flex items-center space-x-3">
-              <div class="w-12 h-12 rounded-full bg-green-50 text-green-700 flex items-center justify-center font-bold text-xl flex-shrink-0 overflow-hidden">
+              <div class="w-12 h-12 rounded-full bg-lime-50 text-[#5a8f1c] flex items-center justify-center font-bold text-xl flex-shrink-0 overflow-hidden">
                 <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
                 <span v-else>{{ getInitials(authStore.currentUser?.name) }}</span>
               </div>
@@ -111,7 +111,7 @@
 
     <!-- Mobile Topbar Right -->
     <template #mobile-topbar-right>
-      <NotificationBell role="Dietitian" color="purple" />
+      <NotificationBell role="Dietitian" color="lime" />
     </template>
 
     <!-- Main Content -->
@@ -121,7 +121,7 @@
       <p class="text-sm text-red-600 mb-4">A temporary error occurred while rendering this section.</p>
       <button 
         @click="componentError = null; currentModule = 'dashboard'" 
-        class="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-sm"
+        class="px-5 py-2.5 bg-[#5a8f1c] hover:bg-[#4d7c0f] text-white rounded-xl text-sm font-semibold transition-colors shadow-sm"
       >
         Return to Dashboard
       </button>
@@ -196,10 +196,10 @@ onMounted(async () => {
     dataStore.fetchMealAssignments(),
     dataStore.fetchIngredients(),
     dataStore.fetchIngredientMappings(),
-    dataStore.fetchSettings(),
-    dataStore.fetchMenuCalendar()
+    dataStore.fetchSettings()
   ]);
-});
+  await dataStore.fetchMenuCalendar();
+}); // menuCalendar loaded after dishes
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 
 const menuItems = [

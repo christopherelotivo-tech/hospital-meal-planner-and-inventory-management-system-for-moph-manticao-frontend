@@ -879,7 +879,7 @@ function loadCycleMenu() {
     );
 
     matchedMenu.forEach(m => {
-      const dish = dataStore.dishes.find(d => String(d.id) === String(m.dishId));
+      const dish = dataStore.dishes.find(d => (m.dishId && String(d.id) === String(m.dishId)) || (m.dishName && (d.name || '').toLowerCase() === m.dishName.toLowerCase()));
       if (!dish) return;
       loadedCount++;
 

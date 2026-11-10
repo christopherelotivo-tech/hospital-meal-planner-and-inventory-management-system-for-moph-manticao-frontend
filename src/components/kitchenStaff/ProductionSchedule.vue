@@ -568,6 +568,63 @@ function getAggregatedIngredientsForMeal(mealSlotKey) {
   return Object.values(map);
 }
 
+function buildBackflushIngredientsForAssignments(assignments, mealSlotKey) {
+  const ingMap = {};
+  const fallbackDishes = new Set();
+
+  assignments.forEach(assignment => {
+    const slots = [];
+    if (mealSlotKey === 'breakfast') {
+      slots.push({ name: assignment.breakfastCarb, portion: assignment.breakfastPortion || 1.0 });
+      slots.push({ name: assignment.breakfastProtein, portion: assignment.breakfastPortion || 1.0 });
+      slots.push({ name: assignment.breakfastSide, portion: assignment.breakfastPortion || 1.0 });
+    } else if (mealSlotKey === 'lunch') {
+      slots.push({ name: assignment.lunchCarb, portion: assignment.lunchPortion || 1.0 });
+      slots.push({ name: assignment.lunchProtein, portion: assignment.lunchPortion || 1.0 });
+      slots.push({ name: assignment.lunchSide, portion: assignment.lunchPortion || 1.0 });
+    } else if (mealSlotKey === 'dinner') {
+      slots.push({ name: assignment.dinnerCarb, portion: assignment.dinnerPortion || 1.0 });
+      slots.push({ name: assignment.dinnerProtein, portion: assignment.dinnerPortion || 1.0 });
+      slots.push({ name: assignment.dinnerSide, portion: assignment.dinnerPortion || 1.0 });
+    }
+
+    slots.filter(s => s.name && s.name !== 'None').forEach(slot => {
+      fallbackDishes.add(slot.name);
+      const dish = dataStore.dishes.find(d => d.name === slot.name);
+      if (dish && Array.isArray(dish.ingredients) && dish.ingredients.length > 0) {
+        dish.ingredients.forEach(ing => {
+          const unit = ing.unit || 'unit';
+          const key = `${ing.name}_${unit}`;
+          if (!ingMap[key]) {
+            ingMap[key] = { name: ing.name, unit: unit, quantity: 0 };
+          }
+          ingMap[key].quantity += (parseFloat(ing.qty || 0) * slot.portion);
+        });
+      }
+    });
+  });
+
+  const rawIngredients = Object.values(ingMap)
+    .filter(item => item.quantity > 0)
+    .map((item, i) => ({
+      id: i,
+      name: item.name,
+      quantity: Number(item.quantity.toFixed(2)),
+      unit: item.unit,
+      deductedBy: 'System (Auto)'
+    }));
+
+  if (rawIngredients.length > 0) return rawIngredients;
+
+  return Array.from(fallbackDishes).map((name, i) => ({
+    id: i,
+    name: name,
+    quantity: assignments.length,
+    unit: 'servings',
+    deductedBy: 'System (Auto)'
+  }));
+}
+
 // Complete Breakfast — triggers real JIT backflush via backend
 async function markBreakfastComplete() {
     if (breakfastCompleted.value || isProcessing.value) return;
@@ -583,26 +640,14 @@ async function markBreakfastComplete() {
         await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'breakfast');
       }
     
-      // Log to Production History
-      const dishNames = new Set();
-      breakfastAssignments.forEach(a => {
-        if (a.breakfastCarb) dishNames.add(a.breakfastCarb);
-        if (a.breakfastProtein) dishNames.add(a.breakfastProtein);
-        if (a.breakfastSide) dishNames.add(a.breakfastSide);
-      });
-      
-      if (dishNames.size > 0) {
-        dataStore.addBackflushHistory({
+      // Log actual backflushed raw ingredients to Production History
+      const backflushedItems = buildBackflushIngredientsForAssignments(breakfastAssignments, 'breakfast');
+      if (backflushedItems.length > 0) {
+        await dataStore.addBackflushHistory({
           id: Date.now(),
           mealName: 'Breakfast Production',
           completedAt: new Date().toISOString(),
-          ingredients: Array.from(dishNames).map((name, i) => ({
-            id: i,
-            name: name,
-            quantity: breakfastAssignments.length,
-            unit: 'servings',
-            deductedBy: 'System (Auto)'
-          }))
+          ingredients: backflushedItems
         });
       }
     
@@ -627,26 +672,14 @@ async function markLunchComplete() {
         await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'lunch');
       }
     
-      // Log to Production History
-      const dishNames = new Set();
-      lunchAssignments.forEach(a => {
-        if (a.lunchCarb) dishNames.add(a.lunchCarb);
-        if (a.lunchProtein) dishNames.add(a.lunchProtein);
-        if (a.lunchSide) dishNames.add(a.lunchSide);
-      });
-      
-      if (dishNames.size > 0) {
-        dataStore.addBackflushHistory({
+      // Log actual backflushed raw ingredients to Production History
+      const backflushedItems = buildBackflushIngredientsForAssignments(lunchAssignments, 'lunch');
+      if (backflushedItems.length > 0) {
+        await dataStore.addBackflushHistory({
           id: Date.now(),
           mealName: 'Lunch Production',
           completedAt: new Date().toISOString(),
-          ingredients: Array.from(dishNames).map((name, i) => ({
-            id: i,
-            name: name,
-            quantity: lunchAssignments.length,
-            unit: 'servings',
-            deductedBy: 'System (Auto)'
-          }))
+          ingredients: backflushedItems
         });
       }
     
@@ -671,26 +704,14 @@ async function markDinnerComplete() {
       await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'dinner');
     }
   
-    // Log to Production History
-    const dishNames = new Set();
-    dinnerAssignments.forEach(a => {
-      if (a.dinnerCarb) dishNames.add(a.dinnerCarb);
-      if (a.dinnerProtein) dishNames.add(a.dinnerProtein);
-      if (a.dinnerSide) dishNames.add(a.dinnerSide);
-    });
-    
-    if (dishNames.size > 0) {
-      dataStore.addBackflushHistory({
+    // Log actual backflushed raw ingredients to Production History
+    const backflushedItems = buildBackflushIngredientsForAssignments(dinnerAssignments, 'dinner');
+    if (backflushedItems.length > 0) {
+      await dataStore.addBackflushHistory({
         id: Date.now(),
         mealName: 'Dinner Production',
         completedAt: new Date().toISOString(),
-        ingredients: Array.from(dishNames).map((name, i) => ({
-          id: i,
-          name: name,
-          quantity: dinnerAssignments.length,
-          unit: 'servings',
-          deductedBy: 'System (Auto)'
-        }))
+        ingredients: backflushedItems
       });
     }
   

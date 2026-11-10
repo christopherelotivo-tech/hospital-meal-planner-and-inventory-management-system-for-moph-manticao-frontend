@@ -2,15 +2,15 @@
   <div class="space-y-6 w-full max-w-full overflow-x-hidden pb-8">
     
     <!-- Zone 1: Top Context Header -->
-    <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6 bg-gradient-to-r from-green-600 to-green-500">
+    <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6" style="background: linear-gradient(135deg, #007a5e 0%, #00c49a 100%);">
       <div>
         <h2 class="text-2xl font-semibold tracking-tight">{{ greeting }}, Admissions {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
-        <p class="text-green-50 text-sm mt-1">System Status: Online</p>
+        <p class="text-emerald-50 text-sm mt-1">System Status: Online</p>
       </div>
       <div class="text-right hidden sm:block">
-        <p class="text-xs uppercase tracking-wider text-green-100 font-semibold">{{ currentDate }}</p>
+        <p class="text-xs uppercase tracking-wider text-emerald-100 font-semibold">{{ currentDate }}</p>
         <p class="text-2xl font-bold font-mono tracking-tight mt-1 text-white flex items-center justify-end space-x-2">
-          <Clock :size="20" class="text-green-100" />
+          <Clock :size="20" class="text-emerald-100" />
           <span>{{ currentTime }}</span>
         </p>
       </div>
@@ -20,11 +20,11 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
       
       <!-- Card 1: Logistical Occupancy Census -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-green-500">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-[#00a67e]">
         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Logistical Occupancy Census</p>
         <h3 class="text-2xl font-bold text-slate-800 mb-3">{{ activePatients }} / {{ totalHospitalBeds }} Beds Occupied</h3>
         <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-          <div class="bg-green-500 h-full rounded-full transition-all duration-500" :style="`width: ${totalHospitalBeds > 0 ? (activePatients / totalHospitalBeds) * 100 : 0}%`"></div>
+          <div class="bg-[#00a67e] h-full rounded-full transition-all duration-500" :style="`width: ${totalHospitalBeds > 0 ? (activePatients / totalHospitalBeds) * 100 : 0}%`"></div>
         </div>
       </div>
 
@@ -36,7 +36,7 @@
             <h3 class="text-3xl font-bold text-slate-800">{{ totalPatients }}</h3>
             <p class="text-xs text-slate-400 mt-1">All-time registered patients</p>
           </div>
-          <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600">
+          <div class="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-[#00a67e]">
             <ClipboardList :size="24" />
           </div>
         </div>
@@ -48,12 +48,12 @@
           <div>
             <div class="flex items-center space-x-1.5 mb-2">
               <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">New Admissions</p>
-              <span class="text-[10px] font-bold text-green-700 bg-green-100 px-1.5 py-0.5 rounded">This Week</span>
+              <span class="text-[10px] font-bold text-[#007a5e] bg-emerald-100 px-1.5 py-0.5 rounded">This Week</span>
             </div>
             <h3 class="text-3xl font-bold text-slate-800">{{ newAdmissionsThisWeek }}</h3>
             <p class="text-xs text-slate-400 mt-1">{{ currentWeekLabel }} · Resets on Mon</p>
           </div>
-          <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600">
+          <div class="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-[#00a67e]">
             <TrendingUp :size="24" />
           </div>
         </div>
@@ -63,15 +63,15 @@
 
     <!-- Zone 3: Quick Actions Row -->
     <div class="flex flex-wrap gap-4 mt-6">
-      <button @click="$emit('navigate', 'register')" class="px-5 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-green-600 hover:bg-green-700 flex items-center space-x-2">
+      <button @click="$emit('navigate', 'register')" class="px-5 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-[#00a67e] hover:bg-[#008a68] flex items-center space-x-2">
         <UserPlus :size="18" />
         <span>Admit New Patient</span>
       </button>
-      <button @click="$emit('navigate', 'discharge')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
+      <button @click="$emit('navigate', 'discharge')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-[#00a67e] text-[#007a5e] hover:bg-emerald-50 flex items-center space-x-2">
         <Clock :size="18" />
         <span>Process Discharge</span>
       </button>
-      <button @click="$emit('navigate', 'wards')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-green-600 text-green-700 hover:bg-green-50 flex items-center space-x-2">
+      <button @click="$emit('navigate', 'wards')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-[#00a67e] text-[#007a5e] hover:bg-emerald-50 flex items-center space-x-2">
         <DoorOpen :size="18" />
         <span>Manage Wards & Rooms</span>
       </button>
@@ -85,7 +85,7 @@
     <div class="mt-6 bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <h3 class="font-bold text-slate-800">Recent Activity Log</h3>
-        <button @click="$emit('navigate', 'reports')" class="text-green-600 text-sm font-medium hover:underline">View All</button>
+        <button @click="$emit('navigate', 'reports')" class="text-[#00a67e] text-sm font-medium hover:underline">View All</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
@@ -271,7 +271,7 @@ function formatLogTime(dateString) {
 function getBadgeClass(type) {
   switch (type) {
     case 'admission':
-      return 'bg-green-100 text-green-800';
+      return 'bg-emerald-100 text-[#007a5e]';
     case 'discharge':
       return 'bg-slate-100 text-slate-800';
     case 'diet_prescribed':

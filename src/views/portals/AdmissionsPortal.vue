@@ -20,7 +20,7 @@
           @click="selectModule(item.id); closeMobile && closeMobile()"
           class="w-full flex items-center text-left px-3.5 py-3 rounded-xl transition-all duration-200 text-sm font-medium"
           :class="[
-            currentModule === item.id ? 'bg-[#00a67e] text-white shadow-sm shadow-emerald-700/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
+            currentModule === item.id ? 'bg-[#00a67e] text-white shadow-sm shadow-emerald-700/20' : 'text-gray-600 hover:bg-emerald-50 hover:text-[#007a5e]',
             desktopSidebarOpen ? 'space-x-3' : 'justify-center'
           ]"
           :title="!desktopSidebarOpen ? item.label : ''"
@@ -52,7 +52,7 @@
 
     <!-- Top Bar Right -->
     <template #topbar-right>
-      <NotificationBell role="Admissions Admin" color="blue" class="hidden md:block" />
+      <NotificationBell role="Admissions Admin" color="green" class="hidden md:block" />
       <div class="relative profile-dropdown-container hidden md:block">
         <button @click="profileMenuOpen = !profileMenuOpen" class="flex items-center space-x-4 focus:outline-none hover:bg-gray-50 p-1.5 rounded-lg transition-colors">
           <div class="text-right hidden sm:block">
@@ -64,7 +64,7 @@
             </p>
           </div>
           <div class="flex items-center space-x-2">
-            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden flex-shrink-0" :class="{ 'ring-2 ring-[#00a67e]': profileMenuOpen }">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden flex-shrink-0" :class="{ 'ring-2 ring-[#00a67e]': profileMenuOpen }">
               <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
               <span v-else class="text-[#00a67e] font-bold text-sm">{{ (authStore.currentUser?.name || 'A').charAt(0).toUpperCase() }}</span>
             </div>
@@ -113,7 +113,7 @@
 
     <!-- Mobile Topbar Right -->
     <template #mobile-topbar-right>
-      <NotificationBell role="Admissions Admin" color="blue" />
+      <NotificationBell role="Admissions Admin" color="green" />
     </template>
 
     <!-- Main Content -->
@@ -126,7 +126,7 @@
         <p class="text-sm text-red-600 max-w-md mx-auto">{{ moduleError }}</p>
         <button
           @click="recoverToDashboard"
-          class="px-5 py-2.5 bg-[#00a67e] text-white font-bold text-xs rounded-xl hover:bg-[#008a61] cursor-pointer shadow-sm transition-all"
+          class="px-5 py-2.5 bg-[#00a67e] text-white font-bold text-xs rounded-xl hover:bg-[#008a68] cursor-pointer shadow-sm transition-all"
         >
           Return to Dashboard
         </button>
