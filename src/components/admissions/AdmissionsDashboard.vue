@@ -161,7 +161,7 @@ const totalHospitalBeds = computed(() => {
 });
 
 const activePatients = computed(() => {
-  return dataStore.patients.filter((p) => p.status === 'Active').length;
+  return dataStore.patients.filter((p) => p.status === 'Active' && p.admissionType !== 'Outpatient').length;
 });
 
 const totalPatients = computed(() => {

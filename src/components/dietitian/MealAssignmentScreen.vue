@@ -1704,7 +1704,7 @@ const calorieMessage = computed(() => {
 const isMealLocked = computed(() => {
   if (!editingMeal.value) return false;
   const m = editingMeal.value;
-  return m.status === 'ready' || m.status === 'served' || m.breakfastStatus === 'ready' || m.lunchStatus === 'ready' || m.dinnerStatus === 'ready';
+  return m.status === 'preparing' || m.status === 'ready' || m.status === 'served' || m.breakfastStatus === 'ready' || m.lunchStatus === 'ready' || m.dinnerStatus === 'ready';
 });
 
 const purchasingComplete = computed(() => {

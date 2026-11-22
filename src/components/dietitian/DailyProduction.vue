@@ -443,7 +443,9 @@
         </button>
         <button 
           @click="showPrepSheetPreview"
-          class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs transition-colors shadow-sm flex items-center space-x-2"
+          :disabled="budgetStatus.status === 'danger'"
+          class="px-4 py-2 rounded-lg font-semibold text-xs transition-colors shadow-sm flex items-center space-x-2"
+          :class="budgetStatus.status === 'danger' ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'"
         >
           <UtensilsCrossed :size="14" />
           <span>Dispatch & Preview</span>
@@ -1130,6 +1132,24 @@ function showPrepSheetPreview() {
   if (conflictWarnings.length > 0) {
     const uniqueWarnings = [...new Set(conflictWarnings)];
     alert(`❌ CANNOT DISPATCH MEALS — CLINICAL CONFLICTS DETECTED ❌\n\nThe following patients have confirmed Allergy or Dietary Restriction conflicts with the selected dishes:\n\n${uniqueWarnings.join('\n')}\n\nHospital safety policy strictly blocks assigning dishes with patient allergy or dietary restriction conflicts. Please adjust the viands or assign these patients individually.`);
+    return;
+  }
+
+  // Validate per-patient daily budget limit for each diet group
+  const overBudgetGroups = [];
+  dietGroups.value.forEach(group => {
+    const sel = groupSelections[group.dietType];
+    const bCost = (sel.breakfastCarb?.cost || 0) + (sel.breakfastProtein?.cost || 0) + (sel.breakfastSide?.cost || 0);
+    const lCost = (sel.lunchCarb?.cost || 0) + (sel.lunchProtein?.cost || 0) + (sel.lunchSide?.cost || 0);
+    const dCost = (sel.dinnerCarb?.cost || 0) + (sel.dinnerProtein?.cost || 0) + (sel.dinnerSide?.cost || 0);
+    const groupCost = bCost + lCost + dCost;
+    if (groupCost > budgetCap.value) {
+      overBudgetGroups.push(`- ${group.dietType}: ₱${groupCost.toFixed(2)} (Limit: ₱${budgetCap.value.toFixed(2)})`);
+    }
+  });
+
+  if (overBudgetGroups.length > 0) {
+    alert(`❌ CANNOT DISPATCH — DAILY BUDGET EXCEEDED\n\nThe following diet group(s) exceed the hospital daily budget limit:\n${overBudgetGroups.join('\n')}\n\nPlease swap to lower-cost dishes before dispatching.`);
     return;
   }
 

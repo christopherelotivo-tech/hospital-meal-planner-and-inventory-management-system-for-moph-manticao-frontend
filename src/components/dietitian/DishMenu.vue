@@ -628,6 +628,10 @@
               </div>
             </div>
 
+            <div v-if="formError" class="flex items-center space-x-2 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800 font-medium">
+              <AlertTriangle :size="14" class="shrink-0 text-red-600" /><span>{{ formError }}</span>
+            </div>
+
             <div v-if="formSuccess" class="flex items-center space-x-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
               <CheckCircle :size="14" /><span>Dish {{ editingDish ? 'updated' : 'added' }} successfully!</span>
             </div>
@@ -1675,6 +1679,7 @@ const dietFilter = ref('');
 const isModalOpen = ref(false);
 const editingDish = ref(null);
 const formSuccess = ref(false);
+const formError = ref('');
 const bomOpen = ref(true);
 
 // Import Template Modal state
@@ -2046,6 +2051,7 @@ function openAddModal() {
   form.value = defaultForm();
   manualAllergens.value = [];
   formSuccess.value = false;
+  formError.value = '';
   bomOpen.value = true;
   isModalOpen.value = true;
 }
@@ -2074,28 +2080,53 @@ function openEditModal(dish) {
     ingredients: ings
   };
   formSuccess.value = false;
+  formError.value = '';
   bomOpen.value = true;
   isModalOpen.value = true;
 }
 
 function closeModal() {
   isModalOpen.value = false;
+  formError.value = '';
   setTimeout(() => { editingDish.value = null; }, 200);
 }
 
-function handleSubmit() {
-  if (!form.value.name || !form.value.mealType || form.value.dietCategories.length === 0) return;
-  if (editingDish.value) {
-    dataStore.updateDish(editingDish.value.id, form.value);
-  } else {
-    dataStore.addDish({ id: `D${String(dishes.value.length + 1).padStart(3, '0')}`, ...form.value });
+async function handleSubmit() {
+  formError.value = '';
+  const missing = [];
+  if (!form.value.name || !form.value.name.trim()) missing.push('Dish Name');
+  if (!form.value.mealType) missing.push('Meal Type');
+  if (!form.value.componentType) missing.push('Component Type');
+  if (form.value.cost === '' || form.value.cost === null || isNaN(Number(form.value.cost)) || Number(form.value.cost) < 0) missing.push('Valid non-negative Cost');
+  if (!form.value.dietCategories || form.value.dietCategories.length === 0) missing.push('at least one Diet Category');
+
+  if (missing.length > 0) {
+    formError.value = `Please fill in the required fields: ${missing.join(', ')}.`;
+    return;
   }
-  formSuccess.value = true;
-  setTimeout(() => { formSuccess.value = false; closeModal(); }, 1500);
+
+  try {
+    if (editingDish.value) {
+      await dataStore.updateDish(editingDish.value.id, form.value);
+    } else {
+      await dataStore.addDish({ id: `D${String(dishes.value.length + 1).padStart(3, '0')}`, ...form.value });
+    }
+    formSuccess.value = true;
+    setTimeout(() => { formSuccess.value = false; closeModal(); }, 1200);
+  } catch (e) {
+    formError.value = e.response?.data?.message || 'Failed to save dish. Please check all required fields and try again.';
+  }
 }
 
-function deleteDish(id) {
-  dataStore.deleteDish(id);
+async function deleteDish(id) {
+  const dish = dishes.value.find(d => d.id === id);
+  const label = dish ? `"${dish.name}"` : 'this dish';
+  if (!window.confirm(`Are you sure you want to delete ${label} from the Dish Menu?`)) return;
+  try {
+    await dataStore.deleteDish(id);
+  } catch (e) {
+    alert(e.response?.data?.message || 'Failed to delete dish.');
+  }
 }
 
 function toTitleCase(str) {

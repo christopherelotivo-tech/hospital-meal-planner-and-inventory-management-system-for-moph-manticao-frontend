@@ -132,7 +132,7 @@ const meals = {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
-      if (!assignment || assignment.status === 'pending' || !assignment.breakfast || assignment.breakfast === 'None Assigned') return null;
+      if (!assignment || assignment.status === 'pending' || assignment.status === 'cancelled' || assignment.breakfastStatus === 'cancelled' || !assignment.breakfast || assignment.breakfast === 'None Assigned') return null;
       return {
         id: p.id,
         assignmentId: assignment.id,
@@ -148,7 +148,7 @@ const meals = {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
-      if (!assignment || assignment.status === 'pending' || !assignment.lunch || assignment.lunch === 'None Assigned') return null;
+      if (!assignment || assignment.status === 'pending' || assignment.status === 'cancelled' || assignment.lunchStatus === 'cancelled' || !assignment.lunch || assignment.lunch === 'None Assigned') return null;
       return {
         id: p.id,
         assignmentId: assignment.id,
@@ -164,7 +164,7 @@ const meals = {
     return activePatients.value.map(p => {
       const rx = dataStore.prescriptions.find(r => r.patientId === p.id && r.status === 'Active');
       const assignment = dataStore.mealAssignments.find(a => a.patientId === p.id && a.date === todayStr);
-      if (!assignment || assignment.status === 'pending' || !assignment.dinner || assignment.dinner === 'None Assigned') return null;
+      if (!assignment || assignment.status === 'pending' || assignment.status === 'cancelled' || assignment.dinnerStatus === 'cancelled' || !assignment.dinner || assignment.dinner === 'None Assigned') return null;
       return {
         id: p.id,
         assignmentId: assignment.id,

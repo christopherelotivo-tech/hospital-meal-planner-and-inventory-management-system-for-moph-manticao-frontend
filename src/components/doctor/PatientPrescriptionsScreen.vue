@@ -577,28 +577,29 @@
                 </div>
               </div>
 
-              <!-- Section: Room & Admission details -->
+              <!-- Section: Room & Admission details (Read-Only — Managed by Admissions) -->
               <div>
                 <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-3 flex items-center">
                   <span class="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
                   Ward & Admission details
+                  <span class="ml-2 text-[10px] font-semibold text-gray-400 normal-case">(Managed by Admissions Admin)</span>
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white p-5 rounded-xl border border-gray-150 shadow-sm">
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Ward/Room</label>
                     <input
-                      v-model="patientForm.ward" @input="patientForm.ward = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                      v-model="patientForm.ward"
                       type="text"
-                      required
-                      placeholder="e.g. 101-A"
-                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                      disabled
+                      class="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none text-sm bg-gray-50 text-gray-500 cursor-not-allowed"
                     />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Admission Type</label>
                     <select
                       v-model="patientForm.admissionType"
-                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm bg-white transition-all"
+                      disabled
+                      class="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none text-sm bg-gray-50 text-gray-500 cursor-not-allowed"
                     >
                       <option value="Regular">Regular</option>
                       <option value="Emergency">Emergency</option>
@@ -610,8 +611,8 @@
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Admission Status</label>
                     <select
                       v-model="patientForm.status"
-                      required
-                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm bg-white transition-all"
+                      disabled
+                      class="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none text-sm bg-gray-50 text-gray-500 cursor-not-allowed"
                     >
                       <option value="Active">Active (Admitted)</option>
                       <option value="Pending">Pending</option>
@@ -1317,6 +1318,12 @@ function removeRestriction(index) {
 async function handleSubmit() {
   if (!selectedPatient.value) return;
 
+  const selectedDietType = (prescriptionForm.value.dietTypes.join(', ') || prescriptionForm.value.dietType || '').trim();
+  if (!selectedDietType) {
+    alert('Please select a primary diet prescription before saving.');
+    return;
+  }
+
   // Add any pending custom allergy that the user typed but didn't press Add for
   if (customAllergyInput.value && customAllergyInput.value.trim() !== '') {
     await addCustomAllergy();
@@ -1403,11 +1410,16 @@ function closePatientModal() {
   }, 200);
 }
 
-function savePatientDetails() {
+async function savePatientDetails() {
   if (!selectedPatient.value) return;
-  dataStore.updatePatient(selectedPatient.value.id, patientForm.value);
-  isEditingPatient.value = false;
-  closePatientModal();
+  const { ward, room, admissionType, status, ...clinicalUpdates } = patientForm.value;
+  try {
+    await dataStore.updatePatient(selectedPatient.value.id, clinicalUpdates);
+    isEditingPatient.value = false;
+    closePatientModal();
+  } catch (e) {
+    alert(e.response?.data?.message || 'Failed to save patient details.');
+  }
 }
 
 function resetForm() {

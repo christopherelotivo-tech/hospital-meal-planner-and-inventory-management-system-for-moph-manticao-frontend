@@ -102,7 +102,12 @@
             <button @click.stop="resetPassword(user)" class="text-[13px] font-medium text-gray-500 hover:text-gray-800 transition-colors">
               Reset Password
             </button>
-            <button @click.stop="handleDelete(user)" class="text-red-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors" title="Delete User">
+            <button
+              @click.stop="handleDelete(user)"
+              :disabled="isCurrentUser(user)"
+              :class="isCurrentUser(user) ? 'text-gray-300 p-1.5 rounded-lg cursor-not-allowed' : 'text-red-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors'"
+              :title="isCurrentUser(user) ? 'You cannot delete your own account' : 'Delete User'"
+            >
               <Trash2 :size="18" />
             </button>
           </div>
@@ -150,6 +155,7 @@
 
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useAuthStore } from '@/stores/authStore';
 
 import { Plus, Edit2, Trash2, Search, Filter } from 'lucide-vue-next';
 import UserModal from './UserModal.vue';
@@ -157,6 +163,11 @@ import ResetPasswordModal from '@/components/ResetPasswordModal.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 
 const dataStore = useDataStore();
+const authStore = useAuthStore();
+
+function isCurrentUser(user) {
+  return Boolean(authStore.currentUser && user && String(authStore.currentUser.id) === String(user.id));
+}
 
 const selectedRoleFilter = ref('ALL');
 const searchQuery = ref('');
@@ -279,6 +290,10 @@ function handleSaved() {
 }
 
 function handleDelete(user) {
+  if (isCurrentUser(user)) {
+    alert('You cannot delete your own currently logged-in account.');
+    return;
+  }
   userToDelete.value = user;
   showDeleteConfirm.value = true;
 }

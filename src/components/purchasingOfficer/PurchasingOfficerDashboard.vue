@@ -407,8 +407,9 @@
             <label class="block text-sm font-bold text-slate-700 mb-2">Exact Amount Paid (Total) *</label>
             <div class="relative">
               <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">₱</span>
-              <input type="number" step="0.01" v-model.number="receiptForm.totalCost" required placeholder="0.00" min="0" class="w-full pl-9 pr-4 py-3 border border-slate-300 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none text-lg font-bold text-slate-800 shadow-sm transition-all" />
+              <input type="number" step="0.01" v-model.number="receiptForm.totalCost" required placeholder="0.00" min="0.01" class="w-full pl-9 pr-4 py-3 border border-slate-300 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none text-lg font-bold text-slate-800 shadow-sm transition-all" />
             </div>
+            <p v-if="receiptError" class="text-xs text-red-600 font-semibold mt-2">{{ receiptError }}</p>
             <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Enter the total amount paid at the market.</p>
           </div>
 
@@ -651,8 +652,8 @@ const dailyMarketList = ref([]);
 watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.stockMovementLogs, () => dataStore.inventory], () => {
   const todayStr = getLocalDateStr();
 
-  // 1. Filter today's assignments
-  const todayAssignments = dataStore.mealAssignments.filter(ma => ma.date === todayStr && ma.status !== 'pending');
+  // 1. Filter today's assignments (exclude pending and cancelled)
+  const todayAssignments = dataStore.mealAssignments.filter(ma => ma.date === todayStr && ma.status !== 'pending' && ma.status !== 'cancelled');
   const aggregation = {};
 
   // 2. Loop and aggregate ingredients
@@ -736,7 +737,7 @@ const purchasedItems = computed(() => dailyMarketList.value.filter(i => i.status
 const pendingItems = computed(() => dailyMarketList.value.filter(i => i.status === 'Pending').length);
 
 const filteredList = computed(() => {
-  let list = dailyMarketList.value.filter(item => item.status !== 'Purchased');
+  let list = [...dailyMarketList.value];
   if (searchQuery.value) {
     const q = searchQuery.value.toLowerCase();
     list = list.filter(item => 
@@ -750,20 +751,25 @@ const filteredList = computed(() => {
 const showReceiptModal = ref(false);
 const selectedReceiptItem = ref(null);
 const receiptForm = ref({ totalCost: null });
+const receiptError = ref('');
 
 function openReceiptModal(item) {
   selectedReceiptItem.value = item;
   receiptForm.value.totalCost = null;
+  receiptError.value = '';
   showReceiptModal.value = true;
 }
 
-function handleReceiptSubmit() {
-  if (selectedReceiptItem.value && receiptForm.value.totalCost > 0) {
-    selectedReceiptItem.value.status = 'Purchased';
-    selectedReceiptItem.value.totalCost = receiptForm.value.totalCost;
-    
-    // Save to global history and automatically update inventory stock
-    dataStore.addPurchaseOrder({
+async function handleReceiptSubmit() {
+  receiptError.value = '';
+  const cost = Number(receiptForm.value.totalCost);
+  if (!selectedReceiptItem.value || isNaN(cost) || cost <= 0) {
+    receiptError.value = 'Please enter a valid positive purchase amount greater than ₱0.00.';
+    return;
+  }
+
+  try {
+    await dataStore.addPurchaseOrder({
       id: `MP${Date.now()}`,
       marketLocation: 'Manticao Public Market',
       date: getLocalDateStr(),
@@ -771,21 +777,45 @@ function handleReceiptSubmit() {
         name: selectedReceiptItem.value.name, 
         qty: selectedReceiptItem.value.quantity, 
         unit: selectedReceiptItem.value.unit, 
-        cost: selectedReceiptItem.value.totalCost 
+        cost: cost 
       }],
-      totalCost: selectedReceiptItem.value.totalCost,
+      totalCost: cost,
       notes: 'Logged directly from Daily Market List'
     });
 
+    selectedReceiptItem.value.status = 'Purchased';
+    selectedReceiptItem.value.totalCost = cost;
     showReceiptModal.value = false;
+  } catch (e) {
+    receiptError.value = e.response?.data?.message || 'Failed to log purchase receipt. Please try again.';
   }
 }
 
-function undoPurchase(id) {
+async function undoPurchase(id) {
   const item = dailyMarketList.value.find(i => i.id === id);
-  if (item) {
+  if (!item) return;
+
+  const todayStr = getLocalDateStr();
+  const matchingPo = (dataStore.purchaseOrders || []).find(po => {
+    const poDate = getLocalDateStr(new Date(po.date));
+    return poDate === todayStr && (po.items || []).some(i => i.name.toLowerCase() === item.name.toLowerCase());
+  });
+
+  if (!matchingPo) {
+    alert('No matching purchase receipt from today was found to reverse. Please check Purchase History.');
+    return;
+  }
+
+  if (!window.confirm(`Undo purchase for ${item.name}? This will void receipt ${matchingPo.id}, reverse the stock addition, and log an Adjustment.`)) {
+    return;
+  }
+
+  try {
+    await dataStore.voidPurchaseOrder(matchingPo.id);
     item.status = 'Pending';
     item.totalCost = null;
+  } catch (e) {
+    alert(e.response?.data?.message || 'Failed to undo purchase.');
   }
 }
 
@@ -804,8 +834,13 @@ const unplannedForm = ref({
   reason: ''
 });
 
-function handleUnplannedPurchase() {
+async function handleUnplannedPurchase() {
   if (!unplannedForm.value.name || !unplannedForm.value.quantity) return;
+  const cost = Number(unplannedForm.value.totalCost);
+  if (isNaN(cost) || cost <= 0) {
+    alert('Please enter a valid positive purchase amount greater than ₱0.00.');
+    return;
+  }
   
   const newItem = {
     id: `U${Date.now()}`,
@@ -815,36 +850,40 @@ function handleUnplannedPurchase() {
     unit: unplannedForm.value.unit,
     status: 'Purchased',
     isSubstitute: true,
-    totalCost: unplannedForm.value.totalCost,
+    totalCost: cost,
     reason: unplannedForm.value.reason
   };
-  dailyMarketList.value.push(newItem);
-  
-  // Save to global history and update inventory stock
-  dataStore.addPurchaseOrder({
-    id: `MP${Date.now()}`,
-    marketLocation: 'Manticao Public Market',
-    date: getLocalDateStr(),
-    items: [{ 
-      name: newItem.name, 
-      qty: newItem.quantity, 
-      unit: newItem.unit, 
-      cost: newItem.totalCost 
-    }],
-    totalCost: newItem.totalCost,
-    notes: `Unplanned Purchase: ${newItem.reason}`
-  });
-  
-  // Reset and close
-  unplannedForm.value = {
-    name: '',
-    category: 'Meat',
-    quantity: 1,
-    unit: 'kg',
-    totalCost: null,
-    reason: ''
-  };
-  showUnplannedModal.value = false;
+
+  try {
+    // Save to global history and update inventory stock first
+    await dataStore.addPurchaseOrder({
+      id: `MP${Date.now()}`,
+      marketLocation: 'Manticao Public Market',
+      date: getLocalDateStr(),
+      items: [{ 
+        name: newItem.name, 
+        qty: newItem.quantity, 
+        unit: newItem.unit, 
+        cost: newItem.totalCost 
+      }],
+      totalCost: newItem.totalCost,
+      notes: `Unplanned Purchase: ${newItem.reason}`
+    });
+    dailyMarketList.value.push(newItem);
+
+    // Reset and close
+    unplannedForm.value = {
+      name: '',
+      category: 'Meat',
+      quantity: 1,
+      unit: 'kg',
+      totalCost: null,
+      reason: ''
+    };
+    showUnplannedModal.value = false;
+  } catch (e) {
+    alert(e.response?.data?.message || 'Failed to log unplanned purchase. Please try again.');
+  }
 }
 
 const smartBuyList = computed(() => {
@@ -897,40 +936,64 @@ const bulkForm = ref({
   totalCost: null
 });
 
-function handleBulkStockIn() {
+async function handleBulkStockIn() {
   if (!bulkForm.value.name || !bulkForm.value.quantity) return;
+  const cost = Number(bulkForm.value.totalCost);
+  if (isNaN(cost) || cost < 0) {
+    alert('Please enter a valid non-negative total cost.');
+    return;
+  }
   
-  // Save to global history and update inventory stock
-  dataStore.addPurchaseOrder({
-    id: `PO${Date.now()}`,
-    marketLocation: 'Bulk Supplier',
-    date: getLocalDateStr(),
-    items: [{ 
-      name: bulkForm.value.name, 
-      qty: bulkForm.value.quantity, 
-      unit: bulkForm.value.unit, 
-      cost: bulkForm.value.totalCost 
-    }],
-    totalCost: bulkForm.value.totalCost,
-    notes: `Bulk Stock In`
-  });
-  
-  // Force a recompute of the dailyMarketList by slightly modifying it or re-fetching?
-  // `dataStore.addPurchaseOrder` calls `fetchIngredients`, which updates `dataStore.inventory`.
-  // The watch function depends on `dataStore.inventory`? No, it depends on `dataStore.mealAssignments, dataStore.dishes, dataStore.stockMovementLogs`.
-  // Adding `dataStore.inventory` to the watcher dependency array will fix it. Let me update the watcher dependencies above.
-  
-  bulkForm.value = {
-    name: '',
-    quantity: 1,
-    unit: 'kg',
-    totalCost: null
-  };
-  showBulkStockModal.value = false;
-  alert('Bulk stock logged successfully. It has been added to inventory.');
+  try {
+    // Save to global history and update inventory stock
+    await dataStore.addPurchaseOrder({
+      id: `PO${Date.now()}`,
+      marketLocation: 'Bulk Supplier',
+      date: getLocalDateStr(),
+      items: [{ 
+        name: bulkForm.value.name, 
+        qty: bulkForm.value.quantity, 
+        unit: bulkForm.value.unit, 
+        cost: cost 
+      }],
+      totalCost: cost,
+      notes: `Bulk Stock In`
+    });
+    
+    bulkForm.value = {
+      name: '',
+      quantity: 1,
+      unit: 'kg',
+      totalCost: null
+    };
+    showBulkStockModal.value = false;
+    alert('Bulk stock logged successfully. It has been added to inventory.');
+  } catch (e) {
+    alert(e.response?.data?.message || 'Failed to log bulk stock in. Please try again.');
+  }
 }
 
-function removeSubstitute(id) {
+async function removeSubstitute(id) {
+  const item = dailyMarketList.value.find(i => i.id === id);
+  if (!item) return;
+
+  const todayStr = getLocalDateStr();
+  const matchingPo = (dataStore.purchaseOrders || []).find(po => {
+    const poDate = getLocalDateStr(new Date(po.date));
+    return poDate === todayStr && (po.items || []).some(i => i.name.toLowerCase() === item.name.toLowerCase());
+  });
+
+  if (matchingPo) {
+    if (!window.confirm(`Remove unplanned purchase "${item.name}"? This will void receipt ${matchingPo.id} and reverse the stock addition.`)) {
+      return;
+    }
+    try {
+      await dataStore.voidPurchaseOrder(matchingPo.id);
+    } catch (e) {
+      alert(e.response?.data?.message || 'Failed to reverse unplanned purchase.');
+      return;
+    }
+  }
   dailyMarketList.value = dailyMarketList.value.filter(i => i.id !== id);
 }
 

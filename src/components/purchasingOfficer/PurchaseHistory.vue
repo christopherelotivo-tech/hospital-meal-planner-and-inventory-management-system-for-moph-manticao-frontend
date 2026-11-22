@@ -130,7 +130,7 @@
   <ConfirmDialog
     :show="showVoidConfirm"
     title="Void Purchase Order"
-    :message="`Are you sure you want to void PO-${orderToVoid?.id}? This will reverse the stock addition.`"
+    :message="`Are you sure you want to void ${orderToVoid?.id}? This will reverse the stock addition.`"
     confirmText="Void Purchase"
     loadingText="Voiding..."
     variant="danger"

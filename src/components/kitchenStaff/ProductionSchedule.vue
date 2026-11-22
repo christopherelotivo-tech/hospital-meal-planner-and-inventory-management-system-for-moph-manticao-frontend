@@ -108,7 +108,7 @@
         </div>
         <div class="p-5" :class="{ 'bg-slate-50': breakfastCompleted }">
           
-          <div v-if="!breakfastCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-orange-300 transition-colors cursor-pointer" @click="markBreakfastComplete">
+          <div v-if="!breakfastCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm transition-colors" :class="purchasingComplete && breakfastCount > 0 ? 'hover:border-orange-300 cursor-pointer' : 'opacity-75 cursor-not-allowed'" @click="purchasingComplete && breakfastCount > 0 && markBreakfastComplete()">
             <div class="flex items-start justify-between">
               <div class="flex items-center space-x-4">
                 <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-orange-500 transition-colors mt-0.5"></div>
@@ -184,7 +184,7 @@
         </div>
         <div class="p-5" :class="{ 'bg-slate-50': lunchCompleted }">
           
-          <div v-if="!lunchCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-blue-300 transition-colors cursor-pointer" @click="markLunchComplete">
+          <div v-if="!lunchCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm transition-colors" :class="purchasingComplete && lunchCount > 0 ? 'hover:border-blue-300 cursor-pointer' : 'opacity-75 cursor-not-allowed'" @click="purchasingComplete && lunchCount > 0 && markLunchComplete()">
             <div class="flex items-start justify-between">
               <div class="flex items-center space-x-4">
                 <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-blue-500 transition-colors mt-0.5"></div>
@@ -260,7 +260,7 @@
         </div>
         <div class="p-5" :class="{ 'bg-slate-50': dinnerCompleted }">
           
-          <div v-if="!dinnerCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm hover:border-red-300 transition-colors cursor-pointer" @click="markDinnerComplete">
+          <div v-if="!dinnerCompleted" class="flex flex-col p-4 border border-slate-200 rounded-lg bg-white shadow-sm transition-colors" :class="purchasingComplete && dinnerCount > 0 ? 'hover:border-red-300 cursor-pointer' : 'opacity-75 cursor-not-allowed'" @click="purchasingComplete && dinnerCount > 0 && markDinnerComplete()">
             <div class="flex items-start justify-between">
               <div class="flex items-center space-x-4">
                 <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-red-500 transition-colors mt-0.5"></div>
@@ -391,7 +391,7 @@
           
           <div class="p-4 border-t border-gray-100 flex justify-end items-center bg-gray-50 space-x-3">
             <button @click="isPrepSheetModalOpen = false" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors">Close</button>
-            <button class="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-bold transition-colors flex items-center space-x-2">
+            <button @click="printPrepSheet" class="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-bold transition-colors flex items-center space-x-2">
               <Printer :size="16" />
               <span>Print Sheet</span>
             </button>
@@ -429,15 +429,15 @@ const activePatients = computed(() => dataStore.patients.filter(p => p.status ==
 const todayStr = getLocalDateStr();
 
 const breakfastCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.breakfast && m.breakfast !== 'None Assigned').length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.breakfastStatus !== 'cancelled' && m.breakfast && m.breakfast !== 'None Assigned').length;
 });
 
 const lunchCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.lunch && m.lunch !== 'None Assigned').length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.lunchStatus !== 'cancelled' && m.lunch && m.lunch !== 'None Assigned').length;
 });
 
 const dinnerCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.dinner && m.dinner !== 'None Assigned').length;
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.dinnerStatus !== 'cancelled' && m.dinner && m.dinner !== 'None Assigned').length;
 });
 
 // Dependency state: Purchasing is complete if:
@@ -496,19 +496,19 @@ const purchasingComplete = computed(() => {
 
 // Production states
 const breakfastCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.breakfast && m.breakfast !== 'None Assigned');
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.breakfastStatus !== 'cancelled' && m.breakfast && m.breakfast !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.breakfastStatus === 'ready' || m.breakfastStatus === 'served');
 });
 const breakfastTime = ref('');
 
 const lunchCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.lunch && m.lunch !== 'None Assigned');
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.lunchStatus !== 'cancelled' && m.lunch && m.lunch !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.lunchStatus === 'ready' || m.lunchStatus === 'served');
 });
 const lunchTime = ref('');
 
 const dinnerCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.dinner && m.dinner !== 'None Assigned');
+  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.dinnerStatus !== 'cancelled' && m.dinner && m.dinner !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.dinnerStatus === 'ready' || m.dinnerStatus === 'served');
 });
 const dinnerTime = ref('');
@@ -627,13 +627,13 @@ function buildBackflushIngredientsForAssignments(assignments, mealSlotKey) {
 
 // Complete Breakfast — triggers real JIT backflush via backend
 async function markBreakfastComplete() {
-    if (breakfastCompleted.value || isProcessing.value) return;
+    if (!purchasingComplete.value || breakfastCount.value === 0 || breakfastCompleted.value || isProcessing.value) return;
     if (!window.confirm("Are you sure you want to mark Breakfast as completed? This will deduct ingredients from the inventory.")) return;
     isProcessing.value = true;
     
     try {
       const breakfastAssignments = dataStore.mealAssignments.filter(
-        m => m.date === todayStr && m.status !== 'pending' && m.breakfast && m.breakfast !== 'None Assigned' && m.breakfastStatus !== 'ready' && m.breakfastStatus !== 'served'
+        m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.breakfastStatus !== 'cancelled' && m.breakfast && m.breakfast !== 'None Assigned' && m.breakfastStatus !== 'ready' && m.breakfastStatus !== 'served'
       );
     
       for (const assignment of breakfastAssignments) {
@@ -659,13 +659,13 @@ async function markBreakfastComplete() {
 
 // Complete Lunch — triggers real JIT backflush via backend
 async function markLunchComplete() {
-    if (lunchCompleted.value || isProcessing.value) return;
+    if (!purchasingComplete.value || lunchCount.value === 0 || lunchCompleted.value || isProcessing.value) return;
     if (!window.confirm("Are you sure you want to mark Lunch as completed? This will deduct ingredients from the inventory.")) return;
     isProcessing.value = true;
     
     try {
       const lunchAssignments = dataStore.mealAssignments.filter(
-        m => m.date === todayStr && m.status !== 'pending' && m.lunch && m.lunch !== 'None Assigned' && m.lunchStatus !== 'ready' && m.lunchStatus !== 'served'
+        m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.lunchStatus !== 'cancelled' && m.lunch && m.lunch !== 'None Assigned' && m.lunchStatus !== 'ready' && m.lunchStatus !== 'served'
       );
     
       for (const assignment of lunchAssignments) {
@@ -691,13 +691,13 @@ async function markLunchComplete() {
 
 // Complete Dinner — triggers real JIT backflush via backend
 async function markDinnerComplete() {
-  if (dinnerCompleted.value || isProcessing.value) return;
+  if (!purchasingComplete.value || dinnerCount.value === 0 || dinnerCompleted.value || isProcessing.value) return;
   if (!window.confirm("Are you sure you want to mark Dinner as completed? This will deduct ingredients from the inventory.")) return;
   isProcessing.value = true;
   
   try {
     const dinnerAssignments = dataStore.mealAssignments.filter(
-      m => m.date === todayStr && m.status !== 'pending' && m.dinner && m.dinner !== 'None Assigned' && m.dinnerStatus !== 'ready' && m.dinnerStatus !== 'served'
+      m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.dinnerStatus !== 'cancelled' && m.dinner && m.dinner !== 'None Assigned' && m.dinnerStatus !== 'ready' && m.dinnerStatus !== 'served'
     );
   
     for (const assignment of dinnerAssignments) {
@@ -724,8 +724,37 @@ async function markDinnerComplete() {
 // ── Kitchen Prep Sheet Logic ──────────────────────────────────────────────
 const isPrepSheetModalOpen = ref(false);
 
+function printPrepSheet() {
+  const dishesRows = aggregatedDishes.value.length > 0
+    ? aggregatedDishes.value.map(d => `<tr><td>${d.meal}</td><td>${d.name}</td><td style="text-align:right;font-weight:bold;">${d.totalServings.toFixed(1)} servings</td></tr>`).join('')
+    : '<tr><td colspan="3" style="text-align:center;color:#666;">No dishes assigned.</td></tr>';
+
+  const ingRows = aggregatedIngredients.value.length > 0
+    ? aggregatedIngredients.value.map(i => `<tr style="${i.isLowStock ? 'background:#fef2f2;color:#b91c1c;' : ''}"><td>${i.name}${i.isLowStock ? ' (LOW STOCK)' : ''}</td><td style="text-align:right;font-weight:bold;">${i.totalQty.toFixed(2)} ${i.unit}</td></tr>`).join('')
+    : '<tr><td colspan="2" style="text-align:center;color:#666;">No ingredients required.</td></tr>';
+
+  const html = `<!DOCTYPE html><html><head><title>Daily Kitchen Prep Sheet</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111;} h1{font-size:18px;margin:0 0 4px;} h2{font-size:14px;margin:20px 0 8px;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;} table{width:100%;border-collapse:collapse;font-size:13px;} th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;} th{background:#f3f4f6;}</style></head><body><h1>MOPH-Manticao — Daily Kitchen Prep Sheet</h1><p style="font-size:12px;color:#555;margin:0 0 16px;">Date: ${currentDate.value} | Active Patients: ${totalPatientsToPrep.value}</p><h2>Menu Cooking Checklist</h2><table><thead><tr><th>Shift</th><th>Dish Name</th><th style="text-align:right;">Total Servings</th></tr></thead><tbody>${dishesRows}</tbody></table><h2>Ingredient Pull Checklist (Pantry)</h2><table><thead><tr><th>Ingredient</th><th style="text-align:right;">Quantity Needed</th></tr></thead><tbody>${ingRows}</tbody></table></body></html>`;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+  iframe.contentDocument.open();
+  iframe.contentDocument.write(html);
+  iframe.contentDocument.close();
+  setTimeout(() => {
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    setTimeout(() => {
+      if (document.body.contains(iframe)) document.body.removeChild(iframe);
+    }, 1500);
+  }, 150);
+}
+
 const todaysAssignments = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending');
+  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled');
 });
 
 const totalPatientsToPrep = computed(() => todaysAssignments.value.length);

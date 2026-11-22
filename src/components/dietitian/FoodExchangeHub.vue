@@ -468,7 +468,7 @@ const sendMessage = async () => {
     const errorDetail = error?.response?.data?.message || error?.response?.status || error?.message || 'Unknown error';
     messages.value.push({
       role: 'ai',
-      content: `⚠️ **Connection Error:** Could not reach the AI service.\n\n**Reason:** \`${errorDetail}\`\n\nPlease check that your Laravel server is running and your \`GEMINI_API_KEY\` is set in \`.env\`.`
+      content: `⚠️ **Connection Error:** Could not reach the AI service.\n\n**Reason:** \`${errorDetail}\`\n\nPlease check that your Laravel server is running and your \`GROQ_API_KEY\` is set in \`.env\`.`
     });
     scrollToBottom();
     console.error("AI API Error:", error?.response?.data || error);

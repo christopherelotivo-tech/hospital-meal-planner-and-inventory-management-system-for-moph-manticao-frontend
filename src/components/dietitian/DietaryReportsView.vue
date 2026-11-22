@@ -376,12 +376,18 @@ const downloadCSV = () => {
     csvContent += "Category Breakdown\n";
     csvContent += "Category,Total Spent (PHP),% of Total,Volume (kg)\n";
     provincialData.value.categories.forEach(c => {
-      csvContent += `"${c.name}",${c.spent},${(c.spent/provincialData.value.totalBudget*100).toFixed(1)}%,${c.volume}\n`;
+      const pct = provincialData.value.totalExpenditure > 0
+        ? ((c.spent / provincialData.value.totalExpenditure) * 100).toFixed(1)
+        : '0.0';
+      csvContent += `"${String(c.name || '').replace(/"/g, '""')}",${c.spent},${pct}%,${c.volume}\n`;
     });
     csvContent += "\nItemized Purchase Log\n";
-    csvContent += "Date,Market Location,Items Purchased,OR/DV Ref,Total Amount\n";
+    csvContent += "Date,Purchasing Officer,Items Purchased,Notes/Reference,Total Amount\n";
     provincialData.value.logs.forEach(l => {
-      csvContent += `"${l.date}","${l.location}","${l.items}","${l.ref}",${l.amount}\n`;
+      const safeOfficer = String(l.officer || 'N/A').replace(/"/g, '""');
+      const safeItems = String(l.items || '').replace(/"/g, '""');
+      const safeNotes = String(l.notes || '-').replace(/"/g, '""');
+      csvContent += `"${l.date || ''}","${safeOfficer}","${safeItems}","${safeNotes}",${l.amount}\n`;
     });
   } else {
     csvContent += "DOH Statistical & Dietary Census Report\n";

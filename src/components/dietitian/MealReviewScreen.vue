@@ -469,12 +469,12 @@
                     v-if="!isRowProceeded(row) && row.assignment"
                     type="button"
                     @click="handleProceed(row)"
-                    :disabled="row.audit.hasConflict || isProceeding"
+                    :disabled="row.audit.hasConflict || !row.audit.isComplete || isProceeding"
                     class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all shadow-2xs flex items-center space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap"
-                    :class="row.audit.hasConflict 
+                    :class="(row.audit.hasConflict || !row.audit.isComplete)
                       ? 'bg-gray-100 text-gray-400 border border-gray-200' 
                       : 'bg-emerald-600 text-white hover:bg-emerald-700'"
-                    :title="row.audit.hasConflict ? 'Cannot proceed: fix conflict first' : 'Proceed to kitchen production'"
+                    :title="row.audit.hasConflict ? 'Cannot proceed: fix conflict first' : (!row.audit.isComplete ? 'Cannot proceed: meal plan is incomplete' : 'Proceed to kitchen production')"
                   >
                     <span>Proceed</span>
                   </button>
@@ -1455,9 +1455,9 @@ const isSavingQuickEdit = ref(false);
 const isProceedAllModalOpen = ref(false);
 const isProceedingAll = ref(false);
 
-// Eligible to Proceed rows for selectedDate (Assigned, Not Proceeded, No Allergen/Rx Conflict)
+// Eligible to Proceed rows for selectedDate (Assigned, Complete, Not Proceeded, No Allergen/Rx Conflict)
 const eligibleToProceedRows = computed(() => {
-  return reviewRows.value.filter(row => row.assignment && !isRowProceeded(row) && !row.audit.hasConflict);
+  return reviewRows.value.filter(row => row.assignment && row.audit.isComplete && !isRowProceeded(row) && !row.audit.hasConflict);
 });
 const eligibleToProceedCount = computed(() => eligibleToProceedRows.value.length);
 
@@ -1506,18 +1506,18 @@ function printReviewRoster() {
 
 // Handle Proceed action (Locks meal, greys out edit & done buttons)
 async function handleProceed(row) {
-  if (!row || !row.assignment || row.audit.hasConflict || isRowProceeded(row)) return;
+  if (!row || !row.assignment || !row.audit.isComplete || row.audit.hasConflict || isRowProceeded(row)) return;
 
   isProceeding.value = true;
   const key = `${selectedDate.value}_${row.patient.id}`;
 
   try {
-    // Update assignment status to 'preparing' in backend so it locks and dispatches
+    // Update assignment status to 'preparing' in backend so it re-verifies conflicts, locks, and dispatches
     if (row.assignment.id && !String(row.assignment.id).startsWith('MA')) {
       await api.patch(`/meal-assignments/${row.assignment.id}/status`, { status: 'preparing' });
     }
     
-    // Update local reactive state
+    // Update local reactive state only after backend succeeds
     row.assignment.status = 'preparing';
     proceededKeys.value.add(key);
     saveProceededState();
@@ -1528,11 +1528,7 @@ async function handleProceed(row) {
     }, 3000);
   } catch (err) {
     console.error('Failed to proceed meal:', err);
-    // Even if status route has minor issue, register local lock
-    row.assignment.status = 'preparing';
-    proceededKeys.value.add(key);
-    saveProceededState();
-    proceedToast.value = `Tray for ${row.patient.name} proceeded to kitchen production.`;
+    alert(err.response?.data?.message || `Failed to proceed meal tray for ${row.patient.name}. Please resolve any issues and try again.`);
   } finally {
     isProceeding.value = false;
   }
@@ -1551,23 +1547,13 @@ function getDishConflictResult(dishName, patientAllergies, patientRestrictions) 
   return evaluateDishConflicts(dish, patientAllergies, patientRestrictions, inventory, mappings);
 }
 
-// Dish calorie calculator
+// Dish calorie calculator (portion-scaled across Breakfast, Lunch, and Dinner)
 function calculateTotalCalories(assignment) {
   if (!assignment) return 0;
-  const items = [
-    assignment.breakfastCarb, assignment.breakfastProtein, assignment.breakfastSide,
-    assignment.lunchCarb, assignment.lunchProtein, assignment.lunchSide,
-    assignment.dinnerCarb, assignment.dinnerProtein, assignment.dinnerSide
-  ].filter(Boolean);
-
-  let cals = 0;
-  items.forEach(name => {
-    const d = dataStore.dishes.find(dish => dish.name === name);
-    if (d && d.calories) {
-      cals += Number(d.calories);
-    }
-  });
-  return cals;
+  const bCals = calculateMealSlotCalories(assignment.breakfastCarb, assignment.breakfastProtein, assignment.breakfastSide, assignment.breakfastPortion);
+  const lCals = calculateMealSlotCalories(assignment.lunchCarb, assignment.lunchProtein, assignment.lunchSide, assignment.lunchPortion);
+  const dCals = calculateMealSlotCalories(assignment.dinnerCarb, assignment.dinnerProtein, assignment.dinnerSide, assignment.dinnerPortion);
+  return bCals + lCals + dCals;
 }
 
 // Review Data Generator
@@ -1706,7 +1692,9 @@ const filteredRows = computed(() => {
     }
 
     const rowSt = getRowStatus(row);
-    if (filterStatus.value === 'needs_review') {
+    if (filterStatus.value === 'conflict') {
+      return row.audit.hasConflict;
+    } else if (filterStatus.value === 'needs_review') {
       return rowSt.code === 'needs_review';
     } else if (filterStatus.value === 'ready') {
       return rowSt.code === 'ready';
@@ -1734,16 +1722,20 @@ const filteredRows = computed(() => {
   });
 });
 
-// Summary KPI Statistics (Simplified: Ready, Needs Review, Proceeded)
+// Summary KPI Statistics (Simplified: Ready, Needs Review, Proceeded, Conflict Count)
 const auditStats = computed(() => {
   const rows = reviewRows.value;
   const total = rows.length;
   let readyCount = 0;
   let needsReviewCount = 0;
   let proceededCount = 0;
+  let conflictCount = 0;
   let totalCost = 0;
 
   rows.forEach(r => {
+    if (r.audit.hasConflict) {
+      conflictCount++;
+    }
     const st = getRowStatus(r);
     if (st.code === 'proceeded') {
       proceededCount++;
@@ -1764,6 +1756,7 @@ const auditStats = computed(() => {
     readyCount,
     needsReviewCount,
     proceededCount,
+    conflictCount,
     totalCost,
     completePercent,
     avgCost
@@ -1925,18 +1918,14 @@ async function executeProceedAll() {
   const count = rows.length;
 
   try {
-    // 1. Call consolidated proceed endpoint in backend
+    // 1. Call consolidated proceed endpoint in backend (re-verifies safety conflicts and completeness)
     const realIds = rows.map(r => r.assignment.id).filter(id => id && !String(id).startsWith('MA'));
-    try {
-      await api.post('/meal-assignments/proceed', {
-        date: selectedDate.value,
-        assignment_ids: realIds.length > 0 ? realIds : undefined
-      });
-    } catch (e) {
-      console.warn('Backend bulk proceed endpoint note:', e);
-    }
+    await api.post('/meal-assignments/proceed', {
+      date: selectedDate.value,
+      assignment_ids: realIds.length > 0 ? realIds : undefined
+    });
 
-    // 2. Mark local row assignments as preparing & save proceeded keys
+    // 2. Mark local row assignments as preparing & save proceeded keys only after backend succeeds
     rows.forEach((row) => {
       const key = `${selectedDate.value}_${row.patient.id}`;
       row.assignment.status = 'preparing';
@@ -1952,7 +1941,7 @@ async function executeProceedAll() {
     closeProceedAllModal();
   } catch (err) {
     console.error('Failed to proceed all meals:', err);
-    saveProceededState();
+    alert(err.response?.data?.message || 'Failed to proceed meals to kitchen production. Please check for safety conflicts or incomplete trays.');
     closeProceedAllModal();
   } finally {
     isProceedingAll.value = false;

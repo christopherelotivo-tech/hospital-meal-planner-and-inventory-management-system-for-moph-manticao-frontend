@@ -213,11 +213,11 @@ export const useDataStore = defineStore('data', () => {
       const payload = {
         name: dish.name,
         category: dish.mealType ? dish.mealType.toLowerCase() : 'lunch',
-        dietary_type: (dish.dietCategories && dish.dietCategories.length > 0) ? dish.dietCategories.join(', ') : 'Normal Diet (Regular Diet)',
-        cost: parseFloat(dish.cost || 0),
+        dietary_type: (dish.dietCategories && dish.dietCategories.length > 0) ? dish.dietCategories.join(', ') : '',
+        cost: parseFloat(dish.cost ?? 0),
         calories: parseInt(dish.calories || 0),
         description: dish.description || null,
-        component_type: dish.componentType || 'Protein/Viand',
+        component_type: dish.componentType || '',
         protein: parseFloat(dish.protein || 0),
         carbs: parseFloat(dish.carbs || 0),
         fat: parseFloat(dish.fat || 0),
@@ -229,6 +229,7 @@ export const useDataStore = defineStore('data', () => {
       await fetchDishes(); // Refresh list
     } catch (e) {
       console.error('Error adding dish:', e);
+      throw e;
     }
   }
 
@@ -243,11 +244,11 @@ export const useDataStore = defineStore('data', () => {
       const payload = {
         name: updates.name,
         category: updates.mealType ? updates.mealType.toLowerCase() : 'lunch',
-        dietary_type: (updates.dietCategories && updates.dietCategories.length > 0) ? updates.dietCategories.join(', ') : 'Normal Diet (Regular Diet)',
-        cost: parseFloat(updates.cost || 0),
+        dietary_type: (updates.dietCategories && updates.dietCategories.length > 0) ? updates.dietCategories.join(', ') : '',
+        cost: parseFloat(updates.cost ?? 0),
         calories: parseInt(updates.calories || 0),
         description: updates.description || null,
-        component_type: updates.componentType || 'Protein/Viand',
+        component_type: updates.componentType || '',
         protein: parseFloat(updates.protein || 0),
         carbs: parseFloat(updates.carbs || 0),
         fat: parseFloat(updates.fat || 0),
@@ -259,6 +260,7 @@ export const useDataStore = defineStore('data', () => {
       await fetchDishes(); // Refresh list
     } catch (e) {
       console.error('Error updating dish:', e);
+      throw e;
     }
   }
 
@@ -268,6 +270,7 @@ export const useDataStore = defineStore('data', () => {
       await fetchDishes(); // Refresh list
     } catch (e) {
       console.error('Error deleting dish:', e);
+      throw e;
     }
   }
 
@@ -1247,6 +1250,7 @@ export const useDataStore = defineStore('data', () => {
       await fetchIngredients();
     } catch (e) {
       console.error('Error logging purchase order:', e);
+      throw e;
     }
   }
 
@@ -1402,6 +1406,7 @@ export const useDataStore = defineStore('data', () => {
       await fetchUsers();
     } catch (e) {
       console.error('Error deleting user:', e);
+      throw e;
     }
   }
 

@@ -66,13 +66,23 @@ const router = createRouter({
 
 });
 
+const rolePortalMap = {
+  'Admissions Admin': '/admissions',
+  'Doctor': '/doctor',
+  'Dietitian': '/dietitian',
+  'Purchasing Officer': '/purchasing-officer',
+  'Kitchen Staff': '/kitchen-staff',
+  'Food Server': '/food-server'
+};
+
 router.beforeEach((to, _from, next) => {
   const authStore = useAuthStore();
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next('/select-role');
   } else if (to.meta.role && authStore.currentUser?.role !== to.meta.role) {
-    next('/select-role');
+    const homePortal = rolePortalMap[authStore.currentUser?.role] || '/select-role';
+    next(homePortal);
   } else {
     next();
   }

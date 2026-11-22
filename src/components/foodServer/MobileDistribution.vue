@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <!-- Camera Modal -->
-    <div v-if="cameraOpen && !scannedRoom" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
+    <div v-if="cameraOpen && !scannedWard" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
       <div class="bg-white rounded-lg w-full max-w-2xl">
         <div class="bg-amber-500 text-white p-4 flex items-center justify-between">
           <h3 class="font-semibold text-lg">QR Scanner</h3>
@@ -11,7 +11,8 @@
         </div>
         <div class="p-6 space-y-4">
           <div id="qr-reader" class="w-full rounded-lg bg-black overflow-hidden relative"></div>
-          <p class="text-sm text-gray-600 text-center">Point your camera at the Ward QR code to scan</p>
+          <p v-if="cameraError" class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3 text-center font-medium">{{ cameraError }}</p>
+          <p v-else class="text-sm text-gray-600 text-center">Point your camera at the Ward QR code to scan</p>
           <div class="flex gap-3 justify-end">
             <button @click="simulateScan" class="px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600">
               Simulate Scan
@@ -33,10 +34,11 @@
         </button>
       </div>
       <div class="p-6 space-y-4">
+        <div v-if="Object.keys(sampleWards).length === 0" class="bg-white rounded-lg shadow p-8 text-center text-sm text-gray-500">No eligible active meals to distribute for {{ currentShift }}.</div>
         <div v-for="wardData in Object.values(sampleWards)" :key="wardData.ward" class="bg-white rounded-lg shadow p-4 flex justify-between items-center">
           <div>
             <div class="font-semibold">{{ wardData.ward }}</div>
-            <div class="text-sm text-gray-600 truncate max-w-[200px]">{{ wardData.patientName }}</div>
+            <div class="text-sm text-gray-600">{{ wardData.patients.length }} active inpatient{{ wardData.patients.length !== 1 ? 's' : '' }}</div>
           </div>
           <button
             :disabled="isWardServed(wardData.ward)"
@@ -204,6 +206,7 @@ import { Html5Qrcode } from 'html5-qrcode';
 const dataStore = useDataStore();
 const authStore = useAuthStore();
 const cameraOpen = ref(false);
+const cameraError = ref('');
 const scannedWard = ref(null);
 const currentPatientIndex = ref(0);
 const lastScannedIndex = ref(-1);
@@ -212,10 +215,13 @@ let html5QrCode = null;
   
 const currentShift = ref('breakfast'); // 'breakfast', 'lunch', 'dinner'
 
+const activeInpatients = computed(() => dataStore.patients.filter(p => p.status === 'Active' && p.admissionType !== 'Outpatient'));
 const allAssignments = computed(() => {
   const today = getLocalDateStr();
   return dataStore.mealAssignments.filter(m => {
-    if (m.date !== today) return false;
+    const statusField = currentShift.value + 'Status';
+    const activeIds = new Set(activeInpatients.value.map(p => p.id));
+    if (m.date !== today || !activeIds.has(m.patientId) || m.status === 'pending' || m.status === 'cancelled' || m[statusField] === 'cancelled') return false;
     return m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
   });
 });
@@ -224,7 +230,7 @@ const sampleWards = computed(() => {
   const wards = {};
   
   allAssignments.value.forEach(assignment => {
-    const patient = dataStore.patients.find(p => p.id === assignment.patientId);
+    const patient = activeInpatients.value.find(p => p.id === assignment.patientId);
     if (patient) {
       const wardName = patient.ward || 'Unassigned Ward';
       if (!wards[wardName]) {
@@ -269,6 +275,7 @@ function getPatientShiftMealItem(patientId, type) {
 }
 
 async function openCamera() {
+  cameraError.value = '';
   cameraOpen.value = true;
 
   // Wait for DOM to update
@@ -288,7 +295,9 @@ async function openCamera() {
     }
   ).catch(err => {
     console.error("Failed to start scanner", err);
+    cameraError.value = 'Unable to start camera. Check camera permissions/HTTPS, or use Simulate Scan below.';
     alert('Unable to start camera.');
+    return;
     cameraOpen.value = false;
   });
 }
@@ -298,11 +307,11 @@ function processScan(decodedText) {
   const selectedWard = decodedText.trim(); // Expecting something like "Male Ward"
 
   // Get patients for this selected ward who have pending meals
-  let wardPatients = dataStore.patients.filter(p => 
+  let wardPatients = activeInpatients.value.filter(p => 
     (p.ward === selectedWard || (!p.ward && selectedWard === 'Unassigned Ward')) &&
     dataStore.mealAssignments.some(m => {
       const statusField = currentShift.value + 'Status';
-      return m.patientId === p.id && m.date === today && m.status !== 'pending' && m[statusField] !== 'served' && m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
+      return m.patientId === p.id && m.date === today && m.status !== 'pending' && m.status !== 'cancelled' && m[statusField] !== 'cancelled' && m[statusField] !== 'served' && m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
     })
   );
 
@@ -349,7 +358,7 @@ function simulateScan() {
     allAssignments.value.forEach(m => {
       const statusField = currentShift.value + 'Status';
       if (m[statusField] !== 'served') {
-        const p = dataStore.patients.find(pat => pat.id === m.patientId);
+        const p = activeInpatients.value.find(pat => pat.id === m.patientId);
         if (p) {
           pendingWards.add(p.ward || 'Unassigned Ward');
         }
@@ -407,6 +416,8 @@ async function markHandheldServed(ward) {
     await dataStore.bulkUpdateWardStatus(ward, today, 'served', currentShift.value);
   } catch (e) {
     console.error(e);
+    alert(e.response?.data?.message || 'Failed to update ward serving status. Please check connection and try again.');
+    return;
   }
 
   // Check if ALL wards are now served
@@ -431,6 +442,8 @@ async function markAllServed() {
       await dataStore.bulkUpdateWardStatus(scannedWard.value.ward, today, 'served', currentShift.value);
     } catch (e) {
       console.error(e);
+    alert(e.response?.data?.message || 'Failed to update ward serving status. Please check connection and try again.');
+    return;
     }
   }
 
@@ -444,7 +457,7 @@ async function markAllServed() {
     allAssignments.value.forEach(m => {
       const statusField = currentShift.value + 'Status';
       if (m[statusField] !== 'served') {
-        const p = dataStore.patients.find(pat => pat.id === m.patientId);
+        const p = activeInpatients.value.find(pat => pat.id === m.patientId);
         if (p) {
           pendingWards.add(p.ward || 'Unassigned Ward');
         }
