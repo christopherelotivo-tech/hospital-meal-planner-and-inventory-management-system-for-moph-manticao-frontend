@@ -194,7 +194,6 @@ onMounted(async () => {
   document.addEventListener('click', closeDropdown);
   await Promise.all([
     dataStore.fetchPatients(),
-    dataStore.fetchOutpatientHistory(),
     dataStore.fetchUsers(),
     dataStore.fetchActivityLogs(),
     dataStore.fetchWards(),

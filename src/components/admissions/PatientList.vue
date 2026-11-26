@@ -131,7 +131,7 @@
               v-for="patient in paginatedPatients" 
               :key="patient.id" 
               @click="viewPatientDetails(patient)"
-              class="hover:bg-emerald-50/40 transition-colors cursor-pointer group"
+              class="hover:bg-gray-50/80 transition-colors cursor-pointer group"
               title="Click to view details, edit patient profile or medical information"
             >
               <td class="pl-5 pr-2.5 py-3.5">
@@ -139,21 +139,23 @@
                   <button 
                     type="button"
                     @click.stop="viewPatientDetails(patient)" 
-                    class="font-bold text-[#00a67e] text-[13px] leading-snug group-hover:underline text-left focus:outline-none cursor-pointer"
+                    class="font-semibold text-gray-900 group-hover:text-[#007a5e] text-[13px] leading-snug group-hover:underline text-left focus:outline-none cursor-pointer transition-colors"
                   >
                     {{ patient.name }}
                   </button>
                   <span
                     v-if="patient.admissionType === 'Outpatient'"
-                    class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700"
                     title="Outpatient: Visible only to Admissions Admin"
                   >
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                     Outpatient
                   </span>
                   <span
                     v-else-if="patient.admissionType && patient.admissionType !== 'Inpatient'"
-                    class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600"
                   >
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                     {{ patient.admissionType }}
                   </span>
                 </div>
@@ -161,10 +163,10 @@
               <td class="px-2 py-3.5 text-xs text-gray-600 text-center whitespace-nowrap">
                 {{ patient.age }}
               </td>
-              <td class="px-2.5 py-3.5">
+              <td class="px-2.5 py-3.5 text-left">
                 <span
-                  class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold leading-tight text-center"
-                  :class="patient.ward === 'N/A' ? 'bg-gray-100 text-gray-500' : 'bg-[#e6f4f1] text-[#00a67e]'"
+                  class="text-xs font-medium leading-snug block text-left"
+                  :class="!patient.ward || patient.ward === 'N/A' ? 'text-gray-400 italic' : 'text-gray-700'"
                 >
                   {{ patient.ward || patient.room || 'N/A' }}
                 </span>
@@ -172,7 +174,7 @@
               <td class="px-2.5 py-3.5 text-xs text-gray-600 font-medium leading-snug">
                 {{ patient.physician }}
               </td>
-              <td class="px-2.5 py-3.5 text-[13px] font-bold text-gray-900 leading-snug">
+              <td class="px-2.5 py-3.5 text-[13px] font-semibold text-gray-900 leading-snug">
                 {{ patient.condition }}
               </td>
               <td class="px-2.5 py-3.5 text-xs text-gray-600 leading-snug">
@@ -180,16 +182,16 @@
               </td>
               <td class="px-2.5 py-3.5 whitespace-nowrap">
                 <span
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
+                  class="inline-flex items-center text-xs font-semibold"
                   :class="{
-                    'bg-[#e6f4f1] text-[#00a67e]': patient.status === 'Active',
-                    'bg-yellow-50 text-yellow-600': patient.status === 'Pending',
-                    'bg-gray-100 text-gray-600': patient.status === 'Discharged'
+                    'text-gray-800': patient.status === 'Active',
+                    'text-amber-700': patient.status === 'Pending',
+                    'text-gray-500': patient.status === 'Discharged'
                   }"
                 >
-                  <span class="w-1.5 h-1.5 rounded-full mr-1.5" :class="{
-                    'bg-[#00a67e]': patient.status === 'Active',
-                    'bg-yellow-500': patient.status === 'Pending',
+                  <span class="w-2 h-2 rounded-full mr-1.5 shrink-0" :class="{
+                    'bg-emerald-500': patient.status === 'Active',
+                    'bg-amber-500': patient.status === 'Pending',
                     'bg-gray-400': patient.status === 'Discharged'
                   }"></span>
                   {{ patient.status === 'Active' ? 'Admitted' : patient.status }}

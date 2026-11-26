@@ -324,8 +324,8 @@
               </td>
 
               <!-- Col 2: Room / Ward -->
-              <td class="px-2.5 py-2.5 align-middle">
-                <span class="font-bold text-indigo-700 bg-indigo-50/80 px-2 py-0.5 rounded-md border border-indigo-100 text-[11px] truncate inline-block max-w-full">
+              <td class="px-2.5 py-2.5 align-middle text-left">
+                <span class="font-medium text-gray-700 text-xs truncate block max-w-full text-left">
                   {{ row.patient.ward || row.patient.room || 'No Ward' }}
                 </span>
                 <div v-if="row.patient.bed" class="text-[10px] text-gray-500 font-medium mt-0.5">
@@ -336,8 +336,9 @@
               <!-- Col 3: Prescribed Diet -->
               <td class="px-2.5 py-2.5 align-middle">
                 <div v-if="row.prescription" class="space-y-0.5">
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 truncate max-w-full">
-                    {{ row.prescription.dietType }}
+                  <span class="inline-flex items-center text-[11px] font-semibold text-gray-800 max-w-full">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
+                    <span class="truncate">{{ row.prescription.dietType }}</span>
                   </span>
                   <div v-if="row.allergiesList.length > 0" class="truncate text-[10px] text-rose-600 font-bold" :title="'Allergies: ' + row.allergiesList.join(', ')">
                     🚫 {{ row.allergiesList.join(', ') }}
@@ -356,22 +357,25 @@
               <td class="px-2 py-2.5 align-middle">
                 <span 
                   v-if="row.assignment && (row.assignment.assignmentType === 'individual' || row.assignment.assignment_type === 'individual')"
-                  class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 shrink-0"
+                  class="inline-flex items-center text-[11px] font-semibold text-gray-700 shrink-0"
                   title="Assigned individually in Step 1"
                 >
-                  👤 Individual
+                  <span class="w-2 h-2 rounded-full bg-purple-500 mr-1.5 shrink-0"></span>
+                  Individual
                 </span>
                 <span 
                   v-else-if="row.assignment && (row.assignment.assignmentType === 'bulk' || row.assignment.assignment_type === 'bulk')"
-                  class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200 shrink-0"
+                  class="inline-flex items-center text-[11px] font-semibold text-gray-700 shrink-0"
                   title="Generated in Bulk Production in Step 2"
                 >
-                  📦 Bulk
+                  <span class="w-2 h-2 rounded-full bg-blue-500 mr-1.5 shrink-0"></span>
+                  Bulk
                 </span>
                 <span 
                   v-else
-                  class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-gray-100 text-gray-500 border border-gray-200 shrink-0"
+                  class="inline-flex items-center text-[11px] font-medium text-gray-400 shrink-0"
                 >
+                  <span class="w-2 h-2 rounded-full bg-gray-300 mr-1.5 shrink-0"></span>
                   Unassigned
                 </span>
               </td>

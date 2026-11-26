@@ -21,7 +21,7 @@
 
         <div class="flex items-center space-x-3 shrink-0">
           <button
-            @click="refreshHistory"
+            @click="refreshHistory(true)"
             :disabled="isLoading"
             class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-xs font-bold transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer"
             title="Refresh History"
@@ -204,30 +204,30 @@
                 <td class="px-3 py-3.5 whitespace-nowrap">
                   <span
                     v-if="record.admission_type === 'Emergency'"
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"
+                    class="inline-flex items-center text-xs font-semibold text-gray-800"
                   >
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5"></span>
+                    <span class="w-2 h-2 rounded-full bg-rose-500 mr-1.5 shrink-0"></span>
                     Emergency
                   </span>
                   <span
                     v-else-if="record.admission_type === 'Inpatient'"
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    class="inline-flex items-center text-xs font-semibold text-gray-800"
                   >
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
                     Inpatient
                   </span>
                   <span
                     v-else-if="record.admission_type === 'Transfer'"
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                    class="inline-flex items-center text-xs font-semibold text-gray-800"
                   >
-                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mr-1.5"></span>
+                    <span class="w-2 h-2 rounded-full bg-indigo-500 mr-1.5 shrink-0"></span>
                     Transfer
                   </span>
                   <span
                     v-else
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                    class="inline-flex items-center text-xs font-semibold text-gray-800"
                   >
-                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5"></span>
+                    <span class="w-2 h-2 rounded-full bg-blue-500 mr-1.5 shrink-0"></span>
                     {{ record.admission_type || 'Outpatient' }}
                   </span>
                 </td>
@@ -244,7 +244,8 @@
                     <div class="text-gray-800 font-semibold">{{ formatDatePart(record.discharge_date) }}</div>
                     <div class="text-[10px] text-gray-400">{{ formatTimePart(record.discharge_date) }}</div>
                   </div>
-                  <span v-else class="inline-flex items-center text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                  <span v-else class="inline-flex items-center text-xs font-medium text-gray-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
                     Active / Admitted
                   </span>
                 </td>
@@ -252,18 +253,18 @@
                 <!-- 5. Status (Only in Patient History) -->
                 <td v-if="filterMode === 'history'" class="px-3 py-3.5 whitespace-nowrap">
                   <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
-                    :class="record.status === 'Discharged' ? 'bg-gray-100 text-gray-700 border border-gray-200' : 'bg-emerald-50 text-[#00a67e] border border-emerald-200'"
+                    class="inline-flex items-center text-xs font-semibold"
+                    :class="record.status === 'Discharged' ? 'text-gray-500' : 'text-gray-800'"
                   >
                     <span
-                      class="w-1.5 h-1.5 rounded-full mr-1.5"
-                      :class="record.status === 'Discharged' ? 'bg-gray-400' : 'bg-[#00a67e]'"
+                      class="w-2 h-2 rounded-full mr-1.5 shrink-0"
+                      :class="record.status === 'Discharged' ? 'bg-gray-400' : 'bg-emerald-500'"
                     ></span>
                     {{ record.status }}
                   </span>
                   <span
                     v-if="record.current_patient_status === 'admitted' && record.status === 'Discharged'"
-                    class="block text-[10px] text-emerald-600 font-bold mt-0.5"
+                    class="block text-[10px] text-emerald-700 font-medium mt-0.5"
                   >
                     ● Readmitted to Census
                   </span>
@@ -590,6 +591,18 @@
   </div>
 </template>
 
+<script>
+// Keep last viewed paginated table data across sidebar tab switches so the screen
+// displays immediately without blanking out while silently refreshing in the background.
+const outpatientHistoryCache = {
+  history: { page: 1, perPage: 10, rows: [], total: 0, lastPage: 1 },
+  ready: { page: 1, perPage: 10, rows: [], total: 0, lastPage: 1 },
+  historyTotalCount: 0,
+  readyTotalCount: 0,
+  hasLoaded: false
+};
+</script>
+
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
@@ -632,25 +645,26 @@ const statusFilter = ref('all'); // 'all', 'admitted', 'discharged'
 const dateSortOrder = ref('latest'); // 'latest', 'earliest'
 
 // Independent server-side pagination states for Patient History vs Ready for Readmission
+// Hydrated from module cache so sidebar navigation never blanks out the table
 const tableStates = ref({
   history: {
-    page: 1,
-    perPage: 10,
-    rows: [],
-    total: 0,
-    lastPage: 1
+    page: outpatientHistoryCache.history.page,
+    perPage: outpatientHistoryCache.history.perPage,
+    rows: [...outpatientHistoryCache.history.rows],
+    total: outpatientHistoryCache.history.total,
+    lastPage: outpatientHistoryCache.history.lastPage
   },
   ready: {
-    page: 1,
-    perPage: 10,
-    rows: [],
-    total: 0,
-    lastPage: 1
+    page: outpatientHistoryCache.ready.page,
+    perPage: outpatientHistoryCache.ready.perPage,
+    rows: [...outpatientHistoryCache.ready.rows],
+    total: outpatientHistoryCache.ready.total,
+    lastPage: outpatientHistoryCache.ready.lastPage
   }
 });
 
-const historyTotalCount = ref(0);
-const readyTotalCount = ref(0);
+const historyTotalCount = ref(outpatientHistoryCache.historyTotalCount);
+const readyTotalCount = ref(outpatientHistoryCache.readyTotalCount);
 let searchDebounceTimer = null;
 let latestFetchSeq = 0;
 let suppressFilterWatch = false;
@@ -665,7 +679,10 @@ async function fetchActiveTablePage(targetMode = filterMode.value) {
   if (!state) return;
 
   const seq = ++latestFetchSeq;
-  isTableLoading.value = true;
+  const hadCachedRows = state.rows.length > 0;
+  if (!hadCachedRows) {
+    isTableLoading.value = true;
+  }
   try {
     const res = await dataStore.fetchPaginatedPatientHistory({
       mode: targetMode,
@@ -689,6 +706,20 @@ async function fetchActiveTablePage(targetMode = filterMode.value) {
     if (res?.counts) {
       historyTotalCount.value = Number(res.counts.history_total ?? historyTotalCount.value);
       readyTotalCount.value = Number(res.counts.ready_total ?? readyTotalCount.value);
+    }
+
+    // Save unfiltered default state in cache for instant re-entry
+    if (!searchQuery.value.trim() && (targetMode !== 'history' || statusFilter.value === 'all') && dateSortOrder.value === 'latest') {
+      outpatientHistoryCache[targetMode] = {
+        page: state.page,
+        perPage: state.perPage,
+        rows: [...state.rows],
+        total: state.total,
+        lastPage: state.lastPage
+      };
+      outpatientHistoryCache.historyTotalCount = historyTotalCount.value;
+      outpatientHistoryCache.readyTotalCount = readyTotalCount.value;
+      outpatientHistoryCache.hasLoaded = true;
     }
   } catch (err) {
     console.error('Error loading paginated patient history:', err);
@@ -820,19 +851,26 @@ function isWardFull(ward) {
 }
 
 onMounted(async () => {
-  await refreshHistory();
+  await refreshHistory(false);
 });
 
-async function refreshHistory() {
+async function refreshHistory(forceAll = false) {
   isLoading.value = true;
   try {
-    await Promise.all([
-      fetchActiveTablePage(filterMode.value),
-      dataStore.fetchPatients(),
-      dataStore.fetchWards(),
-      dataStore.fetchUsers(),
-      dataStore.fetchMedicalTerms()
-    ]);
+    const tasks = [fetchActiveTablePage(filterMode.value)];
+    if (forceAll || !dataStore.patients?.length) {
+      tasks.push(dataStore.fetchPatients());
+    }
+    if (forceAll || !dataStore.wards?.length) {
+      tasks.push(dataStore.fetchWards());
+    }
+    if (forceAll || !dataStore.users?.length) {
+      tasks.push(dataStore.fetchUsers());
+    }
+    if (forceAll || !dataStore.medicalTerms?.diagnoses?.length) {
+      tasks.push(dataStore.fetchMedicalTerms());
+    }
+    await Promise.all(tasks);
   } catch (err) {
     console.error('Error refreshing history:', err);
   } finally {

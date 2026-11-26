@@ -260,7 +260,8 @@
           <div v-for="ing in dataStore.inventory" :key="ing.id" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
             <div class="flex justify-between items-start mb-2">
               <h4 class="font-bold text-slate-800 capitalize text-lg">{{ ing.name }}</h4>
-              <span class="text-xs font-bold px-2.5 py-1 rounded-full" :class="ing.status === 'Low Stock' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'">
+              <span class="inline-flex items-center text-xs font-semibold" :class="ing.status === 'Low Stock' ? 'text-red-700' : 'text-slate-700'">
+                <span class="w-2 h-2 rounded-full mr-1.5 shrink-0" :class="ing.status === 'Low Stock' ? 'bg-red-500' : 'bg-emerald-500'"></span>
                 {{ ing.status }}
               </span>
             </div>
@@ -298,15 +299,14 @@
             <tbody class="divide-y divide-slate-100">
               <tr v-for="ing in dataStore.inventory" :key="ing.id" class="hover:bg-slate-50 transition-colors">
                 <td class="py-3 px-5 text-sm font-semibold text-slate-800 capitalize">{{ ing.name }}</td>
-                <td class="py-3 px-5">
-                  <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                    {{ ing.category || 'Other' }}
-                  </span>
+                <td class="py-3 px-5 text-xs font-medium text-slate-600">
+                  {{ ing.category || 'Other' }}
                 </td>
                 <td class="py-3 px-5 text-sm font-bold text-purple-700">{{ ing.quantity }}</td>
                 <td class="py-3 px-5 text-sm text-slate-500">{{ ing.unit }}</td>
                 <td class="py-3 px-5">
-                  <span class="text-xs font-bold px-2.5 py-1 rounded-full" :class="ing.status === 'Low Stock' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'">
+                  <span class="inline-flex items-center text-xs font-semibold" :class="ing.status === 'Low Stock' ? 'text-red-700' : 'text-slate-700'">
+                    <span class="w-2 h-2 rounded-full mr-1.5 shrink-0" :class="ing.status === 'Low Stock' ? 'bg-red-500' : 'bg-emerald-500'"></span>
                     {{ ing.status }}
                   </span>
                 </td>

@@ -92,15 +92,16 @@
                 </button>
                 <div class="text-[10px] text-gray-400 mt-0.5">ID: {{ item.patient.id }}</div>
               </td>
-              <td class="px-6 py-4 text-sm text-gray-600">{{ item.patient.ward || item.patient.room || 'N/A' }}</td>
-              <td class="px-6 py-4 text-sm text-blue-600 font-medium">{{ item.patient.condition }}</td>
+              <td class="px-6 py-4 text-sm text-gray-700 text-left">{{ item.patient.ward || item.patient.room || 'N/A' }}</td>
+              <td class="px-6 py-4 text-sm text-gray-800 font-medium">{{ item.patient.condition }}</td>
               <td class="px-6 py-4">
-                <span v-if="item.prescription" class="inline-flex items-center text-xs font-medium text-green-700">
-                  <LinkIcon :size="12" class="mr-1" />
+                <span v-if="item.prescription" class="inline-flex items-center text-xs font-semibold text-gray-800">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
                   {{ item.prescription.dietType }}
                 </span>
-                <span v-else class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-50 text-yellow-700 border border-yellow-200">
-                  <AlertCircle :size="12" class="mr-1" /> Not Prescribed
+                <span v-else class="inline-flex items-center text-xs font-medium text-amber-700">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>
+                  Not Prescribed
                 </span>
               </td>
               <td class="px-6 py-4 text-xs">

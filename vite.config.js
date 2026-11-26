@@ -13,7 +13,15 @@ export default defineConfig({
   server: {
     host: true,
     watch: {
-      ignored: ['**/.git/**', '**/node_modules/**', '**/dist/**', '**/.temp*/**']
+      ignored: [
+        '**/.git/**',
+        '**/node_modules/**',
+        '**/dist/**',
+        '**/.temp*/**',
+        '**/*.docx',
+        '**/*.md',
+        '**/~$*'
+      ]
     },
     proxy: {
       '/api': {

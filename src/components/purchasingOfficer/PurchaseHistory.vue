@@ -245,6 +245,20 @@
   </div>
 </template>
 
+<script>
+// Keep last viewed unfiltered purchase page cached across sidebar tab switches
+// so returning to Purchase History renders immediately without blanking out.
+const purchaseHistoryCache = {
+  records: [],
+  currentPage: 1,
+  perPage: 15,
+  totalPages: 1,
+  filteredTotal: 0,
+  totalUnfiltered: 0,
+  monthlyTotal: null
+};
+</script>
+
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
@@ -289,14 +303,14 @@ const isVoiding = ref(false);
 const showVoidConfirm = ref(false);
 const orderToVoid = ref(null);
 
-// Paginated server-filtered state
-const displayedOrders = ref([]);
-const currentPage = ref(1);
-const perPage = ref(15);
-const totalPages = ref(1);
-const filteredTotal = ref(0);
-const totalUnfiltered = ref(0);
-const serverMonthlyTotal = ref(null);
+// Paginated server-filtered state (hydrated from cache for instant sidebar re-entry)
+const displayedOrders = ref([...purchaseHistoryCache.records]);
+const currentPage = ref(purchaseHistoryCache.currentPage);
+const perPage = ref(purchaseHistoryCache.perPage);
+const totalPages = ref(purchaseHistoryCache.totalPages);
+const filteredTotal = ref(purchaseHistoryCache.filteredTotal);
+const totalUnfiltered = ref(purchaseHistoryCache.totalUnfiltered);
+const serverMonthlyTotal = ref(purchaseHistoryCache.monthlyTotal);
 const isLoading = ref(false);
 const loadError = ref('');
 
@@ -428,7 +442,9 @@ async function loadFilteredPurchases() {
   activeController = controller;
   const seq = ++requestSeq;
 
-  isLoading.value = true;
+  if (displayedOrders.value.length === 0) {
+    isLoading.value = true;
+  }
   loadError.value = '';
 
   try {
@@ -449,6 +465,16 @@ async function loadFilteredPurchases() {
     totalUnfiltered.value = result.totalUnfiltered;
     if (result.monthlyTotal !== null) {
       serverMonthlyTotal.value = result.monthlyTotal;
+    }
+
+    if (!hasActiveSearchOrFilters.value) {
+      purchaseHistoryCache.records = [...result.records];
+      purchaseHistoryCache.currentPage = result.currentPage;
+      purchaseHistoryCache.perPage = perPage.value;
+      purchaseHistoryCache.totalPages = result.lastPage;
+      purchaseHistoryCache.filteredTotal = result.total;
+      purchaseHistoryCache.totalUnfiltered = result.totalUnfiltered;
+      purchaseHistoryCache.monthlyTotal = serverMonthlyTotal.value;
     }
   } catch (err) {
     if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || err?.name === 'AbortError') {

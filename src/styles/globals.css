@@ -24,9 +24,9 @@ html {
   --color-foodserver: #06b6d4;
 }
 
-/* Base Styles */
+/* Base Styles — Industry-Standard Clinical Typography (Poppins + Inter) */
 body {
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   margin: 0;
@@ -34,37 +34,45 @@ body {
 }
 
 /* ==========================================
-   PORTAL FONT SYSTEM
+   PORTAL FONT SYSTEM (Formal Hospital Standard)
    ========================================== */
 
-/* Caprasimo — Big display headlines (page titles, hero) */
+/* Primary Display & Page Titles — Poppins */
 .font-caprasimo {
-  font-family: 'Caprasimo', cursive;
+  font-family: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
-/* Candal — Buttons, nav labels, card titles */
+/* Brand & Section Titles — Poppins */
 .font-candal {
-  font-family: 'Candal', sans-serif;
+  font-family: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-/* DM Serif Display — Subheadings, slogans, trust bands */
+/* Subheadings & Profile Names — Poppins */
 .font-dm-serif {
-  font-family: 'DM Serif Display', serif;
+  font-family: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 600;
 }
 
-/* DM Sans — Body text, descriptions (global default) */
+/* Body Text & Descriptions — Inter */
 .font-dm-sans {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-/* DM Mono — Tags, labels, bullets, metadata */
+/* Metadata, Role Subtitles & Numeric Labels — Inter (Tabular Nums) */
 .font-dm-mono {
-  font-family: 'DM Mono', monospace;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Legacy brand-font → now Candal */
+/* Legacy brand-font → Poppins */
 .brand-font {
-  font-family: 'Candal', sans-serif;
+  font-family: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /* Heading Defaults */
@@ -74,6 +82,7 @@ h3,
 h4,
 h5,
 h6 {
+  font-family: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-weight: 600;
   margin: 0;
 }

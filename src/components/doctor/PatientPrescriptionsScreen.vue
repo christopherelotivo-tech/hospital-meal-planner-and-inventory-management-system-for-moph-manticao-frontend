@@ -125,7 +125,7 @@
               <td class="px-6 py-4 align-top">
                 <button 
                   @click="openPatientDetailsModal(item.patient)"
-                  class="font-bold text-blue-600 hover:text-blue-800 hover:underline text-left focus:outline-none transition-colors"
+                  class="font-semibold text-gray-900 hover:text-blue-700 hover:underline text-left focus:outline-none transition-colors"
                 >
                   {{ item.patient.name }}
                 </button>
@@ -139,8 +139,8 @@
                 {{ item.patient.age }} / {{ item.patient.gender }}
               </td>
 
-              <td class="px-6 py-4 align-top">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">
+              <td class="px-6 py-4 align-top text-left">
+                <span class="text-xs font-medium text-gray-700 leading-snug block text-left">
                   {{ item.patient.ward || item.patient.room || 'N/A' }}
                 </span>
               </td>
@@ -151,8 +151,8 @@
 
               <td class="px-6 py-4 align-top">
                 <div v-if="item.prescription">
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">
-                    <LinkIcon :size="12" class="mr-1" />
+                  <span class="inline-flex items-center text-xs font-semibold text-gray-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
                     {{ item.prescription.dietType }}
                   </span>
                   <p class="text-[11px] text-gray-500 mt-1 max-w-[200px] truncate" :title="item.prescription.medicalOrders">
@@ -160,8 +160,8 @@
                   </p>
                 </div>
                 <div v-else>
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#fffdf0] text-yellow-700 border border-yellow-200">
-                    <AlertCircle :size="12" class="mr-1" />
+                  <span class="inline-flex items-center text-xs font-medium text-amber-700">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>
                     Not Prescribed
                   </span>
                 </div>

@@ -112,9 +112,10 @@ const authStore = useAuthStore();
 const dataStore = useDataStore();
 const { currentShortDate, currentTime } = useRealtimeClock();
 
-// Silent role-aware auto-sync on tab focus + every 15s across devices/tabs
-const SYNC_INTERVAL_MS = 15000;
-const MIN_SYNC_GAP_MS = 2500;
+// Silent role-aware auto-sync on tab focus + every 45s across devices/tabs
+// (Avoids saturating single-threaded dev servers when multiple portal devices are connected)
+const SYNC_INTERVAL_MS = 45000;
+const MIN_SYNC_GAP_MS = 10000;
 let syncTimer = null;
 let isSyncing = false;
 let lastSyncAt = 0;
@@ -140,16 +141,13 @@ async function syncPortalData() {
         dataStore.fetchPatients(),
         dataStore.fetchWards(),
         dataStore.fetchUsers(),
-        dataStore.fetchMedicalTerms(),
-        dataStore.fetchActivityLogs(),
-        dataStore.fetchNotifications('Admissions Admin')
+        dataStore.fetchActivityLogs()
       );
     } else if (role === 'Doctor') {
       tasks.push(
         dataStore.fetchPatients(),
         dataStore.fetchActivityLogs(),
-        dataStore.fetchMealAssignments(today),
-        dataStore.fetchNotifications('Doctor')
+        dataStore.fetchMealAssignments(today)
       );
     } else if (role === 'Dietitian') {
       tasks.push(
@@ -157,8 +155,7 @@ async function syncPortalData() {
         dataStore.fetchMealAssignments(dataStore.activeMealDate || today),
         dataStore.fetchDishes(),
         dataStore.fetchIngredients(),
-        dataStore.fetchSettings(),
-        dataStore.fetchNotifications('Dietitian')
+        dataStore.fetchSettings()
       );
     } else if (role === 'Purchasing Officer') {
       tasks.push(
@@ -166,8 +163,7 @@ async function syncPortalData() {
         dataStore.fetchDishes(),
         dataStore.fetchMealAssignments(today),
         dataStore.fetchPurchaseHistory(),
-        dataStore.fetchStockMovementLogs(),
-        dataStore.fetchNotifications('Purchasing Officer')
+        dataStore.fetchStockMovementLogs()
       );
     } else if (role === 'Kitchen Staff') {
       tasks.push(
@@ -176,14 +172,12 @@ async function syncPortalData() {
         dataStore.fetchMealAssignments(today),
         dataStore.fetchIngredients(),
         dataStore.fetchStockMovementLogs(),
-        dataStore.fetchPurchaseHistory(),
-        dataStore.fetchNotifications('Kitchen Staff')
+        dataStore.fetchPurchaseHistory()
       );
     } else if (role === 'Food Server') {
       tasks.push(
         dataStore.fetchPatients(),
-        dataStore.fetchMealAssignments(today),
-        dataStore.fetchNotifications('Food Server')
+        dataStore.fetchMealAssignments(today)
       );
     }
 
