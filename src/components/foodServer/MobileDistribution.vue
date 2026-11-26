@@ -1,49 +1,164 @@
 <template>
   <div class="space-y-6">
     <!-- Camera Modal -->
-    <div v-if="cameraOpen && !scannedWard" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg w-full max-w-2xl">
-        <div class="bg-amber-500 text-white p-4 flex items-center justify-between">
-          <h3 class="font-semibold text-lg">QR Scanner</h3>
-          <button @click="closeCamera" class="hover:bg-amber-600 p-1 rounded">
-            <X :size="24" />
+    <div
+      v-if="cameraOpen && !scannedWard"
+      class="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+      @click.self="closeCamera"
+    >
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden border border-gray-200">
+        <!-- Modal Header -->
+        <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-5 py-4 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <QrCode :size="20" />
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-bold text-base leading-tight">Ward QR Scanner</h3>
+              <p class="text-xs text-amber-50/90 mt-0.5">
+                Active Shift: <span class="font-bold capitalize">{{ currentShift }}</span>
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="closeCamera"
+            class="hover:bg-white/20 p-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+            aria-label="Close QR Scanner"
+          >
+            <X :size="20" />
           </button>
         </div>
-        <div class="p-6 space-y-4">
-          <div id="qr-reader" class="w-full rounded-lg bg-black overflow-hidden relative"></div>
-          <p v-if="cameraError" class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3 text-center font-medium">{{ cameraError }}</p>
-          <p v-else class="text-sm text-gray-600 text-center">Point your camera at the Ward QR code to scan</p>
-          <div class="flex gap-3 justify-end">
-            <button @click="simulateScan" class="px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600">
-              Simulate Scan
-            </button>
-            <button @click="closeCamera" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-semibold hover:bg-gray-50">
-              Close Scanner
-            </button>
+
+        <!-- Modal Body -->
+        <div class="p-5 space-y-4 overflow-y-auto flex-1">
+          <!-- Camera Viewport -->
+          <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner">
+            <div id="qr-reader" class="w-full min-h-[220px] bg-slate-950"></div>
+
+            <!-- Paused Cooldown Pill Overlay -->
+            <div
+              v-if="isScannerPaused && !cameraError"
+              class="absolute inset-0 bg-slate-950/60 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center pointer-events-none"
+            >
+              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs font-bold shadow-md">
+                <Clock :size="14" class="text-amber-600" />
+                <span>Scanner paused briefly...</span>
+              </span>
+            </div>
           </div>
+
+          <!-- Camera Unavailable Error Card -->
+          <div
+            v-if="cameraError"
+            class="rounded-xl bg-red-50 border border-red-200 p-4 flex items-start gap-3"
+            role="alert"
+          >
+            <div class="w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
+              <AlertCircle :size="18" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="text-sm font-bold text-red-800">Camera Unavailable</h4>
+              <p class="text-xs text-red-700 mt-0.5 leading-relaxed">{{ cameraError }}</p>
+            </div>
+          </div>
+
+          <!-- Inline Scan Feedback Card (Invalid QR / No Pending Meals / Already Served) -->
+          <div
+            v-if="scanFeedback"
+            class="rounded-xl border p-4 flex items-start gap-3 transition-all"
+            :class="scanFeedbackCardClasses"
+            role="status"
+          >
+            <div
+              class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+              :class="scanFeedbackIconClasses"
+            >
+              <AlertCircle v-if="scanFeedback.type === 'invalid'" :size="18" />
+              <CheckCircle2 v-else-if="scanFeedback.type === 'served'" :size="18" />
+              <AlertTriangle v-else :size="18" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="text-sm font-bold leading-snug" :class="scanFeedbackTitleClasses">
+                  {{ scanFeedback.title }}
+                </h4>
+                <button
+                  type="button"
+                  @click="resumeScannerNow"
+                  class="text-[11px] font-bold underline shrink-0 cursor-pointer"
+                  :class="scanFeedbackActionClasses"
+                >
+                  {{ cameraError ? 'Dismiss' : 'Scan Again' }}
+                </button>
+              </div>
+              <p class="text-xs mt-1 leading-relaxed break-words" :class="scanFeedbackBodyClasses">
+                {{ scanFeedback.message }}
+              </p>
+              <p
+                v-if="scanFeedback.scannedValue"
+                class="mt-2 inline-block max-w-full truncate px-2 py-0.5 rounded bg-white/80 border text-[11px] font-mono"
+                :class="scanFeedbackCodeClasses"
+                :title="scanFeedback.scannedValue"
+              >
+                Scanned: {{ formatScannedPreview(scanFeedback.scannedValue) }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Default Helper Prompt -->
+          <div v-if="!cameraError && !scanFeedback" class="flex items-center justify-center gap-2 text-xs text-gray-500 bg-gray-50 border border-gray-200/80 rounded-xl px-3.5 py-2.5 text-center">
+            <Info :size="15" class="text-amber-500 shrink-0" />
+            <span>Point your camera at a registered hospital Ward QR code to inspect {{ currentShift }} trays.</span>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+          <button
+            type="button"
+            @click="simulateScan"
+            class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
+          >
+            Simulate Scan
+          </button>
+          <button
+            type="button"
+            @click="closeCamera"
+            class="px-4 py-2 bg-white border border-gray-300 rounded-xl text-gray-700 text-sm font-semibold hover:bg-gray-100 transition-colors cursor-pointer"
+          >
+            Close Scanner
+          </button>
         </div>
       </div>
     </div>
 
     <!-- Handheld Mode View -->
-    <div v-if="handheldMode" class="min-h-screen bg-gray-50">
-      <div class="bg-amber-600 text-white p-4 flex items-center justify-between">
-        <h3 class="text-lg font-semibold">Handheld Distribution</h3>
-        <button @click="closeHandheld" class="hover:bg-amber-700 p-1 rounded">
-          <X :size="24" />
+    <div v-if="handheldMode" class="min-h-screen bg-gray-50 pb-24 md:pb-6">
+      <div class="bg-amber-600 text-white p-4 flex items-center justify-between rounded-t-xl">
+        <div>
+          <h3 class="text-lg font-semibold leading-tight">Handheld Distribution</h3>
+          <p class="text-xs text-amber-100 capitalize">{{ currentShift }} Shift</p>
+        </div>
+        <button @click="closeHandheld" class="hover:bg-amber-700 p-1.5 rounded-lg transition-colors cursor-pointer">
+          <X :size="22" />
         </button>
       </div>
-      <div class="p-6 space-y-4">
-        <div v-if="Object.keys(sampleWards).length === 0" class="bg-white rounded-lg shadow p-8 text-center text-sm text-gray-500">No eligible active meals to distribute for {{ currentShift }}.</div>
-        <div v-for="wardData in Object.values(sampleWards)" :key="wardData.ward" class="bg-white rounded-lg shadow p-4 flex justify-between items-center">
+      <div class="p-5 space-y-3">
+        <div v-if="Object.keys(sampleWards).length === 0" class="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center">
+          <AlertTriangle :size="32" class="mx-auto text-amber-400 mb-2" />
+          <p class="text-sm font-semibold text-gray-700">No eligible active meals to distribute for {{ currentShift }}.</p>
+          <p class="text-xs text-gray-500 mt-1">Switch shifts or check back once Kitchen Staff completes production.</p>
+        </div>
+        <div v-for="wardData in Object.values(sampleWards)" :key="wardData.ward" class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex justify-between items-center gap-3">
           <div>
-            <div class="font-semibold">{{ wardData.ward }}</div>
-            <div class="text-sm text-gray-600">{{ wardData.patients.length }} active inpatient{{ wardData.patients.length !== 1 ? 's' : '' }}</div>
+            <div class="font-bold text-gray-900">{{ wardData.ward }}</div>
+            <div class="text-xs text-gray-500 mt-0.5">{{ wardData.patients.length }} active inpatient{{ wardData.patients.length !== 1 ? 's' : '' }}</div>
           </div>
           <button
             :disabled="isUpdatingWard || isWardServed(wardData.ward)"
             @click="markHandheldServed(wardData.ward)"
-            class="px-4 py-2 bg-teal-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm">
+            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors cursor-pointer shrink-0">
             {{ isWardServed(wardData.ward) ? 'Served' : (isUpdatingWard ? 'Updating...' : 'Mark Served') }}
           </button>
         </div>
@@ -51,23 +166,23 @@
     </div>
 
     <!-- Ward Detail View (After Scanning) -->
-    <div v-if="scannedWard" class="min-h-screen bg-gray-50 flex flex-col">
+    <div v-if="scannedWard" class="min-h-screen bg-gray-50 flex flex-col pb-24 md:pb-6">
       <!-- Header -->
-      <div class="bg-teal-600 text-white p-4 text-center shrink-0">
-        <button @click="backToScanner" class="flex items-center gap-2 text-white hover:text-teal-100 mb-2">
+      <div class="bg-teal-600 text-white p-4 text-center shrink-0 rounded-t-xl">
+        <button @click="backToScanner" class="flex items-center gap-2 text-white hover:text-teal-100 mb-2 cursor-pointer">
           <span>←</span>
           <span class="text-sm font-semibold">Back to Scanner</span>
         </button>
         <h2 class="text-3xl font-bold">{{ scannedWard.ward }}</h2>
         <div class="mt-2 text-teal-100 font-medium text-sm flex items-center justify-center gap-2">
-          <span>{{ scannedWard.patients.length }} Patients for {{ currentShift.charAt(0).toUpperCase() + currentShift.slice(1) }}</span>
+          <span>{{ scannedWard.patients.length }} Patient{{ scannedWard.patients.length === 1 ? '' : 's' }} for {{ currentShift.charAt(0).toUpperCase() + currentShift.slice(1) }}</span>
         </div>
       </div>
 
       <!-- Content List -->
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
         <!-- Info Box -->
-        <div class="bg-cyan-50 border-2 border-cyan-400 rounded-lg p-3 flex gap-3 text-cyan-800">
+        <div class="bg-cyan-50 border-2 border-cyan-400 rounded-xl p-3 flex gap-3 text-cyan-800">
           <Info class="flex-shrink-0 mt-0.5" :size="20" />
           <p class="text-xs font-medium leading-relaxed">Verify diet type and allergies for all patients before marking the ward as served.</p>
         </div>
@@ -127,54 +242,55 @@
       </div>
 
       <!-- Fixed Bottom Action Bar -->
-      <div class="bg-white border-t border-gray-200 p-4 shrink-0 flex gap-3 pb-8">
-        <button 
-          @click="markAllServed" 
-          class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg transition active:scale-95"
+      <div class="bg-white border-t border-gray-200 p-4 shrink-0 flex gap-3 pb-6">
+        <button
+          @click="markAllServed"
+          :disabled="isUpdatingWard"
+          class="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg transition active:scale-95 cursor-pointer"
         >
           <CheckCircle2 :size="24" />
-          Mark Ward as Served
+          {{ isUpdatingWard ? 'Recording Distribution...' : 'Mark Ward as Served' }}
         </button>
       </div>
     </div>
 
     <!-- Initial View -->
-    <div v-if="!cameraOpen && !scannedWard && !handheldMode" class="bg-gray-50 flex flex-col h-[calc(100vh-100px)] min-h-[500px]">
-        <div class="p-6 pb-2 text-center">
-          <h2 class="text-2xl font-bold text-gray-900">Welcome back, Food Server {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
-          <p class="text-sm text-gray-500 mt-1">Ready to deliver meals.</p>
-        
+    <div v-if="!cameraOpen && !scannedWard && !handheldMode" class="bg-gray-50 flex flex-col min-h-[calc(100vh-140px)] pb-24 md:pb-6">
+      <div class="p-6 pb-2 text-center">
+        <h2 class="text-2xl font-bold text-gray-900">Welcome back, Food Server {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
+        <p class="text-sm text-gray-500 mt-1">Ready to deliver meals.</p>
+
         <!-- Shift Selector -->
-        <div class="mt-4 bg-white rounded-lg p-2 border border-gray-200 shadow-sm inline-flex mx-auto">
-          <button 
+        <div class="mt-4 bg-white rounded-xl p-1.5 border border-gray-200 shadow-sm inline-flex mx-auto">
+          <button
             @click="currentShift = 'breakfast'"
-            class="px-4 py-2 rounded-md text-sm font-bold transition-colors"
+            class="px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer"
             :class="currentShift === 'breakfast' ? 'bg-amber-100 text-amber-800' : 'text-gray-500 hover:bg-gray-50'"
           >
             Breakfast
           </button>
-          <button 
+          <button
             @click="currentShift = 'lunch'"
-            class="px-4 py-2 rounded-md text-sm font-bold transition-colors"
+            class="px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer"
             :class="currentShift === 'lunch' ? 'bg-amber-100 text-amber-800' : 'text-gray-500 hover:bg-gray-50'"
           >
             Lunch
           </button>
-          <button 
+          <button
             @click="currentShift = 'dinner'"
-            class="px-4 py-2 rounded-md text-sm font-bold transition-colors"
+            class="px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer"
             :class="currentShift === 'dinner' ? 'bg-amber-100 text-amber-800' : 'text-gray-500 hover:bg-gray-50'"
           >
             Dinner
           </button>
         </div>
       </div>
-      
-      <div class="flex-1 flex flex-col items-center justify-center p-6 space-y-6">
+
+      <div class="flex-1 flex flex-col items-center justify-center p-6 space-y-5">
         <!-- Massive QR Scanner Button -->
-        <button 
-          @click="openCamera" 
-          class="w-full max-w-sm aspect-square bg-gradient-to-br from-amber-500 to-orange-600 rounded-3xl shadow-xl flex flex-col items-center justify-center text-white transition-transform active:scale-95 focus:outline-none focus:ring-4 focus:ring-amber-300"
+        <button
+          @click="openCamera"
+          class="w-full max-w-sm aspect-square bg-gradient-to-br from-amber-500 to-orange-600 rounded-3xl shadow-xl flex flex-col items-center justify-center text-white transition-transform active:scale-95 focus:outline-none focus:ring-4 focus:ring-amber-300 cursor-pointer"
         >
           <div class="bg-white/20 p-6 rounded-full mb-6">
             <QrCode :size="80" stroke-width="1.5" />
@@ -184,9 +300,9 @@
         </button>
 
         <!-- Secondary Handheld Button -->
-        <button 
-          @click="openHandheld" 
-          class="w-full max-w-sm bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex items-center justify-center space-x-3 text-gray-700 hover:bg-gray-50 transition-colors active:scale-95"
+        <button
+          @click="openHandheld"
+          class="w-full max-w-sm bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex items-center justify-center space-x-3 text-gray-700 hover:bg-gray-50 transition-colors active:scale-95 cursor-pointer"
         >
           <Smartphone :size="20" class="text-gray-400" />
           <span class="font-semibold">Manual Distribution List</span>
@@ -197,43 +313,68 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { QrCode, Smartphone, X, Info, CheckCircle2 } from 'lucide-vue-next';
+import { ref, computed, onUnmounted } from 'vue';
+import { QrCode, Smartphone, X, Info, CheckCircle2, AlertCircle, AlertTriangle, Clock } from 'lucide-vue-next';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
-import { useDialog } from '@/composables/useDialog';
 import { useToast } from '@/composables/useToast';
 import { Html5Qrcode } from 'html5-qrcode';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
-const dialog = useDialog();
 const toast = useToast();
+
 const isUpdatingWard = ref(false);
 const cameraOpen = ref(false);
 const cameraError = ref('');
+const scanFeedback = ref(null); // { type: 'invalid' | 'empty' | 'served', title, message, scannedValue }
+const isScannerPaused = ref(false);
 const scannedWard = ref(null);
-const currentPatientIndex = ref(0);
 const lastScannedIndex = ref(-1);
 const handheldMode = ref(false);
+
 let html5QrCode = null;
-  
+let resumeTimeoutId = null;
+
 const currentShift = ref('breakfast'); // 'breakfast', 'lunch', 'dinner'
 
-const activeInpatients = computed(() => dataStore.patients.filter(p => p.status === 'Active' && p.admissionType !== 'Outpatient'));
+const shiftDisplayLabel = computed(() => currentShift.value.charAt(0).toUpperCase() + currentShift.value.slice(1));
+
+const activeInpatients = computed(() =>
+  dataStore.patients.filter(p => p.status === 'Active' && p.admissionType !== 'Outpatient')
+);
+
 const allAssignments = computed(() => {
   const today = getLocalDateStr();
+  const statusField = currentShift.value + 'Status';
+  const activeIds = new Set(activeInpatients.value.map(p => p.id));
   return dataStore.mealAssignments.filter(m => {
-    const statusField = currentShift.value + 'Status';
-    const activeIds = new Set(activeInpatients.value.map(p => p.id));
     if (m.date !== today || !activeIds.has(m.patientId) || m.status === 'pending' || m.status === 'cancelled' || m[statusField] === 'cancelled') return false;
     return m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
   });
 });
 
+// Authoritative lookup map of known hospital wards (DB wards + wards assigned to active inpatients)
+const knownWardMap = computed(() => {
+  const map = new Map();
+  (dataStore.wards || []).forEach(w => {
+    const clean = String(w?.name || '').trim();
+    if (clean) map.set(clean.toLowerCase(), clean);
+  });
+  activeInpatients.value.forEach(p => {
+    const clean = String(p?.ward || '').trim();
+    if (clean) {
+      if (!map.has(clean.toLowerCase())) map.set(clean.toLowerCase(), clean);
+    } else {
+      map.set('unassigned ward', 'Unassigned Ward');
+    }
+  });
+  return map;
+});
+
 const sampleWards = computed(() => {
   const wards = {};
-  
+
   allAssignments.value.forEach(assignment => {
     const patient = activeInpatients.value.find(p => p.id === assignment.patientId);
     if (patient) {
@@ -252,12 +393,53 @@ const sampleWards = computed(() => {
   return wards;
 });
 
+const scanFeedbackCardClasses = computed(() => {
+  if (scanFeedback.value?.type === 'invalid') return 'bg-red-50 border-red-200';
+  if (scanFeedback.value?.type === 'served') return 'bg-emerald-50 border-emerald-200';
+  return 'bg-amber-50 border-amber-200';
+});
+
+const scanFeedbackIconClasses = computed(() => {
+  if (scanFeedback.value?.type === 'invalid') return 'bg-red-100 text-red-600';
+  if (scanFeedback.value?.type === 'served') return 'bg-emerald-100 text-emerald-600';
+  return 'bg-amber-100 text-amber-600';
+});
+
+const scanFeedbackTitleClasses = computed(() => {
+  if (scanFeedback.value?.type === 'invalid') return 'text-red-800';
+  if (scanFeedback.value?.type === 'served') return 'text-emerald-900';
+  return 'text-amber-900';
+});
+
+const scanFeedbackBodyClasses = computed(() => {
+  if (scanFeedback.value?.type === 'invalid') return 'text-red-700';
+  if (scanFeedback.value?.type === 'served') return 'text-emerald-800';
+  return 'text-amber-800';
+});
+
+const scanFeedbackActionClasses = computed(() => {
+  if (scanFeedback.value?.type === 'invalid') return 'text-red-700 hover:text-red-900';
+  if (scanFeedback.value?.type === 'served') return 'text-emerald-700 hover:text-emerald-900';
+  return 'text-amber-800 hover:text-amber-950';
+});
+
+const scanFeedbackCodeClasses = computed(() => {
+  if (scanFeedback.value?.type === 'invalid') return 'border-red-200 text-red-700';
+  if (scanFeedback.value?.type === 'served') return 'border-emerald-200 text-emerald-700';
+  return 'border-amber-200 text-amber-800';
+});
+
+function formatScannedPreview(raw) {
+  const clean = String(raw || '').trim();
+  return clean.length > 52 ? `${clean.slice(0, 49)}...` : clean;
+}
+
 function isWardServed(wardName) {
   if (!sampleWards.value[wardName]) return false;
-  
+
   const wardPatients = sampleWards.value[wardName].patients;
   const statusField = currentShift.value + 'Status';
-  
+
   for (const p of wardPatients) {
     const m = allAssignments.value.find(ma => ma.patientId === p.id);
     if (m && m[statusField] !== 'served') {
@@ -279,69 +461,171 @@ function getPatientShiftMealItem(patientId, type) {
   return meal[fieldName] || 'None';
 }
 
+function clearResumeTimer() {
+  if (resumeTimeoutId) {
+    clearTimeout(resumeTimeoutId);
+    resumeTimeoutId = null;
+  }
+}
+
+function pauseScannerBriefly() {
+  clearResumeTimer();
+  isScannerPaused.value = true;
+
+  if (html5QrCode) {
+    try {
+      html5QrCode.pause();
+    } catch (_) {}
+  }
+
+  resumeTimeoutId = setTimeout(() => {
+    resumeTimeoutId = null;
+    isScannerPaused.value = false;
+    if (html5QrCode && cameraOpen.value) {
+      try {
+        html5QrCode.resume();
+      } catch (_) {}
+    }
+  }, 2500);
+}
+
+function resumeScannerNow() {
+  clearResumeTimer();
+  scanFeedback.value = null;
+  isScannerPaused.value = false;
+  if (html5QrCode && cameraOpen.value) {
+    try {
+      html5QrCode.resume();
+    } catch (_) {}
+  }
+}
+
 async function openCamera() {
+  clearResumeTimer();
   cameraError.value = '';
+  scanFeedback.value = null;
+  isScannerPaused.value = false;
   cameraOpen.value = true;
 
-  // Wait for DOM to update
+  // Ensure wards are available for distinguishing valid hospital wards vs unrecognized QR codes
+  if (!dataStore.wards || dataStore.wards.length === 0) {
+    dataStore.fetchWards();
+  }
+
+  // Wait for DOM to mount #qr-reader
   await new Promise((resolve) => setTimeout(resolve, 100));
+  if (!cameraOpen.value) return;
 
-  html5QrCode = new Html5Qrcode("qr-reader");
-
-  html5QrCode.start(
-    { facingMode: "environment" },
-    { fps: 10, qrbox: { width: 250, height: 250 } },
-    (decodedText) => {
-      // Success!
-      processScan(decodedText);
-    },
-    (errorMessage) => {
-      // Ignore errors (it fires constantly when it doesn't see a QR code)
-    }
-  ).catch(err => {
-    console.error("Failed to start scanner", err);
-    cameraError.value = 'Unable to start camera. Check camera permissions/HTTPS, or use Simulate Scan below.';
-    dialog.alert({
-      title: 'Camera Unavailable',
-      message: 'Unable to start camera.',
-      description: 'Check camera permissions/HTTPS, or use Simulate Scan below.',
-      variant: 'error',
-      confirmText: 'OK'
-    });
-    return;
-  });
+  try {
+    html5QrCode = new Html5Qrcode('qr-reader');
+    await html5QrCode.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 240, height: 240 } },
+      (decodedText) => {
+        if (isScannerPaused.value) return;
+        processScan(decodedText);
+      },
+      () => {
+        // Ignore continuous frame decode misses while scanning
+      }
+    );
+  } catch (err) {
+    console.error('Failed to start scanner', err);
+    cameraError.value = 'Unable to access the device camera. Check camera permissions or HTTPS connection, or use Simulate Scan below.';
+  }
 }
 
 function processScan(decodedText) {
   const today = getLocalDateStr();
-  const selectedWard = decodedText.trim(); // Expecting something like "Male Ward"
+  const rawScanned = String(decodedText || '').trim();
+  const statusField = currentShift.value + 'Status';
+  const shiftLabel = shiftDisplayLabel.value;
 
-  // Get patients for this selected ward who have pending meals
-  let wardPatients = activeInpatients.value.filter(p => 
-    (p.ward === selectedWard || (!p.ward && selectedWard === 'Unassigned Ward')) &&
-    dataStore.mealAssignments.some(m => {
-      const statusField = currentShift.value + 'Status';
-      return m.patientId === p.id && m.date === today && m.status !== 'pending' && m.status !== 'cancelled' && m[statusField] !== 'cancelled' && m[statusField] !== 'served' && m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
-    })
+  // 1. Validate whether the scanned QR corresponds to a recognized hospital ward
+  const matchedWardName = knownWardMap.value.get(rawScanned.toLowerCase()) || null;
+
+  if (!rawScanned || !matchedWardName) {
+    const preview = formatScannedPreview(rawScanned || '(empty QR)');
+    scanFeedback.value = {
+      type: 'invalid',
+      title: 'Invalid Ward QR Code',
+      message: 'This QR code does not match any registered hospital ward. Please scan an official Ward QR code.',
+      scannedValue: rawScanned || '(empty)'
+    };
+    pauseScannerBriefly();
+    toast.warning(
+      'Invalid Ward QR Code',
+      `"${preview}" is not a recognized hospital ward.`
+    );
+    return;
+  }
+
+  const selectedWard = matchedWardName;
+
+  // 2. Find active inpatients in this ward who have eligible, unserved meals for the selected shift
+  const wardInpatients = activeInpatients.value.filter(
+    p => (p.ward ? p.ward.trim().toLowerCase() === selectedWard.toLowerCase() : selectedWard === 'Unassigned Ward')
+  );
+
+  const wardPatients = wardInpatients.filter(p =>
+    dataStore.mealAssignments.some(m =>
+      m.patientId === p.id &&
+      m.date === today &&
+      m.status !== 'pending' &&
+      m.status !== 'cancelled' &&
+      m[statusField] !== 'cancelled' &&
+      m[statusField] !== 'served' &&
+      m[currentShift.value] &&
+      m[currentShift.value] !== 'None Assigned'
+    )
   );
 
   wardPatients.sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
 
   if (wardPatients.length === 0) {
-    // Pause scanner briefly so it does not repeatedly trigger while notice displays
-    if (html5QrCode) {
-      try { html5QrCode.pause(); } catch (_) {}
-      setTimeout(() => {
-        try { html5QrCode.resume(); } catch (_) {}
-      }, 2500);
-    }
-    toast.info(
-      'No Pending Meals',
-      `No pending meals were found for ${selectedWard}.`
+    // Distinguish between "all eligible meals already served" vs "no eligible meals dispatched yet"
+    const hasAlreadyServedMeals = wardInpatients.some(p =>
+      dataStore.mealAssignments.some(m =>
+        m.patientId === p.id &&
+        m.date === today &&
+        m.status !== 'pending' &&
+        m.status !== 'cancelled' &&
+        m[statusField] === 'served' &&
+        m[currentShift.value] &&
+        m[currentShift.value] !== 'None Assigned'
+      )
     );
+
+    if (hasAlreadyServedMeals) {
+      scanFeedback.value = {
+        type: 'served',
+        title: `${selectedWard} Already Served`,
+        message: `All eligible ${shiftLabel} meals for ${selectedWard} have already been marked as served.`,
+        scannedValue: selectedWard
+      };
+      pauseScannerBriefly();
+      toast.info(
+        'Ward Already Served',
+        `All eligible ${shiftLabel} meals for ${selectedWard} have already been served.`
+      );
+    } else {
+      scanFeedback.value = {
+        type: 'empty',
+        title: 'No Pending Meals Found',
+        message: `${selectedWard} currently has no eligible unserved ${shiftLabel} meals ready for distribution.`,
+        scannedValue: selectedWard
+      };
+      pauseScannerBriefly();
+      toast.info(
+        'No Pending Meals',
+        `No pending ${shiftLabel} meals were found for ${selectedWard}.`
+      );
+    }
     return;
   }
 
+  // 3. Valid ward with eligible unserved meals — open Ward Detail View
+  scanFeedback.value = null;
   const patientsWithDetails = wardPatients.map(patient => {
     const rx = dataStore.prescriptions
       .filter(p => p.patientId === patient.id)
@@ -366,47 +650,61 @@ function processScan(decodedText) {
 }
 
 function simulateScan() {
-    const today = getLocalDateStr();
-    
-    // Find unserved wards
-    const pendingWards = new Set();
-    allAssignments.value.forEach(m => {
-      const statusField = currentShift.value + 'Status';
-      if (m[statusField] !== 'served') {
-        const p = activeInpatients.value.find(pat => pat.id === m.patientId);
-        if (p) {
-          pendingWards.add(p.ward || 'Unassigned Ward');
-        }
-      }
-    });
+  const statusField = currentShift.value + 'Status';
+  const shiftLabel = shiftDisplayLabel.value;
 
-    const wards = Array.from(pendingWards);
-    
-    if (wards.length === 0) {
-      closeCamera();
-      toast.info(
-        'No Pending Meals',
-        'No pending meals are available to scan for this shift.'
-      );
-      return;
+  // Find unserved wards
+  const pendingWards = new Set();
+  allAssignments.value.forEach(m => {
+    if (m[statusField] !== 'served') {
+      const p = activeInpatients.value.find(pat => pat.id === m.patientId);
+      if (p) {
+        pendingWards.add(p.ward || 'Unassigned Ward');
+      }
     }
-    
-    lastScannedIndex.value = (lastScannedIndex.value + 1) % wards.length;
-    const selectedWard = wards[lastScannedIndex.value];
-    
-    // Pass it directly to processScan since the new logic is very similar
-    processScan(selectedWard);
+  });
+
+  const wards = Array.from(pendingWards);
+
+  if (wards.length === 0) {
+    scanFeedback.value = {
+      type: 'empty',
+      title: 'No Pending Meals Available',
+      message: `There are no unserved ${shiftLabel} meals remaining to scan across all wards.`,
+      scannedValue: ''
+    };
+    toast.info(
+      'No Pending Meals',
+      `No pending ${shiftLabel} meals are available to scan for this shift.`
+    );
+    return;
+  }
+
+  lastScannedIndex.value = (lastScannedIndex.value + 1) % wards.length;
+  const selectedWard = wards[lastScannedIndex.value];
+
+  processScan(selectedWard);
 }
 
 function closeCamera() {
+  clearResumeTimer();
   cameraOpen.value = false;
+  isScannerPaused.value = false;
+  scanFeedback.value = null;
+  cameraError.value = '';
+
   if (html5QrCode) {
-    html5QrCode.stop().then(() => {
-      html5QrCode.clear();
-      html5QrCode = null;
-    }).catch(err => {
-      console.error("Failed to stop scanner", err);
-    });
+    const instance = html5QrCode;
+    html5QrCode = null;
+    try {
+      Promise.resolve(instance.stop())
+        .then(() => instance.clear())
+        .catch(() => {
+          try { instance.clear(); } catch (_) {}
+        });
+    } catch (_) {
+      try { instance.clear(); } catch (__) {}
+    }
   }
 }
 
@@ -416,9 +714,8 @@ function backToScanner() {
 }
 
 function openHandheld() {
+  closeCamera();
   handheldMode.value = true;
-  // exit any scanning session
-  cameraOpen.value = false;
   scannedWard.value = null;
 }
 
@@ -429,10 +726,9 @@ function closeHandheld() {
 async function markHandheldServed(ward) {
   if (isUpdatingWard.value) return;
   const today = getLocalDateStr();
-  const shiftLabel = currentShift.value.charAt(0).toUpperCase() + currentShift.value.slice(1);
+  const shiftLabel = shiftDisplayLabel.value;
   isUpdatingWard.value = true;
-  
-  // Call the bulk update endpoint instead of looping
+
   try {
     await dataStore.bulkUpdateWardStatus(ward, today, 'served', currentShift.value);
   } catch (e) {
@@ -445,7 +741,6 @@ async function markHandheldServed(ward) {
     return;
   }
 
-  // Check if ALL wards are now served
   let allServed = true;
   for (const w of Object.keys(sampleWards.value)) {
     if (!isWardServed(w)) {
@@ -472,7 +767,7 @@ async function markHandheldServed(ward) {
 async function markAllServed() {
   if (isUpdatingWard.value) return;
   const servedWardName = scannedWard.value?.ward || 'Ward';
-  const shiftLabel = currentShift.value.charAt(0).toUpperCase() + currentShift.value.slice(1);
+  const shiftLabel = shiftDisplayLabel.value;
 
   if (scannedWard.value) {
     const today = getLocalDateStr();
@@ -492,36 +787,36 @@ async function markAllServed() {
   }
 
   scannedWard.value = null;
-  cameraOpen.value = true;
 
-    // Reopen camera if wards are still pending
-    const today2 = getLocalDateStr();
-    const pendingWards = new Set();
-    
-    allAssignments.value.forEach(m => {
-      const statusField = currentShift.value + 'Status';
-      if (m[statusField] !== 'served') {
-        const p = activeInpatients.value.find(pat => pat.id === m.patientId);
-        if (p) {
-          pendingWards.add(p.ward || 'Unassigned Ward');
-        }
+  const pendingWards = new Set();
+  allAssignments.value.forEach(m => {
+    const statusField = currentShift.value + 'Status';
+    if (m[statusField] !== 'served') {
+      const p = activeInpatients.value.find(pat => pat.id === m.patientId);
+      if (p) {
+        pendingWards.add(p.ward || 'Unassigned Ward');
       }
-    });
-
-    if (pendingWards.size > 0) {
-      toast.success(
-        'Meal Served Successfully',
-        `${servedWardName} meals for ${shiftLabel} have been successfully recorded as served.`
-      );
-      openCamera();
-    } else {
-      closeCamera();
-      toast.success(
-        'Meal Distribution Recorded Successfully',
-        `All wards have been served for ${shiftLabel}.`
-      );
     }
+  });
+
+  if (pendingWards.size > 0) {
+    toast.success(
+      'Meal Served Successfully',
+      `${servedWardName} meals for ${shiftLabel} have been successfully recorded as served.`
+    );
+    openCamera();
+  } else {
+    closeCamera();
+    toast.success(
+      'Meal Distribution Recorded Successfully',
+      `All wards have been served for ${shiftLabel}.`
+    );
+  }
 }
+
+onUnmounted(() => {
+  closeCamera();
+});
 </script>
 
 <style scoped>

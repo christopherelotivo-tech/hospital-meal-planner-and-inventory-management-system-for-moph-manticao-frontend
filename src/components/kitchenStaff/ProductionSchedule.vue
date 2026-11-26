@@ -351,12 +351,9 @@
             
             <div v-if="aggregatedDishes.length > 0" class="space-y-2 mb-8">
               <div v-for="(dish, idx) in aggregatedDishes" :key="'dish'+idx" class="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-white shadow-sm hover:border-blue-200 transition-colors">
-                <div class="flex items-center space-x-3">
-                  <div class="w-5 h-5 rounded border-2 border-gray-300"></div>
-                  <div>
-                    <span class="font-bold text-gray-800 text-sm block">{{ dish.name }}</span>
-                    <span class="text-xs text-blue-600 font-semibold uppercase">{{ dish.meal }}</span>
-                  </div>
+                <div>
+                  <span class="font-bold text-gray-800 text-sm block">{{ dish.name }}</span>
+                  <span class="text-xs text-blue-600 font-semibold uppercase">{{ dish.meal }}</span>
                 </div>
                 <div class="text-right">
                   <span class="font-bold text-lg text-gray-900">{{ formatServingsNumber(dish.totalServings) }}</span>
@@ -377,14 +374,11 @@
             
             <div v-if="aggregatedIngredients.length > 0" class="space-y-2">
               <div v-for="(ing, idx) in aggregatedIngredients" :key="idx" class="flex items-center justify-between p-3 border border-gray-200 rounded-lg" :class="{'bg-red-50 border-red-200': ing.isLowStock}">
-                <div class="flex items-center space-x-3">
-                  <div class="w-5 h-5 rounded border-2 border-gray-300 shrink-0"></div>
-                  <div>
-                    <span class="font-semibold text-gray-800 text-sm block">{{ ing.name }}</span>
-                    <span class="text-[11px]" :class="ing.isLowStock ? 'text-red-600 font-semibold' : 'text-gray-400'">
-                      {{ ing.invItem ? `On hand: ${Number(ing.invItem.quantity || 0).toFixed(2)} ${ing.unit}` : 'Not in inventory' }}{{ ing.isInsufficient ? ' • INSUFFICIENT STOCK' : (ing.isLowStock ? ' • LOW STOCK' : '') }}
-                    </span>
-                  </div>
+                <div>
+                  <span class="font-semibold text-gray-800 text-sm block">{{ ing.name }}</span>
+                  <span class="text-[11px]" :class="ing.isLowStock ? 'text-red-600 font-semibold' : 'text-gray-400'">
+                    {{ ing.invItem ? `On hand: ${Number(ing.invItem.quantity || 0).toFixed(2)} ${ing.unit}` : 'Not in inventory' }}{{ ing.isInsufficient ? ' • INSUFFICIENT STOCK' : (ing.isLowStock ? ' • LOW STOCK' : '') }}
+                  </span>
                 </div>
                 <div class="text-right">
                   <span class="font-bold text-gray-900">{{ ing.totalQty.toFixed(2) }}</span>

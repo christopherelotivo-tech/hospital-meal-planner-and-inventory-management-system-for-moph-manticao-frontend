@@ -158,7 +158,8 @@ onMounted(async () => {
   document.addEventListener('click', closeDropdown);
   await Promise.all([
     dataStore.fetchPatients(),
-    dataStore.fetchMealAssignments()
+    dataStore.fetchMealAssignments(),
+    dataStore.fetchWards()
   ]);
 });
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
