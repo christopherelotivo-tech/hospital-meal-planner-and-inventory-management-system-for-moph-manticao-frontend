@@ -79,6 +79,54 @@ export function extractPatientRestrictions(patient, prescription = null) {
   return Array.from(set);
 }
 
+const keywordRegexCache = new Map();
+const inventoryMapCache = new WeakMap();
+const mappingsMapCache = new WeakMap();
+
+function getCachedInventoryMap(inventoryInput) {
+  if (!Array.isArray(inventoryInput) || inventoryInput.length === 0) {
+    return new Map();
+  }
+  const cached = inventoryMapCache.get(inventoryInput);
+  if (cached && cached.length === inventoryInput.length) {
+    return cached.map;
+  }
+  const map = new Map();
+  for (let i = 0; i < inventoryInput.length; i++) {
+    const item = inventoryInput[i];
+    if (item && item.name) {
+      map.set(item.name.toLowerCase().trim(), item);
+    }
+  }
+  inventoryMapCache.set(inventoryInput, { length: inventoryInput.length, map });
+  return map;
+}
+
+function getCachedMappingsMap(mappingsInput) {
+  if (!Array.isArray(mappingsInput) || mappingsInput.length === 0) {
+    return new Map();
+  }
+  const cached = mappingsMapCache.get(mappingsInput);
+  if (cached && cached.length === mappingsInput.length) {
+    return cached.map;
+  }
+  const map = new Map();
+  for (let i = 0; i < mappingsInput.length; i++) {
+    const m = mappingsInput[i];
+    if (m && m.ingredient_name) {
+      const key = m.ingredient_name.toLowerCase().trim();
+      let arr = map.get(key);
+      if (!arr) {
+        arr = [];
+        map.set(key, arr);
+      }
+      arr.push(m);
+    }
+  }
+  mappingsMapCache.set(mappingsInput, { length: mappingsInput.length, map });
+  return map;
+}
+
 /**
  * Helper to test if a keyword matches inside a haystack string (case-insensitive with plural variations).
  */
@@ -96,10 +144,16 @@ export function isKeywordMatch(haystack, needle) {
   if (h.includes(n)) return true;
   if (n.length >= 4 && n.includes(h)) return true;
 
-  // Word boundary regex with optional plural 's'
+  // Word boundary regex with optional plural 's' (compiled once per stem)
   try {
-    const escaped = nTrimS.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`\\b${escaped}(s)?\\b`, 'i');
+    let regex = keywordRegexCache.get(nTrimS);
+    if (!regex) {
+      const escaped = nTrimS.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      regex = new RegExp(`\\b${escaped}(s)?\\b`, 'i');
+      if (keywordRegexCache.size < 500) {
+        keywordRegexCache.set(nTrimS, regex);
+      }
+    }
     return regex.test(h);
   } catch (e) {
     return h.includes(nTrimS);
@@ -344,29 +398,10 @@ export function evaluateDishConflicts(dish, patientAllergies = [], patientRestri
   const dishNameLower = dishName.toLowerCase();
   const dishAllergens = (dish.allergens || []).map(a => String(a).toLowerCase().trim());
 
-  // Extract ingredients from dish
+  // Extract ingredients from dish using cached O(1) lookup maps
   const rawIngredients = Array.isArray(dish.ingredients) ? dish.ingredients : [];
-  const inventoryMap = new Map();
-  if (Array.isArray(inventoryInput)) {
-    inventoryInput.forEach(item => {
-      if (item && item.name) {
-        inventoryMap.set(item.name.toLowerCase().trim(), item);
-      }
-    });
-  }
-
-  const mappingsMap = new Map();
-  if (Array.isArray(mappingsInput)) {
-    mappingsInput.forEach(m => {
-      if (m && m.ingredient_name) {
-        const key = m.ingredient_name.toLowerCase().trim();
-        if (!mappingsMap.has(key)) {
-          mappingsMap.set(key, []);
-        }
-        mappingsMap.get(key).push(m);
-      }
-    });
-  }
+  const inventoryMap = getCachedInventoryMap(inventoryInput);
+  const mappingsMap = getCachedMappingsMap(mappingsInput);
 
   // Pre-process ingredient list with inventory composition & metadata
   const parsedIngredients = rawIngredients.map(ing => {

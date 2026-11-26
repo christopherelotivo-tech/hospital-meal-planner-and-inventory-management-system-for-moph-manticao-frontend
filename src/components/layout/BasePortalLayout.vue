@@ -101,14 +101,125 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { Menu } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/authStore';
+import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useRealtimeClock } from '@/composables/useRealtimeClock';
 import ForcePasswordChangeModal from '@/components/ForcePasswordChangeModal.vue';
 
 const authStore = useAuthStore();
+const dataStore = useDataStore();
 const { currentShortDate, currentTime } = useRealtimeClock();
+
+// Silent role-aware auto-sync on tab focus + every 15s across devices/tabs
+const SYNC_INTERVAL_MS = 15000;
+const MIN_SYNC_GAP_MS = 2500;
+let syncTimer = null;
+let isSyncing = false;
+let lastSyncAt = 0;
+
+async function syncPortalData() {
+  if (!authStore.isAuthenticated || !authStore.currentUser?.role) return;
+  if (authStore.currentUser?.force_password_change) return;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+
+  const now = Date.now();
+  if (isSyncing || (now - lastSyncAt) < MIN_SYNC_GAP_MS) return;
+
+  isSyncing = true;
+  lastSyncAt = now;
+
+  try {
+    const role = authStore.currentUser.role;
+    const today = getLocalDateStr();
+    const tasks = [];
+
+    if (role === 'Admissions Admin') {
+      tasks.push(
+        dataStore.fetchPatients(),
+        dataStore.fetchWards(),
+        dataStore.fetchUsers(),
+        dataStore.fetchMedicalTerms(),
+        dataStore.fetchActivityLogs(),
+        dataStore.fetchNotifications('Admissions Admin')
+      );
+    } else if (role === 'Doctor') {
+      tasks.push(
+        dataStore.fetchPatients(),
+        dataStore.fetchActivityLogs(),
+        dataStore.fetchMealAssignments(today),
+        dataStore.fetchNotifications('Doctor')
+      );
+    } else if (role === 'Dietitian') {
+      tasks.push(
+        dataStore.fetchPatients(),
+        dataStore.fetchMealAssignments(dataStore.activeMealDate || today),
+        dataStore.fetchDishes(),
+        dataStore.fetchIngredients(),
+        dataStore.fetchSettings(),
+        dataStore.fetchNotifications('Dietitian')
+      );
+    } else if (role === 'Purchasing Officer') {
+      tasks.push(
+        dataStore.fetchIngredients(),
+        dataStore.fetchDishes(),
+        dataStore.fetchMealAssignments(today),
+        dataStore.fetchPurchaseHistory(),
+        dataStore.fetchStockMovementLogs(),
+        dataStore.fetchNotifications('Purchasing Officer')
+      );
+    } else if (role === 'Kitchen Staff') {
+      tasks.push(
+        dataStore.fetchPatients(),
+        dataStore.fetchDishes(),
+        dataStore.fetchMealAssignments(today),
+        dataStore.fetchIngredients(),
+        dataStore.fetchStockMovementLogs(),
+        dataStore.fetchPurchaseHistory(),
+        dataStore.fetchNotifications('Kitchen Staff')
+      );
+    } else if (role === 'Food Server') {
+      tasks.push(
+        dataStore.fetchPatients(),
+        dataStore.fetchMealAssignments(today),
+        dataStore.fetchNotifications('Food Server')
+      );
+    }
+
+    if (tasks.length > 0) {
+      await Promise.allSettled(tasks);
+    }
+  } finally {
+    isSyncing = false;
+  }
+}
+
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible') {
+    syncPortalData();
+  }
+}
+
+function handleWindowFocus() {
+  syncPortalData();
+}
+
+onMounted(() => {
+  lastSyncAt = Date.now();
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+  window.addEventListener('focus', handleWindowFocus);
+  syncTimer = setInterval(syncPortalData, SYNC_INTERVAL_MS);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
+  window.removeEventListener('focus', handleWindowFocus);
+  if (syncTimer) {
+    clearInterval(syncTimer);
+    syncTimer = null;
+  }
+});
 
 const props = defineProps({
   contentPaddingClass: {

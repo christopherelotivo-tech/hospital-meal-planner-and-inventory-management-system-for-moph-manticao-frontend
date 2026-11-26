@@ -207,7 +207,7 @@
 
     <!-- Assign/Edit Modal -->
     <transition name="fade">
-      <div v-if="isModalOpen" @click="closeModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div v-if="isModalOpen" @mousedown.self="closeModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" @click.stop>
           <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-emerald-50/70 shrink-0">
             <div class="flex items-center space-x-3.5">
@@ -604,14 +604,16 @@
             </div>
 
             <div class="flex justify-end space-x-3 pt-1">
-              <button @click="closeModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm">Cancel</button>
+              <button @click="closeModal" :disabled="isSavingMeal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm disabled:opacity-50">Cancel</button>
               <button 
                 @click="handleModalSubmit" 
-                :disabled="isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid || !!activeDishConflictsReason" 
+                :disabled="isSavingMeal || isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid || !!activeDishConflictsReason" 
                 class="px-5 py-2 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors" 
-                :class="(isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid || !!activeDishConflictsReason) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'"
+                :class="(isSavingMeal || isMealLocked || modalForm.totalCost > budgetLimit || modalForm.date < today || isMealPlanInvalid || !!activeDishConflictsReason) ? 'bg-gray-400 cursor-not-allowed text-gray-200' : 'bg-green-600 hover:bg-green-700'"
               >
-                <Save :size="16" /><span>{{ editingMeal ? 'Update' : 'Assign' }} Meals</span>
+                <span v-if="isSavingMeal" class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                <Save v-else :size="16" />
+                <span>{{ isSavingMeal ? (editingMeal ? 'Updating...' : 'Assigning...') : (editingMeal ? 'Update Meals' : 'Assign Meals') }}</span>
               </button>
             </div>
           </div>
@@ -1110,6 +1112,7 @@ import {
   extractPatientAllergies,
   extractPatientRestrictions
 } from '@/utils/conflictChecker';
+import { useToast } from '@/composables/useToast';
 
 const props = defineProps({
   highlightPatientId: { type: [String, Number], default: null },
@@ -1118,6 +1121,8 @@ const props = defineProps({
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
+const toast = useToast();
+const isSavingMeal = ref(false);
 
 const searchQuery = ref('');
 const isModalOpen = ref(false);
@@ -1253,9 +1258,17 @@ async function saveCalorieTargetAdjustment() {
     calorieTargetAdjustedAt.value = new Date().toISOString();
 
     closeEditTargetModal();
+    toast.success(
+      'Calorie Target Updated Successfully',
+      `Daily calorie target has been updated to ${val} kcal.`
+    );
   } catch (err) {
     console.error('Failed to update calorie target:', err);
     editTargetError.value = err.response?.data?.message || 'Failed to update calorie target. Please try again.';
+    toast.error(
+      'Calorie Target Update Failed',
+      'Unable to update the daily calorie target. Please try again.'
+    );
   } finally {
     isSavingTarget.value = false;
   }
@@ -1426,26 +1439,44 @@ const patientRestrictionsList = computed(() => {
   return extractPatientRestrictions(modalPatient.value, modalPrescription.value);
 });
 
-// Active Dish Conflicts Evaluation (checks ALL selected dishes for BOTH allergies and dietary restrictions)
-const activeDishConflictsReason = computed(() => {
+// O(1) dish lookup map by name (avoids repeated O(N) Array.find across reactive computations)
+const dishesByName = computed(() => {
+  const map = new Map();
+  for (const d of (dataStore.dishes || [])) {
+    if (d && d.name) map.set(d.name, d);
+  }
+  return map;
+});
+
+// Single unified evaluation of all selected meal slots (eliminates duplicate conflict evaluations)
+const selectedDishesEvaluation = computed(() => {
+  if (!isModalOpen.value) {
+    return { conflictReason: null, reviewAdvisory: null };
+  }
+
   const selectedDishes = [
     modalForm.value.breakfastCarb, modalForm.value.breakfastProtein, modalForm.value.breakfastSide,
     modalForm.value.lunchCarb, modalForm.value.lunchProtein, modalForm.value.lunchSide,
     modalForm.value.dinnerCarb, modalForm.value.dinnerProtein, modalForm.value.dinnerSide
   ].filter(Boolean);
 
-  if (selectedDishes.length === 0) return null;
+  if (selectedDishes.length === 0) {
+    return { conflictReason: null, reviewAdvisory: null };
+  }
 
+  const uniqueSelected = [...new Set(selectedDishes)];
   const allergies = patientAllergiesList.value;
   const restrictions = patientRestrictionsList.value;
   const inventory = dataStore.inventory || [];
   const mappings = dataStore.ingredientMappings || [];
+  const dishMap = dishesByName.value;
 
   const allAllergyConflicts = [];
   const allRestrictionConflicts = [];
+  const unreviewed = new Set();
 
-  for (const dishName of selectedDishes) {
-    const dish = dataStore.dishes.find(d => d.name === dishName);
+  for (const dishName of uniqueSelected) {
+    const dish = dishMap.get(dishName);
     if (!dish) continue;
 
     const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory, mappings);
@@ -1453,75 +1484,64 @@ const activeDishConflictsReason = computed(() => {
       evalResult.allergyConflicts.forEach(ac => allAllergyConflicts.push(ac));
       evalResult.restrictionConflicts.forEach(rc => allRestrictionConflicts.push(rc));
     }
-  }
-
-  if (allAllergyConflicts.length === 0 && allRestrictionConflicts.length === 0) {
-    return null;
-  }
-
-  const lines = ['Cannot Assign This Dish'];
-
-  // De-duplicate conflicts
-  const seenAllergies = new Set();
-  allAllergyConflicts.forEach(ac => {
-    const key = `${ac.requirement}-${ac.ingredients.slice().sort().join(',')}`;
-    if (!seenAllergies.has(key)) {
-      seenAllergies.add(key);
-      lines.push(`- Allergy Conflict: ${ac.requirement} — Ingredient found: ${ac.ingredients.join(', ')}.`);
-    }
-  });
-
-  const seenRestrictions = new Set();
-  allRestrictionConflicts.forEach(rc => {
-    const key = `${rc.requirement}-${rc.ingredients.slice().sort().join(',')}`;
-    if (!seenRestrictions.has(key)) {
-      seenRestrictions.add(key);
-      lines.push(`- Dietary Restriction Conflict: ${rc.requirement} — Ingredient found: ${rc.ingredients.join(', ')}.`);
-    }
-  });
-
-  return lines.length > 1 ? lines.join('\n') : null;
-});
-
-const activeDishReviewAdvisory = computed(() => {
-  if (!isModalOpen.value) return null;
-
-  const selectedDishes = [
-    modalForm.value.breakfastCarb, modalForm.value.breakfastProtein, modalForm.value.breakfastSide,
-    modalForm.value.lunchCarb, modalForm.value.lunchProtein, modalForm.value.lunchSide,
-    modalForm.value.dinnerCarb, modalForm.value.dinnerProtein, modalForm.value.dinnerSide
-  ].filter(Boolean);
-
-  if (selectedDishes.length === 0) return null;
-
-  const allergies = patientAllergiesList.value;
-  const restrictions = patientRestrictionsList.value;
-  const inventory = dataStore.inventory || [];
-  const mappings = dataStore.ingredientMappings || [];
-
-  const unreviewed = new Set();
-  for (const dishName of selectedDishes) {
-    const dish = dataStore.dishes.find(d => d.name === dishName);
-    if (!dish) continue;
-    const evalResult = evaluateDishConflicts(dish, allergies, restrictions, inventory, mappings);
     (evalResult.reviewWarnings || []).forEach(w => unreviewed.add(w));
   }
 
-  if (unreviewed.size === 0) return null;
+  let conflictReason = null;
+  if (allAllergyConflicts.length > 0 || allRestrictionConflicts.length > 0) {
+    const lines = ['Cannot Assign This Dish'];
+    const seenAllergies = new Set();
+    allAllergyConflicts.forEach(ac => {
+      const key = `${ac.requirement}-${ac.ingredients.slice().sort().join(',')}`;
+      if (!seenAllergies.has(key)) {
+        seenAllergies.add(key);
+        lines.push(`- Allergy Conflict: ${ac.requirement} — Ingredient found: ${ac.ingredients.join(', ')}.`);
+      }
+    });
 
-  return {
-    ingredients: Array.from(unreviewed),
-    message: `Ingredient review needed: ${Array.from(unreviewed).join(', ')} has no recorded dietary restrictions. Please review its safety information before proceeding.`
-  };
+    const seenRestrictions = new Set();
+    allRestrictionConflicts.forEach(rc => {
+      const key = `${rc.requirement}-${rc.ingredients.slice().sort().join(',')}`;
+      if (!seenRestrictions.has(key)) {
+        seenRestrictions.add(key);
+        lines.push(`- Dietary Restriction Conflict: ${rc.requirement} — Ingredient found: ${rc.ingredients.join(', ')}.`);
+      }
+    });
+
+    if (lines.length > 1) {
+      conflictReason = lines.join('\n');
+    }
+  }
+
+  const reviewAdvisory = unreviewed.size > 0
+    ? {
+        ingredients: Array.from(unreviewed),
+        message: `Ingredient review needed: ${Array.from(unreviewed).join(', ')} has no recorded dietary restrictions. Please review its safety information before proceeding.`
+      }
+    : null;
+
+  return { conflictReason, reviewAdvisory };
 });
+
+const activeDishConflictsReason = computed(() => selectedDishesEvaluation.value.conflictReason);
+const activeDishReviewAdvisory = computed(() => selectedDishesEvaluation.value.reviewAdvisory);
 
 const isAcknowledgingReview = ref(false);
 async function acknowledgeAdvisoryReview(names) {
+  if (isAcknowledgingReview.value) return;
   isAcknowledgingReview.value = true;
   try {
     await dataStore.acknowledgeIngredientReview(names);
+    toast.success(
+      'Ingredient Mapping Saved Successfully',
+      `Safety review has been recorded for ${Array.isArray(names) ? names.join(', ') : names}.`
+    );
   } catch (e) {
     console.error('Failed to acknowledge review:', e);
+    toast.error(
+      'Ingredient Mapping Failed',
+      'Unable to record the ingredient review. Please try again.'
+    );
   } finally {
     isAcknowledgingReview.value = false;
   }
@@ -1866,6 +1886,7 @@ function openAssignModal(patient, existingMeal) {
 }
 
 function closeModal() {
+  if (isSavingMeal.value) return;
   isModalOpen.value = false;
   if (closeTimeout) {
     clearTimeout(closeTimeout);
@@ -1874,7 +1895,7 @@ function closeModal() {
     modalPatient.value = null;
     editingMeal.value = null;
     closeTimeout = null;
-  }, 200);
+  }, 150);
 }
 
 function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) {
@@ -1933,7 +1954,7 @@ function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) 
 }
 
 async function handleModalSubmit() {
-  if (!modalPatient.value) return;
+  if (!modalPatient.value || isSavingMeal.value) return;
 
   modalError.value = '';
   if (activeDishConflictsReason.value) {
@@ -1955,6 +1976,9 @@ async function handleModalSubmit() {
     modalError.value = errorMsg;
     return;
   }
+
+  const wasEditing = Boolean(editingMeal.value?.id);
+  const patientName = modalPatient.value.name;
 
   const assignment = {
     id: editingMeal.value?.id ?? `MA${String(dataStore.mealAssignments.length + 1).padStart(3, '0')}`,
@@ -1992,16 +2016,46 @@ async function handleModalSubmit() {
     adjustedAt: calorieTargetAdjustedAt.value || undefined
   };
 
+  isSavingMeal.value = true;
   try {
     await dataStore.addMealAssignment(assignment);
-    modalSuccess.value = true;
-    setTimeout(() => {
-      modalSuccess.value = false;
-      closeModal();
-    }, 1200);
+    isSavingMeal.value = false;
+    closeModal();
+    if (wasEditing) {
+      toast.success(
+        'Meals Updated Successfully',
+        "The patient's meal assignment has been successfully updated."
+      );
+    } else {
+      toast.success(
+        'Meal Assigned Successfully',
+        "The patient's meal assignment has been successfully saved."
+      );
+    }
   } catch (err) {
     console.error('Failed to save meal assignment:', err);
-    modalError.value = err.response?.data?.message || 'Failed to save meal assignment. Please try again.';
+    if (err?.isTimeout) {
+      modalError.value = 'The request timed out before a confirmation was received. Checking current assignment status — please verify before retrying.';
+      // Non-destructively reconcile state from backend so user sees if it actually saved
+      dataStore.fetchMealAssignments(assignment.date);
+    } else {
+      modalError.value = err.response?.data?.message || (wasEditing
+        ? 'Unable to update the meal assignment. Please try again.'
+        : 'Unable to save the meal assignment. Please try again.');
+    }
+    if (wasEditing) {
+      toast.error(
+        'Meal Update Failed',
+        'Unable to update the meal assignment. Please try again.'
+      );
+    } else {
+      toast.error(
+        'Meal Assignment Failed',
+        'Unable to save the meal assignment. Please try again.'
+      );
+    }
+  } finally {
+    isSavingMeal.value = false;
   }
 }
 
@@ -2043,9 +2097,11 @@ watch(
   { immediate: true }
 );
 
-onMounted(async () => {
+onMounted(() => {
   dataStore.fetchClinicalNutritionSettings();
-  await dataStore.fetchSettings();
+  if (!dataStore.settings?.daily_budget_limit) {
+    dataStore.fetchSettings();
+  }
   if (dataStore.targetAssignPatientId) {
     const pid = dataStore.targetAssignPatientId;
     dataStore.clearTargetAssignPatient();

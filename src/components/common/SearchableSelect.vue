@@ -8,6 +8,7 @@
     >
       <input type="text" :placeholder="placeholder" v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)"
         @focus="openDropdown"
+        @keydown.escape.stop="closeDropdown"
         class="w-full px-3 py-2 text-xs outline-none bg-transparent text-gray-800"
       />
       <!-- Clear or Dropdown Icon -->
@@ -23,6 +24,8 @@
     <transition name="fade-fast">
       <div 
         v-if="isOpen" 
+        @mousedown.stop
+        @click.stop
         class="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto"
       >
         <div v-if="filteredOptions.length === 0" class="px-3 py-4 text-xs text-gray-500 text-center italic bg-gray-50">
@@ -119,6 +122,20 @@ function openDropdown() {
   isOpen.value = true;
 }
 
+function closeDropdown() {
+  isOpen.value = false;
+  if (props.modelValue) {
+    if (props.valueKey) {
+      const match = props.options.find(o => o[props.valueKey] === props.modelValue);
+      searchQuery.value = match ? match.name : props.modelValue;
+    } else {
+      searchQuery.value = props.modelValue.name;
+    }
+  } else {
+    searchQuery.value = '';
+  }
+}
+
 function selectOption(option) {
   emit('update:modelValue', props.valueKey ? option[props.valueKey] : option);
   emit('change');
@@ -136,18 +153,7 @@ function clearSelection() {
 // Click outside to close
 function handleClickOutside(event) {
   if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
-    isOpen.value = false;
-    // Revert search query to match actual selected value
-    if (props.modelValue) {
-      if (props.valueKey) {
-        const match = props.options.find(o => o[props.valueKey] === props.modelValue);
-        searchQuery.value = match ? match.name : props.modelValue;
-      } else {
-        searchQuery.value = props.modelValue.name;
-      }
-    } else {
-      searchQuery.value = '';
-    }
+    closeDropdown();
   }
 }
 

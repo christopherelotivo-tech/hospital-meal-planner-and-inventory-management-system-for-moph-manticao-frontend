@@ -178,15 +178,20 @@
                                 </div>
                               </div>
                               <div>
-                                <span class="text-[10px] font-bold text-gray-400 uppercase block mb-0.5">Chief Complaint (Symptoms)</span>
+                                <span class="text-[10px] font-bold text-gray-400 uppercase block mb-0.5">Chief Complaint</span>
                                 <div class="text-xs font-semibold text-amber-900 bg-amber-50/50 p-1.5 rounded border border-amber-100">
                                   {{ h.chiefComplaint || patient.chiefComplaint || 'None Reported' }}
+                                  <span v-if="h.chiefComplaintDetails || patient.chiefComplaintDetails" class="font-normal text-amber-800"> — {{ h.chiefComplaintDetails || patient.chiefComplaintDetails }}</span>
                                 </div>
                               </div>
                               <div class="grid grid-cols-2 gap-2 text-[11px]">
                                 <div>
-                                  <span class="font-bold text-gray-400 uppercase text-[9px] block">Co-morbidities</span>
+                                  <span class="font-bold text-gray-400 uppercase text-[9px] block">Additional Diagnosis</span>
                                   <span class="text-gray-800">{{ h.comorbidities || patient.comorbidities || 'None' }}</span>
+                                </div>
+                                <div>
+                                  <span class="font-bold text-gray-400 uppercase text-[9px] block">Symptoms</span>
+                                  <span class="text-gray-800">{{ h.symptoms || patient.symptoms || 'None Reported' }}</span>
                                 </div>
                                 <div>
                                   <span class="font-bold text-gray-400 uppercase text-[9px] block">Known Allergies</span>
@@ -217,9 +222,12 @@
                 </div>
               </div>
               <div class="sm:col-span-2">
-                <span class="block text-xs font-semibold text-gray-700 mb-1">Chief Complaint (Symptoms) <span class="text-red-500">*</span></span>
+                <span class="block text-xs font-semibold text-gray-700 mb-1">Chief Complaint <span class="text-red-500">*</span></span>
                 <div class="text-sm font-bold text-amber-900 bg-amber-50/70 p-3 rounded-xl border border-amber-200">
                   {{ patient.chiefComplaint || 'None Reported' }}
+                  <p v-if="patient.chiefComplaintDetails" class="text-xs font-normal text-amber-800 mt-1">
+                    Details: {{ patient.chiefComplaintDetails }}
+                  </p>
                 </div>
               </div>
               <div class="sm:col-span-2">
@@ -229,9 +237,15 @@
                 </div>
               </div>
               <div class="sm:col-span-2">
-                <span class="block text-xs font-semibold text-gray-700 mb-1">Co-morbidities (Underlying Conditions)</span>
+                <span class="block text-xs font-semibold text-gray-700 mb-1">Additional Diagnosis (Co-morbidities)</span>
                 <div class="text-sm font-bold text-gray-800 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                  {{ patient.comorbidities || 'None Reported' }}
+                  {{ patient.comorbidities || 'None' }}
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="block text-xs font-semibold text-gray-700 mb-1">Symptoms</span>
+                <div class="text-sm font-bold text-gray-800 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                  {{ patient.symptoms || 'None Reported' }}
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-4">
@@ -265,21 +279,21 @@
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-y-4 gap-x-6 bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
               <div>
-                <span class="block text-xs font-semibold text-gray-500 mb-1">Admission Date & Time</span>
-                <span class="text-sm font-bold text-gray-800">{{ formatDateTime(patient.admissionDate) }}</span>
+                <span class="block text-xs font-semibold text-gray-500 mb-1">Admission Type</span>
+                <span class="text-sm font-bold text-gray-800">{{ patient.admissionType || 'Emergency' }}</span>
               </div>
               <div>
-                <span class="block text-xs font-semibold text-gray-500 mb-1">Ward / Section</span>
+                <span class="block text-xs font-semibold text-gray-500 mb-1">Assigned Ward</span>
                 <span
                   class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold"
-                  :class="patient.ward === 'N/A' ? 'bg-gray-100 text-gray-500' : 'bg-[#e6f4f1] text-[#00a67e]'"
+                  :class="!patient.ward || patient.ward === 'N/A' ? 'bg-gray-100 text-gray-500' : 'bg-[#e6f4f1] text-[#00a67e]'"
                 >
-                  {{ patient.ward || patient.room || 'N/A' }}
+                  {{ patient.ward || 'Unassigned' }}
                 </span>
               </div>
               <div>
-                <span class="block text-xs font-semibold text-gray-500 mb-1">Admission Type</span>
-                <span class="text-sm font-bold text-gray-800">{{ patient.admissionType || 'Emergency' }}</span>
+                <span class="block text-xs font-semibold text-gray-500 mb-1">Admission Date and Time</span>
+                <span class="text-sm font-bold text-gray-800">{{ formatDateTime(patient.admissionDate) }}</span>
               </div>
             </div>
           </section>
@@ -309,21 +323,30 @@
         </div>
 
         <!-- Footer -->
-        <div class="px-6 md:px-8 py-4 border-t border-gray-100 bg-white shrink-0 flex items-center justify-end gap-3">
+        <div class="px-6 md:px-8 py-4 border-t border-gray-100 bg-white shrink-0 flex flex-wrap items-center justify-end gap-2.5 sm:gap-3">
           <button
             type="button"
             @click="$emit('edit-medical', patient)"
-            class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-[#00a67e] border border-emerald-200 text-sm font-bold rounded-xl transition-colors shadow-2xs flex items-center space-x-1.5 cursor-pointer"
+            class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-[#00a67e] border border-emerald-200 text-sm font-bold rounded-xl transition-colors shadow-2xs flex items-center justify-center space-x-2 cursor-pointer"
           >
             <Stethoscope :size="16" />
             <span>Edit Medical Info</span>
           </button>
-          <button type="button" @click="$emit('edit')" class="px-6 py-2.5 bg-[#00a67e] hover:bg-[#008a61] text-white text-sm font-bold rounded-xl transition-colors shadow-sm flex items-center space-x-2 cursor-pointer">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-edit-2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+          <button
+            type="button"
+            @click="$emit('edit')"
+            class="px-5 py-2.5 bg-[#00a67e] hover:bg-[#008a61] text-white text-sm font-bold rounded-xl transition-colors shadow-sm flex items-center justify-center space-x-2 cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-edit-2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
             <span>Edit Patient</span>
           </button>
-          <button type="button" @click="$emit('close')" class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold rounded-xl transition-colors cursor-pointer">
-            Close View
+          <button
+            type="button"
+            @click="$emit('edit-room', patient)"
+            class="px-4 py-2.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-sm font-bold rounded-xl transition-colors shadow-2xs flex items-center justify-center space-x-2 cursor-pointer"
+          >
+            <BedDouble :size="16" />
+            <span>Edit Room Information</span>
           </button>
         </div>
       </div>
@@ -334,7 +357,7 @@
 
 <script setup>
 import { ref } from 'vue';
-import { User, X, History, ChevronDown, FileText, Stethoscope } from 'lucide-vue-next';
+import { User, X, History, ChevronDown, FileText, Stethoscope, BedDouble } from 'lucide-vue-next';
 import { formatDateTime } from '@/utils/dateFormatter';
 
 const expandedHistories = ref({});
@@ -357,7 +380,7 @@ defineProps({
   }
 });
 
-defineEmits(['close', 'edit', 'edit-medical']);
+defineEmits(['close', 'edit', 'edit-medical', 'edit-room']);
 </script>
 
 <style scoped>

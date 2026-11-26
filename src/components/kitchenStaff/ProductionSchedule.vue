@@ -71,10 +71,21 @@
     </div>
 
     <!-- Zone 3: Quick Actions Row -->
-    <div class="flex flex-wrap gap-4 mt-6">
-      <button @click="isPrepSheetModalOpen = true" class="px-5 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-orange-600 hover:bg-orange-700 flex items-center space-x-2">
+    <div class="flex flex-wrap gap-3 mt-6">
+      <button @click="openPrepSheetModal" class="px-5 py-2.5 rounded-xl text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-orange-600 hover:bg-orange-700 flex items-center space-x-2 cursor-pointer">
         <Printer :size="18" />
         <span>Print Kitchen Prep Sheet</span>
+      </button>
+      <button
+        type="button"
+        @click="downloadPrepSheetPdf(true)"
+        :disabled="isGeneratingPdf"
+        class="px-5 py-2.5 rounded-xl text-orange-700 font-semibold shadow-sm hover:shadow-md transition-all bg-white hover:bg-orange-50 border border-orange-300 flex items-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        title="Download Daily Kitchen Prep Sheet as PDF"
+      >
+        <Loader2 v-if="isGeneratingPdf" :size="18" class="animate-spin" />
+        <Download v-else :size="18" />
+        <span>{{ isGeneratingPdf ? 'Generating PDF...' : 'Download PDF' }}</span>
       </button>
     </div>
 
@@ -348,8 +359,8 @@
                   </div>
                 </div>
                 <div class="text-right">
-                  <span class="font-bold text-lg text-gray-900">{{ dish.totalServings.toFixed(1) }}</span>
-                  <span class="text-gray-500 text-xs ml-1 font-semibold uppercase tracking-wider">Servings</span>
+                  <span class="font-bold text-lg text-gray-900">{{ formatServingsNumber(dish.totalServings) }}</span>
+                  <span class="text-gray-500 text-xs ml-1 font-semibold uppercase tracking-wider">{{ Number(dish.totalServings.toFixed(1)) === 1 ? 'Serving' : 'Servings' }}</span>
                 </div>
               </div>
             </div>
@@ -367,8 +378,13 @@
             <div v-if="aggregatedIngredients.length > 0" class="space-y-2">
               <div v-for="(ing, idx) in aggregatedIngredients" :key="idx" class="flex items-center justify-between p-3 border border-gray-200 rounded-lg" :class="{'bg-red-50 border-red-200': ing.isLowStock}">
                 <div class="flex items-center space-x-3">
-                  <div class="w-5 h-5 rounded border-2 border-gray-300"></div>
-                  <span class="font-semibold text-gray-800 text-sm">{{ ing.name }}</span>
+                  <div class="w-5 h-5 rounded border-2 border-gray-300 shrink-0"></div>
+                  <div>
+                    <span class="font-semibold text-gray-800 text-sm block">{{ ing.name }}</span>
+                    <span class="text-[11px]" :class="ing.isLowStock ? 'text-red-600 font-semibold' : 'text-gray-400'">
+                      {{ ing.invItem ? `On hand: ${Number(ing.invItem.quantity || 0).toFixed(2)} ${ing.unit}` : 'Not in inventory' }}{{ ing.isInsufficient ? ' • INSUFFICIENT STOCK' : (ing.isLowStock ? ' • LOW STOCK' : '') }}
+                    </span>
+                  </div>
                 </div>
                 <div class="text-right">
                   <span class="font-bold text-gray-900">{{ ing.totalQty.toFixed(2) }}</span>
@@ -389,16 +405,34 @@
             </div>
           </div>
           
-          <div class="p-4 border-t border-gray-100 flex justify-end items-center bg-gray-50 space-x-3">
-            <button @click="isPrepSheetModalOpen = false" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors">Close</button>
-            <button @click="printPrepSheet" class="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-bold transition-colors flex items-center space-x-2">
-              <Printer :size="16" />
-              <span>Print Sheet</span>
-            </button>
+          <div class="p-4 border-t border-gray-100 flex flex-wrap justify-end items-center bg-gray-50 gap-2.5">
+            <button @click="isPrepSheetModalOpen = false" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors cursor-pointer">Close</button>
+            <PrintDownloadActions
+              print-label="Print Sheet"
+              download-label="Download PDF"
+              print-tooltip="Print Daily Kitchen Prep Sheet"
+              download-tooltip="Download Daily Kitchen Prep Sheet as PDF"
+              theme="orange"
+              size="sm"
+              :loading="isGeneratingPdf"
+              @print="printPrepSheet"
+              @download="downloadPrepSheetPdf(false)"
+            />
           </div>
         </div>
       </div>
     </transition>
+
+    <!-- Download PDF Toast Notification -->
+    <ToastNotification
+      :show="toastState.show"
+      :toast-key="toastState.key"
+      :title="toastState.title"
+      :message="toastState.message"
+      :variant="toastState.variant"
+      :duration="5000"
+      @close="closeToast"
+    />
   </div>
 </template>
 
@@ -406,16 +440,22 @@
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
-import { CalendarClock, ChefHat, CheckCircle, Printer, X, AlertTriangle, Clock } from 'lucide-vue-next';
+import { CalendarClock, ChefHat, CheckCircle, Printer, Download, Loader2, X, AlertTriangle, Clock } from 'lucide-vue-next';
 import { useRealtimeClock } from '@/composables/useRealtimeClock';
+import { useDialog } from '@/composables/useDialog';
+import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
+import { exportKitchenPrepSheetPdf } from '@/utils/pdfDocuments';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
+const dialog = useDialog();
 const { currentDate, currentTime, greeting } = useRealtimeClock();
 const isProcessing = ref(false);
 
 onMounted(async () => {
   await Promise.all([
+    dataStore.fetchPatients(),
     dataStore.fetchMealAssignments(getLocalDateStr()),
     dataStore.fetchIngredients(),
     dataStore.fetchDishes(),
@@ -429,15 +469,27 @@ const activePatients = computed(() => dataStore.patients.filter(p => p.status ==
 const todayStr = getLocalDateStr();
 
 const breakfastCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.breakfastStatus !== 'cancelled' && m.breakfast && m.breakfast !== 'None Assigned').length;
+  return todaysAssignments.value.filter(m => m.breakfastStatus !== 'cancelled' && m.breakfast && m.breakfast !== 'None Assigned').length;
 });
 
 const lunchCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.lunchStatus !== 'cancelled' && m.lunch && m.lunch !== 'None Assigned').length;
+  return todaysAssignments.value.filter(m => m.lunchStatus !== 'cancelled' && m.lunch && m.lunch !== 'None Assigned').length;
 });
 
 const dinnerCount = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.dinnerStatus !== 'cancelled' && m.dinner && m.dinner !== 'None Assigned').length;
+  return todaysAssignments.value.filter(m => m.dinnerStatus !== 'cancelled' && m.dinner && m.dinner !== 'None Assigned').length;
+});
+
+const breakfastPendingCount = computed(() => {
+  return todaysAssignments.value.filter(m => m.breakfastStatus !== 'cancelled' && m.breakfastStatus !== 'ready' && m.breakfastStatus !== 'served' && m.breakfast && m.breakfast !== 'None Assigned').length;
+});
+
+const lunchPendingCount = computed(() => {
+  return todaysAssignments.value.filter(m => m.lunchStatus !== 'cancelled' && m.lunchStatus !== 'ready' && m.lunchStatus !== 'served' && m.lunch && m.lunch !== 'None Assigned').length;
+});
+
+const dinnerPendingCount = computed(() => {
+  return todaysAssignments.value.filter(m => m.dinnerStatus !== 'cancelled' && m.dinnerStatus !== 'ready' && m.dinnerStatus !== 'served' && m.dinner && m.dinner !== 'None Assigned').length;
 });
 
 // Dependency state: Purchasing is complete if:
@@ -496,19 +548,19 @@ const purchasingComplete = computed(() => {
 
 // Production states
 const breakfastCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.breakfastStatus !== 'cancelled' && m.breakfast && m.breakfast !== 'None Assigned');
+  const assignments = todaysAssignments.value.filter(m => m.breakfastStatus !== 'cancelled' && m.breakfast && m.breakfast !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.breakfastStatus === 'ready' || m.breakfastStatus === 'served');
 });
 const breakfastTime = ref('');
 
 const lunchCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.lunchStatus !== 'cancelled' && m.lunch && m.lunch !== 'None Assigned');
+  const assignments = todaysAssignments.value.filter(m => m.lunchStatus !== 'cancelled' && m.lunch && m.lunch !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.lunchStatus === 'ready' || m.lunchStatus === 'served');
 });
 const lunchTime = ref('');
 
 const dinnerCompleted = computed(() => {
-  const assignments = dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.dinnerStatus !== 'cancelled' && m.dinner && m.dinner !== 'None Assigned');
+  const assignments = todaysAssignments.value.filter(m => m.dinnerStatus !== 'cancelled' && m.dinner && m.dinner !== 'None Assigned');
   return assignments.length > 0 && assignments.every(m => m.dinnerStatus === 'ready' || m.dinnerStatus === 'served');
 });
 const dinnerTime = ref('');
@@ -625,118 +677,304 @@ function buildBackflushIngredientsForAssignments(assignments, mealSlotKey) {
   }));
 }
 
-// Complete Breakfast — triggers real JIT backflush via backend
-async function markBreakfastComplete() {
-    if (!purchasingComplete.value || breakfastCount.value === 0 || breakfastCompleted.value || isProcessing.value) return;
-    if (!window.confirm("Are you sure you want to mark Breakfast as completed? This will deduct ingredients from the inventory.")) return;
-    isProcessing.value = true;
-    
-    try {
-      const breakfastAssignments = dataStore.mealAssignments.filter(
-        m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.breakfastStatus !== 'cancelled' && m.breakfast && m.breakfast !== 'None Assigned' && m.breakfastStatus !== 'ready' && m.breakfastStatus !== 'served'
-      );
-    
-      for (const assignment of breakfastAssignments) {
-        await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'breakfast');
-      }
-    
-      // Log actual backflushed raw ingredients to Production History
-      const backflushedItems = buildBackflushIngredientsForAssignments(breakfastAssignments, 'breakfast');
-      if (backflushedItems.length > 0) {
-        await dataStore.addBackflushHistory({
-          id: Date.now(),
-          mealName: 'Breakfast Production',
-          completedAt: new Date().toISOString(),
-          ingredients: backflushedItems
-        });
-      }
-    
-      breakfastTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-    } finally {
-      isProcessing.value = false;
-    }
-  }
-
-// Complete Lunch — triggers real JIT backflush via backend
-async function markLunchComplete() {
-    if (!purchasingComplete.value || lunchCount.value === 0 || lunchCompleted.value || isProcessing.value) return;
-    if (!window.confirm("Are you sure you want to mark Lunch as completed? This will deduct ingredients from the inventory.")) return;
-    isProcessing.value = true;
-    
-    try {
-      const lunchAssignments = dataStore.mealAssignments.filter(
-        m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.lunchStatus !== 'cancelled' && m.lunch && m.lunch !== 'None Assigned' && m.lunchStatus !== 'ready' && m.lunchStatus !== 'served'
-      );
-    
-      for (const assignment of lunchAssignments) {
-        await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'lunch');
-      }
-    
-      // Log actual backflushed raw ingredients to Production History
-      const backflushedItems = buildBackflushIngredientsForAssignments(lunchAssignments, 'lunch');
-      if (backflushedItems.length > 0) {
-        await dataStore.addBackflushHistory({
-          id: Date.now(),
-          mealName: 'Lunch Production',
-          completedAt: new Date().toISOString(),
-          ingredients: backflushedItems
-        });
-      }
-    
-      lunchTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-    } finally {
-      isProcessing.value = false;
-    }
-  }
-
-// Complete Dinner — triggers real JIT backflush via backend
-async function markDinnerComplete() {
-  if (!purchasingComplete.value || dinnerCount.value === 0 || dinnerCompleted.value || isProcessing.value) return;
-  if (!window.confirm("Are you sure you want to mark Dinner as completed? This will deduct ingredients from the inventory.")) return;
+// Unified atomic shift completion — replaces 4*N sequential API calls with ONE atomic batch request
+async function completeShiftProduction(mealSlotKey, shiftLabel, timeRef) {
+  const statusField = `${mealSlotKey}Status`;
+  const confirmed = await dialog.confirm({
+    title: `Complete ${shiftLabel} Production?`,
+    message: `Are you sure you want to mark ${shiftLabel} as completed?`,
+    description: 'This will mark ready meal trays for distribution and automatically deduct required ingredients from inventory.',
+    confirmText: 'Mark Completed',
+    cancelText: 'Cancel',
+    variant: 'primary'
+  });
+  if (!confirmed) return;
   isProcessing.value = true;
-  
+
   try {
-    const dinnerAssignments = dataStore.mealAssignments.filter(
-      m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled' && m.dinnerStatus !== 'cancelled' && m.dinner && m.dinner !== 'None Assigned' && m.dinnerStatus !== 'ready' && m.dinnerStatus !== 'served'
+    const shiftAssignments = dataStore.mealAssignments.filter(
+      m =>
+        m.date === todayStr &&
+        m.status !== 'pending' &&
+        m.status !== 'cancelled' &&
+        m[statusField] !== 'cancelled' &&
+        m[mealSlotKey] &&
+        m[mealSlotKey] !== 'None Assigned' &&
+        m[statusField] !== 'ready' &&
+        m[statusField] !== 'served'
     );
-  
-    for (const assignment of dinnerAssignments) {
-      await dataStore.updateMealAssignmentStatus(assignment.id, 'ready', 'dinner');
+
+    if (shiftAssignments.length === 0) {
+      return;
     }
-  
-    // Log actual backflushed raw ingredients to Production History
-    const backflushedItems = buildBackflushIngredientsForAssignments(dinnerAssignments, 'dinner');
-    if (backflushedItems.length > 0) {
-      await dataStore.addBackflushHistory({
-        id: Date.now(),
-        mealName: 'Dinner Production',
-        completedAt: new Date().toISOString(),
-        ingredients: backflushedItems
+
+    const assignmentIds = shiftAssignments.map(a => a.id);
+    const result = await dataStore.batchUpdateMealAssignmentStatus(assignmentIds, 'ready', mealSlotKey);
+    const succeeded = Number(result?.updated_count ?? shiftAssignments.length);
+    const skipped = Number(result?.skipped_count ?? 0);
+
+    if (succeeded > 0) {
+      timeRef.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      const backflushedItems = buildBackflushIngredientsForAssignments(shiftAssignments, mealSlotKey);
+      if (backflushedItems.length > 0) {
+        // Persist production history record without blocking user feedback
+        dataStore.addBackflushHistory({
+          id: Date.now(),
+          mealName: `${shiftLabel} Production`,
+          completedAt: new Date().toISOString(),
+          ingredients: backflushedItems
+        }).catch(err => console.error(`Failed to log ${shiftLabel} backflush history:`, err));
+      }
+
+      if (skipped > 0) {
+        showToast({
+          title: 'Production Partially Completed',
+          message: `${shiftLabel} production updated ${succeeded} tray(s), while ${skipped} tray(s) were skipped or already locked.`,
+          variant: 'warning'
+        });
+      } else {
+        showToast({
+          title: 'Production Batch Completed Successfully',
+          message: `${shiftLabel} production completed (${succeeded} meal tray(s)) and automatic ingredient deduction recorded.`,
+          variant: 'success'
+        });
+      }
+    } else if (skipped > 0) {
+      showToast({
+        title: 'Production Update Failed',
+        message: `Unable to complete ${shiftLabel} production because all selected trays were already locked or cancelled.`,
+        variant: 'error'
       });
     }
-  
-    dinnerTime.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  } catch (err) {
+    console.error(`${shiftLabel} completion error:`, err);
+    showToast({
+      title: 'Production Update Failed',
+      message: `Unable to complete ${shiftLabel} production. Please try again.`,
+      variant: 'error'
+    });
   } finally {
     isProcessing.value = false;
   }
 }
 
+// Complete Breakfast — triggers atomic JIT backflush via backend
+async function markBreakfastComplete() {
+  if (!purchasingComplete.value || breakfastCount.value === 0 || breakfastCompleted.value || isProcessing.value) return;
+  await completeShiftProduction('breakfast', 'Breakfast', breakfastTime);
+}
+
+// Complete Lunch — triggers atomic JIT backflush via backend
+async function markLunchComplete() {
+  if (!purchasingComplete.value || lunchCount.value === 0 || lunchCompleted.value || isProcessing.value) return;
+  await completeShiftProduction('lunch', 'Lunch', lunchTime);
+}
+
+// Complete Dinner — triggers atomic JIT backflush via backend
+async function markDinnerComplete() {
+  if (!purchasingComplete.value || dinnerCount.value === 0 || dinnerCompleted.value || isProcessing.value) return;
+  await completeShiftProduction('dinner', 'Dinner', dinnerTime);
+}
+
 // ── Kitchen Prep Sheet Logic ──────────────────────────────────────────────
 const isPrepSheetModalOpen = ref(false);
 
+async function openPrepSheetModal() {
+  isPrepSheetModalOpen.value = true;
+  await Promise.all([
+    dataStore.fetchPatients(),
+    dataStore.fetchMealAssignments(todayStr),
+    dataStore.fetchIngredients(),
+    dataStore.fetchDishes()
+  ]);
+}
+
+function formatServingsNumber(n) {
+  const rounded = Number(Number(n || 0).toFixed(1));
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+function formatServingsLabel(n) {
+  const rounded = Number(Number(n || 0).toFixed(1));
+  const numStr = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return `${numStr} ${rounded === 1 ? 'serving' : 'servings'}`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
 function printPrepSheet() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const refNo = `KPS-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const printedTime = now.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+  const staffName = authStore.currentUser?.name || 'Kitchen Staff';
+
   const dishesRows = aggregatedDishes.value.length > 0
-    ? aggregatedDishes.value.map(d => `<tr><td>${d.meal}</td><td>${d.name}</td><td style="text-align:right;font-weight:bold;">${d.totalServings.toFixed(1)} servings</td></tr>`).join('')
-    : '<tr><td colspan="3" style="text-align:center;color:#666;">No dishes assigned.</td></tr>';
+    ? aggregatedDishes.value.map((d, idx) => `
+      <tr>
+        <td class="center"><span class="box">&nbsp;</span></td>
+        <td class="center muted">${idx + 1}</td>
+        <td><span class="shift shift-${d.meal.toLowerCase()}">${escapeHtml(d.meal)}</span></td>
+        <td class="strong">${escapeHtml(d.name)}</td>
+        <td class="right strong nowrap">${formatServingsLabel(d.totalServings)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No remaining dishes to cook for today.</td></tr>';
 
   const ingRows = aggregatedIngredients.value.length > 0
-    ? aggregatedIngredients.value.map(i => `<tr style="${i.isLowStock ? 'background:#fef2f2;color:#b91c1c;' : ''}"><td>${i.name}${i.isLowStock ? ' (LOW STOCK)' : ''}</td><td style="text-align:right;font-weight:bold;">${i.totalQty.toFixed(2)} ${i.unit}</td></tr>`).join('')
-    : '<tr><td colspan="2" style="text-align:center;color:#666;">No ingredients required.</td></tr>';
+    ? aggregatedIngredients.value.map((i, idx) => {
+        const unitLabel = i.unit ? ` ${escapeHtml(i.unit)}` : '';
+        const onHandText = i.invItem
+          ? `${Number(i.invItem.quantity || 0).toFixed(2)}${unitLabel}`
+          : 'Not in inventory';
+        const statusBadge = !i.invItem
+          ? '<span class="status status-low">NOT IN STOCK</span>'
+          : (i.isInsufficient
+              ? '<span class="status status-low">INSUFFICIENT</span>'
+              : (i.isLowStock ? '<span class="status status-low">LOW STOCK</span>' : '<span class="status status-ok">OK</span>'));
+        return `
+          <tr class="${i.isLowStock ? 'low-row' : ''}">
+            <td class="center"><span class="box">&nbsp;</span></td>
+            <td class="center muted">${idx + 1}</td>
+            <td class="strong">${escapeHtml(i.name)}</td>
+            <td class="right strong nowrap">${i.totalQty.toFixed(2)}${unitLabel}</td>
+            <td class="right nowrap">${onHandText}</td>
+            <td class="center">${statusBadge}</td>
+          </tr>`;
+      }).join('')
+    : '<tr><td colspan="6" class="empty">No ingredients required for remaining shifts.</td></tr>';
 
-  const html = `<!DOCTYPE html><html><head><title>Daily Kitchen Prep Sheet</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111;} h1{font-size:18px;margin:0 0 4px;} h2{font-size:14px;margin:20px 0 8px;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;} table{width:100%;border-collapse:collapse;font-size:13px;} th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;} th{background:#f3f4f6;}</style></head><body><h1>MOPH-Manticao — Daily Kitchen Prep Sheet</h1><p style="font-size:12px;color:#555;margin:0 0 16px;">Date: ${currentDate.value} | Active Patients: ${totalPatientsToPrep.value}</p><h2>Menu Cooking Checklist</h2><table><thead><tr><th>Shift</th><th>Dish Name</th><th style="text-align:right;">Total Servings</th></tr></thead><tbody>${dishesRows}</tbody></table><h2>Ingredient Pull Checklist (Pantry)</h2><table><thead><tr><th>Ingredient</th><th style="text-align:right;">Quantity Needed</th></tr></thead><tbody>${ingRows}</tbody></table></body></html>`;
+  const shiftStatusHtml = [
+    { label: 'Breakfast', done: breakfastCompleted.value, count: breakfastPendingCount.value },
+    { label: 'Lunch', done: lunchCompleted.value, count: lunchPendingCount.value },
+    { label: 'Dinner', done: dinnerCompleted.value, count: dinnerPendingCount.value }
+  ].map(s => `<span class="pill ${s.done ? 'pill-done' : 'pill-pend'}">${s.label}: ${s.done ? 'Done' : `${s.count} to prep`}</span>`).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Daily Kitchen Prep Sheet - ${refNo}</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 13mm 13mm 15mm 13mm;
+    @bottom-left { content: "MOPH–Manticao • Daily Kitchen Prep Sheet • ${refNo}"; font-family: Arial, sans-serif; font-size: 7.5pt; color: #64748b; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Arial, sans-serif; font-size: 7.5pt; color: #64748b; }
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #1e293b; font-size: 9pt; line-height: 1.4; background: #fff; }
+
+  .header { border-bottom: 3px solid #c2410c; padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .header .hosp { font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #c2410c; }
+  .header h1 { font-size: 15pt; margin: 2px 0 0; color: #0f172a; letter-spacing: .3px; }
+  .header .meta-right { text-align: right; font-size: 8pt; color: #475569; }
+  .header .ref { font-weight: 800; color: #0f172a; font-size: 9pt; }
+
+  .info-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px 10px; margin-bottom: 14px; font-size: 8.2pt; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { padding: 2px 8px; border-radius: 10px; font-size: 7.4pt; font-weight: 700; }
+  .pill-done { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+  .pill-pend { background: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #0f172a; padding-bottom: 3px; margin: 14px 0 7px; break-after: avoid; page-break-after: avoid; }
+  .sec-head h2 { margin: 0; font-size: 10pt; text-transform: uppercase; letter-spacing: .7px; color: #0f172a; }
+  .sec-head span { font-size: 7.8pt; color: #64748b; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8.6pt; }
+  thead { display: table-header-group; }
+  th { background: #1e293b; color: #fff; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .5px; padding: 6px 7px; text-align: left; border: 1px solid #1e293b; }
+  th.center, td.center { text-align: center; }
+  th.right, td.right { text-align: right; }
+  td { padding: 5.5px 7px; border: 1px solid #e2e8f0; vertical-align: middle; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  tr.low-row td { background: #fef2f2 !important; color: #991b1b; }
+
+  .box { display: inline-block; width: 13px; height: 13px; border: 1.5px solid #475569; border-radius: 2px; vertical-align: middle; }
+  .strong { font-weight: 700; }
+  .muted { color: #64748b; }
+  .nowrap { white-space: nowrap; }
+  .empty { text-align: center; color: #64748b; padding: 14px; font-style: italic; }
+
+  .shift { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 7.2pt; font-weight: 700; text-transform: uppercase; }
+  .shift-breakfast { background: #fef3c7; color: #92400e; }
+  .shift-lunch { background: #ffedd5; color: #9a3412; }
+  .shift-dinner { background: #e0e7ff; color: #3730a3; }
+
+  .status { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 7pt; font-weight: 800; white-space: nowrap; }
+  .status-ok { background: #dcfce7; color: #166534; }
+  .status-low { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+  .warn-box { margin-top: 12px; padding: 8px 10px; background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; border-radius: 4px; color: #991b1b; font-size: 8.2pt; font-weight: 600; break-inside: avoid; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="hosp">Misamis Oriental Provincial Hospital – Manticao • Dietary Kitchen</div>
+      <h1>Daily Kitchen Prep Sheet</h1>
+    </div>
+    <div class="meta-right">
+      <div class="ref">${refNo}</div>
+      <div>${escapeHtml(currentDate.value)} • ${escapeHtml(printedTime)}</div>
+      <div>Prepared by: ${escapeHtml(staffName)}</div>
+    </div>
+  </div>
+
+  <div class="info-bar">
+    <div><strong>Active Dispatched Patients:</strong> ${totalPatientsToPrep.value}</div>
+    <div class="pills">${shiftStatusHtml}</div>
+  </div>
+
+  <div class="sec-head">
+    <h2>I. Menu Cooking Checklist</h2>
+    <span>${aggregatedDishes.value.length} dish${aggregatedDishes.value.length === 1 ? '' : 'es'} for remaining uncompleted shifts</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="center" style="width:6%">[ ]</th>
+        <th class="center" style="width:6%">#</th>
+        <th style="width:16%">Shift</th>
+        <th>Dish Name</th>
+        <th class="right" style="width:20%">Total Servings</th>
+      </tr>
+    </thead>
+    <tbody>${dishesRows}</tbody>
+  </table>
+
+  <div class="sec-head">
+    <h2>II. Ingredient Pull Checklist (Pantry)</h2>
+    <span>${aggregatedIngredients.value.length} raw ingredient${aggregatedIngredients.value.length === 1 ? '' : 's'} needed</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="center" style="width:6%">[ ]</th>
+        <th class="center" style="width:6%">#</th>
+        <th>Ingredient</th>
+        <th class="right" style="width:20%">Quantity Needed</th>
+        <th class="right" style="width:20%">Current Stock</th>
+        <th class="center" style="width:16%">Stock Status</th>
+      </tr>
+    </thead>
+    <tbody>${ingRows}</tbody>
+  </table>
+
+  ${hasLowStock.value ? '<div class="warn-box">LOW STOCK NOTICE: Highlighted pantry items will fall at or below their reorder level (or are missing from inventory). Coordinate with the Purchasing Officer for restocking.</div>' : ''}
+</body>
+</html>`;
 
   const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
   iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
   iframe.style.width = '0';
   iframe.style.height = '0';
   iframe.style.border = '0';
@@ -750,11 +988,108 @@ function printPrepSheet() {
     setTimeout(() => {
       if (document.body.contains(iframe)) document.body.removeChild(iframe);
     }, 1500);
-  }, 150);
+  }, 200);
+}
+
+const isGeneratingPdf = ref(false);
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
+
+async function downloadPrepSheetPdf(refreshFirst = false) {
+  if (isGeneratingPdf.value) return;
+  isGeneratingPdf.value = true;
+
+  try {
+    if (refreshFirst) {
+      await Promise.all([
+        dataStore.fetchPatients(),
+        dataStore.fetchMealAssignments(todayStr),
+        dataStore.fetchIngredients(),
+        dataStore.fetchDishes()
+      ]);
+    }
+
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const refNo = `KPS-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+    const printedTime = now.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+    const staffName = authStore.currentUser?.name || 'Kitchen Staff';
+
+    await exportKitchenPrepSheetPdf({
+      refNo,
+      currentDate: currentDate.value,
+      printedTime,
+      staffName,
+      totalPatients: totalPatientsToPrep.value,
+      shiftStatuses: [
+        { label: 'Breakfast', done: breakfastCompleted.value },
+        { label: 'Lunch', done: lunchCompleted.value },
+        { label: 'Dinner', done: dinnerCompleted.value }
+      ],
+      dishes: aggregatedDishes.value.map((d) => ({
+        shift: d.meal,
+        name: d.name,
+        servings: formatServingsNumber(d.totalServings)
+      })),
+      ingredients: aggregatedIngredients.value.map((i) => ({
+        name: i.name,
+        totalQty: i.totalQty,
+        unit: i.unit || '',
+        currentStock: i.invItem ? Number(i.invItem.quantity || 0) : null,
+        isLow: Boolean(i.isLowStock || i.isInsufficient || !i.invItem)
+      })),
+      hasLowStock: hasLowStock.value
+    });
+
+    showToast({
+      title: 'PDF Generated Successfully',
+      message: 'Your Daily Kitchen Prep Sheet PDF is ready. The download has been initiated.',
+      variant: 'success'
+    });
+  } catch (err) {
+    console.error('Failed to generate Kitchen Prep Sheet PDF:', err);
+    showToast({
+      title: 'Download Failed',
+      message: 'Unable to generate the PDF document. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isGeneratingPdf.value = false;
+  }
 }
 
 const todaysAssignments = computed(() => {
-  return dataStore.mealAssignments.filter(m => m.date === todayStr && m.status !== 'pending' && m.status !== 'cancelled');
+  const activePatientIds = new Set(
+    (dataStore.patients || [])
+      .filter(p => p && p.status === 'Active' && p.admissionType !== 'Outpatient')
+      .map(p => p.id)
+  );
+  const filterByActive = activePatientIds.size > 0;
+  return dataStore.mealAssignments.filter(m =>
+    m.date === todayStr &&
+    m.status !== 'pending' &&
+    m.status !== 'cancelled' &&
+    (!filterByActive || activePatientIds.has(m.patientId))
+  );
 });
 
 const totalPatientsToPrep = computed(() => todaysAssignments.value.length);
@@ -763,21 +1098,21 @@ function getDishesForMeal(mealName) {
   const map = {};
   todaysAssignments.value.forEach(assignment => {
     const dishes = [];
-    if (mealName === 'breakfast' && assignment.breakfast && assignment.breakfast !== 'None Assigned') {
+    if (mealName === 'breakfast' && assignment.breakfastStatus !== 'cancelled' && assignment.breakfast && assignment.breakfast !== 'None Assigned') {
       dishes.push({ name: assignment.breakfastCarb, portion: assignment.breakfastPortion || 1.0 });
       dishes.push({ name: assignment.breakfastProtein, portion: assignment.breakfastPortion || 1.0 });
       dishes.push({ name: assignment.breakfastSide, portion: assignment.breakfastPortion || 1.0 });
-    } else if (mealName === 'lunch' && assignment.lunch && assignment.lunch !== 'None Assigned') {
+    } else if (mealName === 'lunch' && assignment.lunchStatus !== 'cancelled' && assignment.lunch && assignment.lunch !== 'None Assigned') {
       dishes.push({ name: assignment.lunchCarb, portion: assignment.lunchPortion || 1.0 });
       dishes.push({ name: assignment.lunchProtein, portion: assignment.lunchPortion || 1.0 });
       dishes.push({ name: assignment.lunchSide, portion: assignment.lunchPortion || 1.0 });
-    } else if (mealName === 'dinner' && assignment.dinner && assignment.dinner !== 'None Assigned') {
+    } else if (mealName === 'dinner' && assignment.dinnerStatus !== 'cancelled' && assignment.dinner && assignment.dinner !== 'None Assigned') {
       dishes.push({ name: assignment.dinnerCarb, portion: assignment.dinnerPortion || 1.0 });
       dishes.push({ name: assignment.dinnerProtein, portion: assignment.dinnerPortion || 1.0 });
       dishes.push({ name: assignment.dinnerSide, portion: assignment.dinnerPortion || 1.0 });
     }
     
-    const validDishes = dishes.filter(d => d.name && d.name !== 'None');
+    const validDishes = dishes.filter(d => d.name && d.name !== 'None' && d.name !== 'None Assigned');
     validDishes.forEach(item => {
       if (!map[item.name]) {
         map[item.name] = { name: item.name, totalServings: 0 };
@@ -797,22 +1132,22 @@ const aggregatedDishes = computed(() => {
   
   todaysAssignments.value.forEach(assignment => {
     const dishes = [];
-    if (!breakfastCompleted.value) {
+    if (!breakfastCompleted.value && assignment.breakfastStatus !== 'cancelled' && assignment.breakfastStatus !== 'ready' && assignment.breakfastStatus !== 'served') {
       dishes.push({ name: assignment.breakfastCarb, portion: assignment.breakfastPortion || 1.0, meal: 'Breakfast' });
       dishes.push({ name: assignment.breakfastProtein, portion: assignment.breakfastPortion || 1.0, meal: 'Breakfast' });
       dishes.push({ name: assignment.breakfastSide, portion: assignment.breakfastPortion || 1.0, meal: 'Breakfast' });
     }
-    if (!lunchCompleted.value) {
+    if (!lunchCompleted.value && assignment.lunchStatus !== 'cancelled' && assignment.lunchStatus !== 'ready' && assignment.lunchStatus !== 'served') {
       dishes.push({ name: assignment.lunchCarb, portion: assignment.lunchPortion || 1.0, meal: 'Lunch' });
       dishes.push({ name: assignment.lunchProtein, portion: assignment.lunchPortion || 1.0, meal: 'Lunch' });
       dishes.push({ name: assignment.lunchSide, portion: assignment.lunchPortion || 1.0, meal: 'Lunch' });
     }
-    if (!dinnerCompleted.value) {
+    if (!dinnerCompleted.value && assignment.dinnerStatus !== 'cancelled' && assignment.dinnerStatus !== 'ready' && assignment.dinnerStatus !== 'served') {
       dishes.push({ name: assignment.dinnerCarb, portion: assignment.dinnerPortion || 1.0, meal: 'Dinner' });
       dishes.push({ name: assignment.dinnerProtein, portion: assignment.dinnerPortion || 1.0, meal: 'Dinner' });
       dishes.push({ name: assignment.dinnerSide, portion: assignment.dinnerPortion || 1.0, meal: 'Dinner' });
     }
-    const validDishes = dishes.filter(d => d.name);
+    const validDishes = dishes.filter(d => d.name && d.name !== 'None' && d.name !== 'None Assigned');
     
     validDishes.forEach(item => {
       const key = `${item.name}_${item.meal}`;
@@ -840,51 +1175,58 @@ const aggregatedIngredients = computed(() => {
   todaysAssignments.value.forEach(assignment => {
     // Collect dish names assigned to this patient along with their portion multipliers
     const dishes = [];
-    if (!breakfastCompleted.value) {
+    if (!breakfastCompleted.value && assignment.breakfastStatus !== 'cancelled' && assignment.breakfastStatus !== 'ready' && assignment.breakfastStatus !== 'served') {
       dishes.push({ name: assignment.breakfastCarb, portion: assignment.breakfastPortion || 1.0 });
       dishes.push({ name: assignment.breakfastProtein, portion: assignment.breakfastPortion || 1.0 });
       dishes.push({ name: assignment.breakfastSide, portion: assignment.breakfastPortion || 1.0 });
     }
-    if (!lunchCompleted.value) {
+    if (!lunchCompleted.value && assignment.lunchStatus !== 'cancelled' && assignment.lunchStatus !== 'ready' && assignment.lunchStatus !== 'served') {
       dishes.push({ name: assignment.lunchCarb, portion: assignment.lunchPortion || 1.0 });
       dishes.push({ name: assignment.lunchProtein, portion: assignment.lunchPortion || 1.0 });
       dishes.push({ name: assignment.lunchSide, portion: assignment.lunchPortion || 1.0 });
     }
-    if (!dinnerCompleted.value) {
+    if (!dinnerCompleted.value && assignment.dinnerStatus !== 'cancelled' && assignment.dinnerStatus !== 'ready' && assignment.dinnerStatus !== 'served') {
       dishes.push({ name: assignment.dinnerCarb, portion: assignment.dinnerPortion || 1.0 });
       dishes.push({ name: assignment.dinnerProtein, portion: assignment.dinnerPortion || 1.0 });
       dishes.push({ name: assignment.dinnerSide, portion: assignment.dinnerPortion || 1.0 });
     }
-    const validDishes = dishes.filter(d => d.name);
+    const validDishes = dishes.filter(d => d.name && d.name !== 'None' && d.name !== 'None Assigned');
     
     validDishes.forEach(item => {
-      // Find the dish in dataStore
       const dish = dataStore.dishes.find(d => d.name === item.name);
       if (dish && dish.ingredients) {
         dish.ingredients.forEach(ing => {
-          const key = `${ing.name}_${ing.unit}`;
+          const ingName = String(ing.name || '').trim();
+          if (!ingName) return;
+          const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === ingName.toLowerCase());
+          const resolvedUnit = ing.unit || ing.unit_of_measurement || invItem?.unit || '';
+          const key = ingName.toLowerCase();
           if (!map[key]) {
-            // Check inventory status
-            const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === ing.name.toLowerCase());
             map[key] = {
-              name: ing.name,
-              unit: ing.unit,
+              name: ingName,
+              unit: resolvedUnit,
               totalQty: 0,
               isLowStock: false,
               invItem
             };
+          } else if (!map[key].unit && resolvedUnit) {
+            map[key].unit = resolvedUnit;
           }
-          map[key].totalQty += (ing.qty * item.portion); // Scale by portion multiplier!
+          map[key].totalQty += (parseFloat(ing.qty || 0) * item.portion);
         });
       }
     });
   });
 
-  // Second pass: compute low stock after all qty is aggregated
+  // Second pass: compute low stock & insufficient stock after all qty is aggregated
   Object.values(map).forEach(ingObj => {
     if (ingObj.invItem) {
-      ingObj.isLowStock = (ingObj.invItem.quantity - ingObj.totalQty) <= ingObj.invItem.reorderLevel;
+      const onHand = Number(ingObj.invItem.quantity || 0);
+      const reorderLvl = Number(ingObj.invItem.reorderLevel || 0);
+      ingObj.isInsufficient = onHand < ingObj.totalQty;
+      ingObj.isLowStock = ingObj.isInsufficient || (onHand - ingObj.totalQty) <= reorderLvl;
     } else {
+      ingObj.isInsufficient = true;
       ingObj.isLowStock = true; // Not in inventory
     }
   });

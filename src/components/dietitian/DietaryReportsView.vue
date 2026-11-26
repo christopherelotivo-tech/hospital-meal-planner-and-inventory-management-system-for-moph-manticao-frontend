@@ -11,21 +11,25 @@
             class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 bg-white outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
-        <div class="flex space-x-2 mt-4 md:mt-0">
+        <div class="flex flex-wrap items-center gap-2 mt-4 md:mt-0">
           <button 
             @click="downloadCSV" 
-            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg shadow-sm flex items-center transition-colors text-sm"
+            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow-sm flex items-center transition-colors text-sm cursor-pointer"
           >
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
             Download CSV
           </button>
-          <button 
-            @click="printReport" 
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-sm flex items-center transition-colors text-sm"
-          >
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-            Print PDF
-          </button>
+          <PrintDownloadActions
+            print-label="Print"
+            download-label="Download PDF"
+            :print-tooltip="`Print ${activeTab === 'provincial' ? 'Provincial Capitol Report' : 'DOH Census Report'}`"
+            :download-tooltip="`Download ${activeTab === 'provincial' ? 'Provincial Capitol Report' : 'DOH Census Report'} as PDF`"
+            theme="blue"
+            size="sm"
+            :loading="isGeneratingPdf"
+            @print="printReport"
+            @download="downloadPdfReport"
+          />
         </div>
       </div>
 
@@ -130,7 +134,7 @@
             </thead>
             <tbody>
               <tr v-for="log in provincialData.logs" :key="log.id">
-                <td class="border border-gray-400 px-2 py-1">{{ log.date }}</td>
+                <td class="border border-gray-400 px-2 py-1 whitespace-nowrap">{{ formatLogDate(log.date) }}</td>
                 <td class="border border-gray-400 px-2 py-1">{{ log.officer }}</td>
                 <td class="border border-gray-400 px-2 py-1 truncate max-w-xs">{{ log.items }}</td>
                 <td class="border border-gray-400 px-2 py-1">{{ log.notes || '-' }}</td>
@@ -281,6 +285,17 @@
       </div>
       
     </div>
+
+    <!-- Download PDF Toast Notification -->
+    <ToastNotification
+      :show="toastState.show"
+      :toast-key="toastState.key"
+      :title="toastState.title"
+      :message="toastState.message"
+      :variant="toastState.variant"
+      :duration="5000"
+      @close="closeToast"
+    />
   </div>
 </template>
 
@@ -288,10 +303,35 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useAuthStore } from '@/stores/authStore';
 import api from '@/utils/api';
+import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
+import { exportProvincialReportPdf, exportDohCensusReportPdf } from '@/utils/pdfDocuments';
 
 // State
 const authStore = useAuthStore();
 const activeTab = ref('provincial');
+const isGeneratingPdf = ref(false);
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
 const today = new Date();
 // Default to previous month — hospitals typically report on the completed prior month.
 // This also ensures existing data is visible immediately on first load.
@@ -302,6 +342,17 @@ const reportPeriod = ref(currentYm);
 // Utils
 const formatCurrency = (val) => {
   return Number(val).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+const formatLogDate = (dateVal) => {
+  if (!dateVal) return '-';
+  const str = String(dateVal).trim();
+  const ymdMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const d = ymdMatch
+    ? new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]))
+    : new Date(str);
+  if (isNaN(d.getTime())) return str;
+  return d.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: '2-digit' });
 };
 
 const currentMonth = computed(() => {
@@ -366,6 +417,51 @@ const printReport = () => {
   }, 250);
 };
 
+// Download PDF trigger (independent vector PDF matching active tab & period)
+const downloadPdfReport = async () => {
+  if (isGeneratingPdf.value) return;
+  isGeneratingPdf.value = true;
+  const docLabel = activeTab.value === 'provincial' ? 'Provincial Capitol Report' : 'DOH Census Report';
+
+  try {
+    if (activeTab.value === 'provincial') {
+      await exportProvincialReportPdf({
+        reportPeriod: reportPeriod.value,
+        currentMonth: currentMonth.value,
+        totalExpenditure: provincialData.value.totalExpenditure || 0,
+        categories: provincialData.value.categories || [],
+        logs: (provincialData.value.logs || []).map((l) => ({
+          ...l,
+          formattedDate: formatLogDate(l.date)
+        })),
+        preparedBy: authStore.currentUser?.name || 'Nutritionist-Dietitian II'
+      });
+    } else {
+      await exportDohCensusReportPdf({
+        reportPeriod: reportPeriod.value,
+        currentMonth: currentMonth.value,
+        dohData: dohData.value,
+        preparedBy: authStore.currentUser?.name || 'Nutritionist-Dietitian II'
+      });
+    }
+
+    showToast({
+      title: 'PDF Generated Successfully',
+      message: `Your ${docLabel} PDF is ready. The download has been initiated.`,
+      variant: 'success'
+    });
+  } catch (err) {
+    console.error('Failed to generate Dietary Report PDF:', err);
+    showToast({
+      title: 'Download Failed',
+      message: 'Unable to generate the PDF document. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isGeneratingPdf.value = false;
+  }
+};
+
 // Download CSV trigger
 const downloadCSV = () => {
   let csvContent = "data:text/csv;charset=utf-8,";
@@ -384,10 +480,11 @@ const downloadCSV = () => {
     csvContent += "\nItemized Purchase Log\n";
     csvContent += "Date,Purchasing Officer,Items Purchased,Notes/Reference,Total Amount\n";
     provincialData.value.logs.forEach(l => {
+      const safeDate = formatLogDate(l.date);
       const safeOfficer = String(l.officer || 'N/A').replace(/"/g, '""');
       const safeItems = String(l.items || '').replace(/"/g, '""');
       const safeNotes = String(l.notes || '-').replace(/"/g, '""');
-      csvContent += `"${l.date || ''}","${safeOfficer}","${safeItems}","${safeNotes}",${l.amount}\n`;
+      csvContent += `"${safeDate}","${safeOfficer}","${safeItems}","${safeNotes}",${l.amount}\n`;
     });
   } else {
     csvContent += "DOH Statistical & Dietary Census Report\n";

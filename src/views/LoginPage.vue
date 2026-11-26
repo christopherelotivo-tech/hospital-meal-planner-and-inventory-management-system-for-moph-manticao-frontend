@@ -26,6 +26,32 @@
         <p class="font-dm-sans text-xs text-gray-400 mt-1">Sign in to access your portal</p>
       </div>
 
+      <!-- Auth Notice Banner (e.g. Password Changed / Reset) -->
+      <div
+        v-if="authStore.authNotice"
+        class="mb-4 px-3.5 py-3 rounded-xl border flex items-start gap-2.5 text-xs leading-relaxed font-dm-sans"
+        :class="authStore.authNoticeType === 'success'
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'bg-blue-50 border-blue-200 text-blue-800'"
+      >
+        <CheckCircle2 v-if="authStore.authNoticeType === 'success'" :size="16" class="shrink-0 mt-0.5 text-emerald-600" />
+        <Info v-else :size="16" class="shrink-0 mt-0.5 text-blue-600" />
+        <div class="flex-1">
+          <p v-if="authStore.authNoticeType === 'success'" class="font-bold text-emerald-900 mb-0.5">
+            Password Changed Successfully
+          </p>
+          <p>{{ authStore.authNotice }}</p>
+        </div>
+        <button
+          type="button"
+          @click="authStore.clearAuthNotice()"
+          class="text-current opacity-60 hover:opacity-100 transition-opacity shrink-0"
+          aria-label="Dismiss notice"
+        >
+          <X :size="14" />
+        </button>
+      </div>
+
       <!-- Form -->
       <form @submit.prevent="handleLogin" class="space-y-4">
         <!-- Email Input -->
@@ -122,7 +148,10 @@ import {
   LogIn,
   AlertCircle,
   ArrowLeft,
-  Loader
+  Loader,
+  CheckCircle2,
+  Info,
+  X
 } from 'lucide-vue-next';
 
 const router = useRouter();

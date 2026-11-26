@@ -26,7 +26,7 @@
                 <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-lg border border-blue-100 opacity-70">
                   <span class="font-mono text-sm tracking-wider font-bold text-gray-800">••••••••••••</span>
                 </div>
-                <p class="text-[10px] text-blue-600">A new password will be generated automatically. The credentials will print after you click 'Reset Password'.</p>
+                <p class="text-[10px] text-blue-600">A new temporary password will be generated and printed. The user will be signed out of active sessions and asked to set a private password and log in again on their next sign-in.</p>
               </div>
             </div>
 

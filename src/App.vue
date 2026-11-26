@@ -5,12 +5,14 @@
         <component :is="Component" />
       </transition>
     </router-view>
+    <SystemDialogHost />
+    <SystemToastHost />
   </div>
 </template>
 
 <script setup>
-
-// Main App Component
+import SystemDialogHost from '@/components/common/SystemDialogHost.vue';
+import SystemToastHost from '@/components/common/SystemToastHost.vue';
 </script>
 
 <style>

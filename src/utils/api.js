@@ -10,7 +10,7 @@ export function formatFriendlyErrorMessage(error) {
   // 1. Network / Connection errors
   if (!error.response) {
     if (error.code === 'ECONNABORTED' || (error.message && error.message.toLowerCase().includes('timeout'))) {
-      return 'The hospital server took too long to respond. Please check your network and try again.';
+      return 'The request timed out before a confirmation was received. Please verify whether the change was saved before retrying.';
     }
     return 'Unable to connect to the hospital system. Please check your internet connection.';
   }
@@ -95,16 +95,17 @@ export function formatFriendlyErrorMessage(error) {
 
 const api = axios.create({
   baseURL: '/api',
+  timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json'
   }
 });
 
-// Request interceptor to automatically attach Bearer Sanctum Token
+// Request interceptor to automatically attach Bearer Sanctum Token (per-tab sessionStorage)
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('moph_auth_token');
+    const token = sessionStorage.getItem('moph_auth_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -119,7 +120,12 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const isTimeout = Boolean(
+      !error?.response &&
+      (error?.code === 'ECONNABORTED' || (typeof error?.message === 'string' && error.message.toLowerCase().includes('timeout')))
+    );
     const friendlyMsg = formatFriendlyErrorMessage(error);
+    error.isTimeout = isTimeout;
     error.humanMessage = friendlyMsg;
     error.message = friendlyMsg;
     if (error.response?.data) {
@@ -127,12 +133,37 @@ api.interceptors.response.use(
     }
 
     if (error.response && error.response.status === 401) {
-      // Clear local auth state if backend rejects the token
-      localStorage.removeItem('moph_auth_token');
-      localStorage.removeItem('moph_auth_user');
-      // Force page reload to trigger login redirect
-      if (window.location.pathname !== '/') {
-        window.location.href = '/';
+      const requestUrl = error.config?.url || '';
+      const isAuthEndpoint = requestUrl.includes('/login') || requestUrl.includes('/logout');
+      if (!isAuthEndpoint) {
+        const storedUserRaw = sessionStorage.getItem('moph_auth_user');
+        let preservedRole = sessionStorage.getItem('moph_selected_role');
+        if (!preservedRole && storedUserRaw) {
+          try {
+            preservedRole = JSON.parse(storedUserRaw)?.role || null;
+          } catch (_) {
+            preservedRole = null;
+          }
+        }
+
+        // Clear per-tab auth state if backend rejects the token (e.g. password reset or session expired)
+        sessionStorage.removeItem('moph_auth_token');
+        sessionStorage.removeItem('moph_auth_user');
+        if (preservedRole) {
+          sessionStorage.setItem('moph_selected_role', preservedRole);
+        }
+        if (!sessionStorage.getItem('moph_auth_notice')) {
+          sessionStorage.setItem(
+            'moph_auth_notice',
+            'Your session has ended because your password was changed or reset, or your session expired. Please log in again.'
+          );
+          sessionStorage.setItem('moph_auth_notice_type', 'info');
+        }
+
+        const targetPath = preservedRole ? '/login' : '/select-role';
+        if (window.location.pathname !== targetPath) {
+          window.location.href = targetPath;
+        }
       }
     }
     return Promise.reject(error);

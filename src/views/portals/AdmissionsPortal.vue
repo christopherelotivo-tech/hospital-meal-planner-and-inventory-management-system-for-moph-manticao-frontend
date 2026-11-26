@@ -1,3 +1,4 @@
+
 <template>
   <BasePortalLayout ref="layoutRef">
     <!-- Sidebar Header (Gradient Box) -->
@@ -149,7 +150,7 @@ import { ref, computed, onMounted, onUnmounted, onErrorCaptured } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
-import { User, LayoutDashboard, Users, Bed, UserCog, BarChart2, LogOut, ChevronDown, Settings, History, AlertCircle } from 'lucide-vue-next';
+import { User, LayoutDashboard, Users, Bed, UserCog, BarChart2, LogOut, ChevronDown, Wallet, History, AlertCircle } from 'lucide-vue-next';
 import MyProfileModal from '@/components/MyProfileModal.vue';
 import BasePortalLayout from '@/components/layout/BasePortalLayout.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
@@ -196,7 +197,9 @@ onMounted(async () => {
     dataStore.fetchOutpatientHistory(),
     dataStore.fetchUsers(),
     dataStore.fetchActivityLogs(),
-    dataStore.fetchWards()
+    dataStore.fetchWards(),
+    dataStore.fetchMedicalTerms(),
+    dataStore.fetchSettings()
   ]);
 });
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
@@ -208,7 +211,7 @@ const menuItems = [
   { id: 'wards', label: 'Ward Management', icon: Bed },
   { id: 'reports', label: 'Activity Logs', icon: BarChart2 },
   { id: 'user-management', label: 'User Management', icon: UserCog },
-  { id: 'settings', label: 'Settings', icon: Settings }
+  { id: 'settings', label: 'Dietary Budget Control', icon: Wallet }
 ];
 
 function selectModule(moduleId) {
@@ -229,6 +232,8 @@ function handleNavigate(target) {
     selectModule('reports');
   } else if (target === 'wards') {
     selectModule('wards');
+  } else if (target === 'dietary-budget-control' || target === 'budget') {
+    selectModule('settings');
   } else {
     selectModule(target);
   }

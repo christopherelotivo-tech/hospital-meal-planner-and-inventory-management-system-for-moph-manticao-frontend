@@ -107,7 +107,13 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Department</label>
-                  <input v-model="form.department" @input="form.department = toTitleCase($event.target.value)" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dietary" />
+                  <RoleDepartmentSelect
+                    v-model="form.department"
+                    :role="form.role"
+                    :departments="roleDepartments"
+                    :loading="departmentsLoading"
+                    @toast="emit('toast', $event)"
+                  />
                 </div>
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Number</label>
@@ -141,7 +147,7 @@
                     <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-lg border border-blue-100 opacity-70">
                       <span class="font-mono text-sm tracking-wider font-bold text-gray-800">••••••••••••</span>
                     </div>
-                    <p class="text-[10px] text-blue-600">A secure password will be generated. The credentials will automatically print after you click 'Create User'.</p>
+                    <p class="text-[10px] text-blue-600">A temporary password will be generated so you can print or download the credentials slip. On first login, the user will be prompted to set a private password and sign in again with it.</p>
                   </div>
                 </div>
 
@@ -170,9 +176,10 @@
 
 <script setup>
 
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, nextTick } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { UserPlus, X, Save, KeyRound, Camera, Printer } from 'lucide-vue-next';
+import RoleDepartmentSelect from '@/components/common/RoleDepartmentSelect.vue';
 
 const props = defineProps({
   show: {
@@ -185,12 +192,14 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(['close', 'saved']);
+const emit = defineEmits(['close', 'saved', 'toast']);
 const dataStore = useDataStore();
 
 const passwordResetSent = ref(false);
 const loading = ref(false);
 const errorMessage = ref('');
+const departmentsLoading = ref(false);
+const suppressRoleDepartmentReset = ref(false);
 
 function parseNameParts(fullName) {
   if (!fullName) return { first: '', middle: '', last: '' };
@@ -238,7 +247,7 @@ function copyPassword() {
 }
 
 function printCredentials(data) {
-  const html = `<html><head><title>User Credentials</title><style>body{font-family:sans-serif;padding:40px;color:#333;} .card{border:2px dashed #ccc;padding:30px;border-radius:12px;max-width:500px;margin:0 auto;} .row{margin-bottom:12px;font-size:14px;} .label{font-weight:bold;display:inline-block;width:120px;color:#666;} h2{text-align:center;color:#00a67e;margin-top:0;}</style></head><body><div class="card"><h2>Hospital Meal Planner</h2><p style="text-align:center;font-weight:bold;margin-bottom:30px;">User Account Credentials</p><div class="row"><span class="label">Name:</span> ` + (data.name || 'Not provided') + `</div><div class="row"><span class="label">Role:</span> ` + (data.role || 'Not provided') + `</div><div class="row"><span class="label">Department:</span> ` + (data.department || 'N/A') + `</div><hr style="border:0;border-top:1px solid #eee;margin:20px 0;"/><div class="row"><span class="label">Email:</span> ` + (data.email || 'Not provided') + `</div><div class="row"><span class="label">Username:</span> ` + (data.username || data.email || 'Not provided') + `</div><div class="row"><span class="label">Password:</span> <strong style="font-family:monospace;font-size:16px;background:#f5f5f5;padding:2px 6px;border-radius:4px;">` + data.password + `</strong></div><p style="margin-top:30px;font-size:11px;color:#888;text-align:center;">Please keep these credentials secure and do not share them with anyone.</p></div></body></html>`;
+  const html = `<html><head><title>User Credentials</title><style>body{font-family:sans-serif;padding:40px;color:#333;} .card{border:2px dashed #ccc;padding:30px;border-radius:12px;max-width:500px;margin:0 auto;} .row{margin-bottom:12px;font-size:14px;} .label{font-weight:bold;display:inline-block;width:120px;color:#666;} h2{text-align:center;color:#00a67e;margin-top:0;}</style></head><body><div class="card"><h2>Hospital Meal Planner</h2><p style="text-align:center;font-weight:bold;margin-bottom:30px;">User Account Credentials</p><div class="row"><span class="label">Name:</span> ` + (data.name || 'Not provided') + `</div><div class="row"><span class="label">Role:</span> ` + (data.role || 'Not provided') + `</div><div class="row"><span class="label">Department:</span> ` + (data.department || 'N/A') + `</div><hr style="border:0;border-top:1px solid #eee;margin:20px 0;"/><div class="row"><span class="label">Email:</span> ` + (data.email || 'Not provided') + `</div><div class="row"><span class="label">Username:</span> ` + (data.username || data.email || 'Not provided') + `</div><div class="row"><span class="label">Password:</span> <strong style="font-family:monospace;font-size:16px;background:#f5f5f5;padding:2px 6px;border-radius:4px;">` + data.password + `</strong></div><p style="margin-top:20px;font-size:12px;color:#0f766e;text-align:center;background:#f0fdfa;padding:10px;border-radius:8px;"><strong>First-Time Login Notice:</strong> Upon signing in, you will be prompted to change this temporary password and then log in again using your new private password.</p><p style="margin-top:16px;font-size:11px;color:#888;text-align:center;">Please keep these credentials secure and do not share them with anyone.</p></div></body></html>`;
 
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
@@ -261,49 +270,98 @@ function printCredentials(data) {
   }, 100);
 }
 
-watch(() => props.show, (isShowing) => {
-  if (isShowing && !props.userToEdit) {
-    form.value.password = generatePassword();
-  }
+const roleDepartments = computed(() => {
+  const role = form.value.role;
+  if (!role) return [];
+  return dataStore.departmentsByRole?.[role] || [];
 });
 
-watch(() => props.userToEdit, (newVal) => {
+async function loadDepartmentsForRole(role) {
+  if (!role) return;
+  departmentsLoading.value = true;
+  try {
+    await dataStore.fetchDepartments(role);
+  } finally {
+    departmentsLoading.value = false;
+  }
+}
+
+function resetForm() {
+  suppressRoleDepartmentReset.value = true;
   passwordResetSent.value = false;
   errorMessage.value = '';
-  if (newVal) {
-    const parsed = parseNameParts(newVal.name);
-    const fName = newVal.firstName || parsed.first;
-    const mName = newVal.middleName || parsed.middle;
-    const lName = newVal.lastName || parsed.last;
-    form.value = {
-      firstName: fName,
-      middleName: mName,
-      lastName: lName,
-      name: newVal.name || [fName, mName, lName].filter(Boolean).join(' '),
-      username: newVal.username || '',
-      role: newVal.role || '',
-      department: newVal.department || '',
-      contactNumber: newVal.contactNumber || '',
-      email: newVal.email || '',
-      password: '',
-      photo: newVal.photo || ''
-    };
-  } else {
-    form.value = {
-      firstName: '',
-      middleName: '',
-      lastName: '',
-      name: '',
-      username: '',
-      role: '',
-      department: '',
-      contactNumber: '',
-      email: '',
-      password: generatePassword(),
-      photo: ''
-    };
+  form.value = {
+    firstName: '',
+    middleName: '',
+    lastName: '',
+    name: '',
+    username: '',
+    role: '',
+    department: '',
+    contactNumber: '',
+    email: '',
+    password: generatePassword(),
+    photo: ''
+  };
+  nextTick(() => {
+    suppressRoleDepartmentReset.value = false;
+  });
+}
+
+function populateFormFromUser(user) {
+  suppressRoleDepartmentReset.value = true;
+  passwordResetSent.value = false;
+  errorMessage.value = '';
+  const parsed = parseNameParts(user.name);
+  const fName = user.firstName || parsed.first;
+  const mName = user.middleName || parsed.middle;
+  const lName = user.lastName || parsed.last;
+  form.value = {
+    firstName: fName,
+    middleName: mName,
+    lastName: lName,
+    name: user.name || [fName, mName, lName].filter(Boolean).join(' '),
+    username: user.username || '',
+    role: user.role || '',
+    department: user.department || '',
+    contactNumber: user.contactNumber || '',
+    email: user.email || '',
+    password: '',
+    photo: user.photo || ''
+  };
+  if (user.role) {
+    loadDepartmentsForRole(user.role);
   }
-}, { immediate: true });
+  nextTick(() => {
+    suppressRoleDepartmentReset.value = false;
+  });
+}
+
+watch(
+  () => form.value.role,
+  (newRole, oldRole) => {
+    if (newRole === oldRole) return;
+    if (!suppressRoleDepartmentReset.value) {
+      form.value.department = '';
+    }
+    if (newRole) {
+      loadDepartmentsForRole(newRole);
+    }
+  }
+);
+
+watch(
+  [() => props.show, () => props.userToEdit],
+  ([isShowing, user]) => {
+    if (!isShowing) return;
+    if (user) {
+      populateFormFromUser(user);
+    } else {
+      resetForm();
+    }
+  },
+  { immediate: true }
+);
 
 async function handleSubmit() {
   const fullName = [form.value.firstName, form.value.middleName, form.value.lastName].filter(Boolean).join(' ');
@@ -327,20 +385,34 @@ async function handleSubmit() {
     department: form.value.department,
     contactNumber: form.value.contactNumber,
     email: form.value.email,
-    photo: form.value.photo,
-    password: form.value.password,
-    forcePasswordChange: true
+    photo: form.value.photo
   };
+
+  if (!props.userToEdit) {
+    userData.password = form.value.password;
+    userData.forcePasswordChange = true;
+  }
 
   try {
     if (props.userToEdit) {
       await dataStore.updateUser(props.userToEdit.id, userData);
-      emit('saved', { ...props.userToEdit, ...userData });
+      emit('saved', { ...props.userToEdit, ...userData, _isNew: false });
       
     } else {
       const newUser = await dataStore.addUser(userData);
-      emit('saved', newUser);
-      printCredentials(userData);
+      emit('saved', {
+        ...newUser,
+        _isNew: true,
+        _credentials: {
+          name: userData.name,
+          role: userData.role,
+          department: userData.department,
+          email: userData.email,
+          username: userData.username,
+          password: userData.password
+        }
+      });
+      resetForm();
     }
     emit('close');
   } catch (e) {
@@ -349,6 +421,11 @@ async function handleSubmit() {
     } else {
       errorMessage.value = e.response?.data?.message || 'Failed to save user. Please check your connection.';
     }
+    emit('toast', {
+      title: props.userToEdit ? 'User Account Update Failed' : 'User Account Creation Failed',
+      message: 'Unable to save the user account. Please review the details and try again.',
+      variant: 'error'
+    });
   } finally {
     loading.value = false;
   }

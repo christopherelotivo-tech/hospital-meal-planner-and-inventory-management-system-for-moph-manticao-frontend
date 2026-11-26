@@ -18,7 +18,7 @@
           v-for="item in menuItems"
           :key="item.id"
           @click="selectModule(item.id); closeMobile && closeMobile()"
-          class="w-full flex items-center transition-all duration-200 text-sm font-medium whitespace-nowrap rounded-lg"
+          class="w-full flex items-center text-left transition-all duration-200 text-sm font-medium whitespace-nowrap rounded-lg"
           :class="[
             currentModule === item.id ? 'bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-100' : 'text-gray-600 hover:bg-gray-50 hover:text-blue-600',
             desktopSidebarOpen ? 'space-x-3 px-4 py-3' : 'justify-center py-3 px-0'
@@ -26,7 +26,7 @@
           :title="!desktopSidebarOpen ? item.label : ''"
         >
           <component :is="item.icon" :size="20" class="shrink-0" />
-          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] whitespace-normal leading-tight tracking-wide">{{ item.label }}</span>
+          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] whitespace-normal leading-tight tracking-wide text-left">{{ item.label }}</span>
         </button>
       </nav>
     </template>

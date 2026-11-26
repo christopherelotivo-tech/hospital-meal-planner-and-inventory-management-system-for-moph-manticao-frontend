@@ -69,7 +69,7 @@
         <input type="text" v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" placeholder="Search Market List..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none text-sm text-slate-700 shadow-sm transition-all bg-white" />
       </div>
       <div class="flex flex-wrap gap-2 md:space-x-3">
-        <button @click="showBulkStockModal = true" class="px-4 md:px-6 py-2.5 rounded-lg text-emerald-700 font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center space-x-2">
+        <button type="button" @click="openBulkStockModal" class="px-4 md:px-6 py-2.5 rounded-lg text-emerald-700 font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center space-x-2 cursor-pointer">
           <PackagePlus :size="18" />
           <span class="hidden sm:inline">Bulk Stock In</span>
           <span class="sm:hidden">Bulk</span>
@@ -78,10 +78,17 @@
           <Plus :size="18" />
           <span class="hidden sm:inline">Unplanned</span>
         </button>
-        <button @click="printList" class="px-4 md:px-6 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-slate-600 hover:bg-slate-700 flex items-center space-x-2">
-          <Printer :size="18" />
-          <span class="hidden sm:inline">Print</span>
-        </button>
+        <PrintDownloadActions
+          print-label="Print"
+          download-label="Download PDF"
+          print-tooltip="Print Daily Market List"
+          download-tooltip="Download Daily Market List as PDF"
+          theme="slate"
+          :compact-mobile-labels="true"
+          :loading="isGeneratingPdf"
+          @print="printList"
+          @download="downloadMarketListPdf"
+        />
       </div>
     </div>
 
@@ -427,69 +434,171 @@
       </div>
     </div>
 
-    <!-- Bulk Stock In Modal -->
-    <div v-if="showBulkStockModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden">
-        <div class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white p-5 flex items-center justify-between shrink-0">
-          <div class="flex items-center space-x-2">
-            <PackagePlus :size="24" />
-            <h3 class="text-xl font-bold">Bulk Stock In / Consumables</h3>
+    <!-- Bulk Stock In Modal (Teleported to body; no accidental backdrop dismissal) -->
+    <Teleport to="body">
+      <div
+        v-if="showBulkStockModal"
+        class="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-[60] p-4"
+        @mousedown.self.stop
+        @click.self.stop
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-stock-modal-title"
+          class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden"
+          @mousedown.stop
+          @click.stop
+        >
+          <div class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white p-5 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2">
+              <PackagePlus :size="24" />
+              <h3 id="bulk-stock-modal-title" class="text-xl font-bold">Bulk Stock In / Consumables</h3>
+            </div>
+            <button
+              type="button"
+              @click="requestCloseBulkStockModal"
+              :disabled="isLoggingBulk"
+              aria-label="Close Bulk Stock In modal"
+              class="text-white hover:text-emerald-100 transition-colors p-1 bg-white/10 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <X :size="20" />
+            </button>
           </div>
-          <button @click="showBulkStockModal = false" class="text-white hover:text-emerald-100 transition-colors p-1 bg-white/10 rounded-lg">
-            <X :size="20" />
-          </button>
+
+          <form @submit.prevent="handleBulkStockIn" class="p-6 space-y-4 overflow-y-auto flex-1">
+            <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100">
+              <p class="text-xs text-emerald-800">Use this to log bulk purchases (e.g. 25kg Rice, 1 Gallon Oil). The system will skip adding these items to the Daily Market List until the stock runs low.</p>
+            </div>
+
+            <div
+              v-if="bulkError"
+              role="alert"
+              class="p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-start gap-2"
+            >
+              <AlertTriangle :size="15" class="text-red-500 shrink-0 mt-0.5" />
+              <span>{{ bulkError }}</span>
+            </div>
+
+            <div class="space-y-4">
+              <div
+                v-for="(row, rowIdx) in bulkRows"
+                :key="row.rowId"
+                class="space-y-4"
+                :class="bulkRows.length > 1 ? 'p-4 rounded-xl border border-slate-200 bg-slate-50/50' : ''"
+              >
+                <div v-if="bulkRows.length > 1" class="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Stock-In Entry #{{ rowIdx + 1 }}</span>
+                  <button
+                    type="button"
+                    @click="removeBulkRow(row.rowId)"
+                    :disabled="isLoggingBulk"
+                    class="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2 py-1 rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 :size="13" />
+                    <span>Remove</span>
+                  </button>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-bold text-slate-700 mb-1">Select Ingredient / Consumable *</label>
+                  <FormSelectDropdown
+                    v-model="row.name"
+                    :options="bulkIngredientOptions"
+                    :searchable="true"
+                    :allow-custom="true"
+                    :title-case-input="true"
+                    :required="true"
+                    :disabled="isLoggingBulk"
+                    placeholder="Search or type new ingredient..."
+                    empty-text="No matching ingredients found. Type a new name to add it."
+                    @select="(item) => handleBulkIngredientSelect(row, item)"
+                    @input-text="() => { row.ingredientId = null; bulkError = ''; }"
+                    @clear="() => handleBulkIngredientClear(row)"
+                  />
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Quantity Added *</label>
+                    <input
+                      type="number"
+                      step="any"
+                      v-model.number="row.quantity"
+                      required
+                      min="0.01"
+                      :disabled="isLoggingBulk"
+                      class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm bg-white disabled:bg-slate-50"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Unit *</label>
+                    <FormSelectDropdown
+                      v-model="row.unit"
+                      :options="bulkUnitOptions"
+                      :searchable="false"
+                      :disabled="isLoggingBulk"
+                      placeholder="Select unit..."
+                      @select="() => handleBulkUnitSelect(row)"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-bold text-slate-700 mb-1">Total Cost (₱) *</label>
+                  <input
+                    type="number"
+                    step="any"
+                    v-model.number="row.totalCost"
+                    required
+                    min="0"
+                    placeholder="0.00"
+                    :disabled="isLoggingBulk"
+                    class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm bg-white disabled:bg-slate-50"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Add Row Action & Multi-Item Cost Summary -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                @click="addBulkRow"
+                :disabled="isLoggingBulk"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Plus :size="14" />
+                <span>Add Another Item</span>
+              </button>
+              <span v-if="bulkRows.length > 1" class="text-xs font-bold text-slate-600">
+                {{ bulkRows.length }} entries • Combined Total: <span class="text-emerald-700">₱{{ bulkCombinedTotalCost.toFixed(2) }}</span>
+              </span>
+            </div>
+
+            <div class="border-t border-slate-100 pt-5 mt-4 flex gap-3 justify-end shrink-0">
+              <button
+                type="button"
+                @click="requestCloseBulkStockModal"
+                :disabled="isLoggingBulk"
+                class="px-6 py-2.5 text-slate-700 font-semibold bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                :disabled="isLoggingBulk"
+                class="px-6 py-2.5 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700 transition-colors shadow-sm text-sm inline-flex items-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span v-if="isLoggingBulk" class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                <PackagePlus v-else :size="16" />
+                <span>{{ isLoggingBulk ? 'Saving...' : 'Log Bulk Stock In' }}</span>
+              </button>
+            </div>
+          </form>
         </div>
-
-        <form @submit.prevent="handleBulkStockIn" class="p-6 space-y-4 overflow-y-auto">
-          <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100 mb-4">
-            <p class="text-xs text-emerald-800">Use this to log bulk purchases (e.g. 25kg Rice, 1 Gallon Oil). The system will skip adding these items to the Daily Market List until the stock runs low.</p>
-          </div>
-
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">Select Ingredient / Consumable *</label>
-            <!-- Standard browser datalist for autocomplete, or just a text input for simplicity -->
-            <input type="text" v-model="bulkForm.name" @input="bulkForm.name = toTitleCase($event.target.value)" required list="inventory-list" placeholder="Search or type new ingredient..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm" />
-            <datalist id="inventory-list">
-              <option v-for="ing in dataStore.inventory" :key="ing.id" :value="ing.name"></option>
-            </datalist>
-          </div>
-
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-1">Quantity Added *</label>
-              <input type="number" step="any" v-model.number="bulkForm.quantity" required min="0.1" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm" />
-            </div>
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-1">Unit *</label>
-              <select v-model="bulkForm.unit" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm bg-white">
-                <option value="kg">kg</option>
-                <option value="g">g</option>
-                <option value="liters">liters</option>
-                <option value="gallons">gallons</option>
-                <option value="pieces">pieces</option>
-                <option value="sacks">sacks</option>
-                <option value="packs">packs</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">Total Cost (₱) *</label>
-            <input type="number" step="any" v-model.number="bulkForm.totalCost" required min="0" placeholder="0.00" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm" />
-          </div>
-
-          <div class="border-t border-slate-100 pt-5 mt-6 flex gap-3 justify-end shrink-0">
-            <button type="button" @click="showBulkStockModal = false" class="px-6 py-2.5 text-slate-700 font-semibold bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm text-sm">
-              Cancel
-            </button>
-            <button type="submit" class="px-6 py-2.5 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700 transition-colors shadow-sm text-sm flex items-center space-x-2">
-              <PackagePlus :size="16" />
-              <span>Log Bulk Stock In</span>
-            </button>
-          </div>
-        </form>
       </div>
-    </div>
+    </Teleport>
 
     <!-- Unplanned Purchase Modal -->
     <div v-if="showUnplannedModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -568,69 +677,34 @@
     </div>
     </div>
 
-    <!-- Official Print Layout (Only visible during print) -->
-    <div class="hidden print:block w-full bg-white text-black p-8">
-      
-      <!-- Formal Header -->
-      <div class="text-center mb-8 border-b-[3px] border-black pb-6">
-        <h1 class="text-2xl font-bold uppercase tracking-widest text-black mb-1">Misamis Oriental Provincial Hospital</h1>
-        <p class="text-sm font-semibold uppercase text-slate-800">Manticao, Misamis Oriental</p>
-        <h2 class="text-xl font-extrabold mt-6 uppercase tracking-wider">Daily Market List</h2>
-        <p class="text-sm font-medium mt-1">Date: {{ currentDate }}</p>
-      </div>
-
-      <!-- Formal Table -->
-      <table class="w-full border-collapse border border-black text-sm mb-16">
-        <thead>
-          <tr class="bg-slate-100">
-            <th class="border border-black py-2.5 px-3 text-center w-12 font-bold">No.</th>
-            <th class="border border-black py-2.5 px-3 text-left font-bold">Ingredient Name</th>
-            <th class="border border-black py-2.5 px-3 text-center w-40 font-bold">Required Qty</th>
-            <th class="border border-black py-2.5 px-3 text-center w-40 font-bold">Actual Price</th>
-            <th class="border border-black py-2.5 px-3 text-left w-48 font-bold">Remarks</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(item, idx) in filteredList" :key="item.id">
-            <td class="border border-black py-2.5 px-3 text-center font-medium">{{ idx + 1 }}</td>
-            <td class="border border-black py-2.5 px-3 font-semibold">{{ item.name }}</td>
-            <td class="border border-black py-2.5 px-3 text-center font-semibold">{{ item.quantity }} {{ item.unit }}</td>
-            <td class="border border-black py-2.5 px-3"></td>
-            <td class="border border-black py-2.5 px-3"></td>
-          </tr>
-          <tr v-if="filteredList.length === 0">
-            <td colspan="5" class="border border-black py-6 px-3 text-center italic text-slate-500">No items needed today</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <!-- Signatures -->
-      <div class="flex justify-between px-10">
-        <div class="text-center">
-          <div class="border-b border-black w-56 mb-2"></div>
-          <p class="font-bold text-sm uppercase">Purchasing Officer</p>
-          <p class="text-xs text-slate-600 mt-0.5">Prepared By</p>
-        </div>
-        <div class="text-center">
-          <div class="border-b border-black w-56 mb-2"></div>
-          <p class="font-bold text-sm uppercase">Dietitian / Administrator</p>
-          <p class="text-xs text-slate-600 mt-0.5">Approved By</p>
-        </div>
-      </div>
-      
-    </div>
+    <!-- Download PDF Toast Notification -->
+    <ToastNotification
+      :show="toastState.show"
+      :toast-key="toastState.key"
+      :title="toastState.title"
+      :message="toastState.message"
+      :variant="toastState.variant"
+      :duration="5000"
+      @close="closeToast"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import api from '@/utils/api';
-import { ShoppingCart, CheckCircle, Clock, Search, Printer, Plus, X, Pencil, PackagePlus, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-vue-next';
+import { ShoppingCart, CheckCircle, Clock, Search, Plus, X, Pencil, PackagePlus, AlertTriangle, ChevronDown, ChevronUp, Trash2 } from 'lucide-vue-next';
 import { useRealtimeClock } from '@/composables/useRealtimeClock';
+import { useDialog } from '@/composables/useDialog';
+import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
+import FormSelectDropdown from '@/components/common/FormSelectDropdown.vue';
+import { exportMarketListPdf } from '@/utils/pdfDocuments';
 
 const dataStore = useDataStore();
+const dialog = useDialog();
 const authStore = useAuthStore();
 const { currentDate, currentTime, greeting } = useRealtimeClock();
 const searchQuery = ref('');
@@ -649,14 +723,14 @@ onMounted(async () => {
 
 // Dynamic JIT ingredients aggregation for today's menu
 const dailyMarketList = ref([]); 
-watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.stockMovementLogs, () => dataStore.inventory], () => {
+watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.stockMovementLogs, () => dataStore.inventory, () => dataStore.purchaseOrders], () => {
   const todayStr = getLocalDateStr();
 
   // 1. Filter today's assignments (exclude pending and cancelled)
   const todayAssignments = dataStore.mealAssignments.filter(ma => ma.date === todayStr && ma.status !== 'pending' && ma.status !== 'cancelled');
   const aggregation = {};
 
-  // 2. Loop and aggregate ingredients
+  // 2. Loop and aggregate ingredients (case-insensitive key)
   todayAssignments.forEach(ma => {
     const slots = [
       { name: ma.breakfastCarb, portion: ma.breakfastPortion || 1.0 },
@@ -675,58 +749,96 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.
       const dish = dataStore.dishes.find(d => d.name === slot.name);
       if (!dish) return;
 
-      dish.ingredients.forEach(ing => {
+      (dish.ingredients || []).forEach(ing => {
         const qtyRequired = parseFloat(ing.qty || 0) * slot.portion;
-        const ingName = ing.name;
+        const ingName = String(ing.name || '').trim();
+        if (!ingName) return;
+        const key = ingName.toLowerCase();
         const unit = ing.unit;
 
-        if (!aggregation[ingName]) {
-          aggregation[ingName] = {
+        if (!aggregation[key]) {
+          aggregation[key] = {
             name: ingName,
             category: ing.type || 'Pantry',
             quantity: 0,
             unit: unit
           };
         }
-        aggregation[ingName].quantity += qtyRequired;
+        aggregation[key].quantity += qtyRequired;
       });
     });
   });
 
+  // Active (non-voided) purchase receipts from today
+  const todayPOs = (dataStore.purchaseOrders || []).filter(po => {
+    if (!po || !po.date) return false;
+    return getLocalDateStr(new Date(po.date)) === todayStr;
+  });
+
   // 3. Format list for table rendering
   const generatedItems = [];
+  const includedNames = new Set();
+
   Object.values(aggregation).forEach((item, index) => {
-    // SMART INVENTORY CHECK: Check if there's enough stock
+    const itemKey = item.name.toLowerCase();
+
+    // Check if an active (non-voided) receipt was already logged for this ingredient today
+    const matchingPO = todayPOs.find(po =>
+      (po.items || []).some(pi => String(pi.name || '').trim().toLowerCase() === itemKey)
+    );
+    const alreadyPurchased = Boolean(matchingPO);
+    const purchasedLine = matchingPO
+      ? (matchingPO.items || []).find(pi => String(pi.name || '').trim().toLowerCase() === itemKey)
+      : null;
+
+    // SMART INVENTORY CHECK: Check if there's enough stock above reorder level
     let needsPurchase = true;
-    const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+    const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === itemKey);
     
     if (invItem) {
-      // Compare units? We assume they align for simplicity, or we convert if needed. 
-      // For now, assume unit parity.
       const remainingStock = invItem.quantity - item.quantity;
       if (remainingStock > invItem.reorderLevel) {
-        // Sufficient stock exists! No need to purchase today.
         needsPurchase = false;
       }
     }
 
-    if (needsPurchase) {
-      // Check if already purchased today in the stock movement logs
-      const alreadyPurchased = (dataStore.stockMovementLogs || []).some(log => {
-        const logDate = getLocalDateStr(new Date(log.timestamp || log.createdAt));
-        return logDate === todayStr && log.action === 'Stock In' && log.itemName.toLowerCase() === item.name.toLowerCase();
-      });
-
+    // Keep item visible if it needs purchasing OR was already purchased today
+    if (needsPurchase || alreadyPurchased) {
+      includedNames.add(itemKey);
       generatedItems.push({
         id: `M${String(index + 1).padStart(3, '0')}`,
         name: item.name,
-        category: item.category,
+        category: invItem?.category || item.category,
         quantity: parseFloat(item.quantity.toFixed(2)),
-        unit: item.unit,
+        unit: item.unit || invItem?.unit || '',
         status: alreadyPurchased ? 'Purchased' : 'Pending',
-        totalCost: null
+        totalCost: purchasedLine ? Number(purchasedLine.cost || 0) : null
       });
     }
+  });
+
+  // Also keep today's Unplanned / Substitute purchases visible on Today's Market List
+  todayPOs.forEach((po) => {
+    const notes = String(po.notes || '');
+    if (!notes.toLowerCase().startsWith('unplanned purchase:')) return;
+    const reason = notes.replace(/^unplanned purchase:\s*/i, '').trim();
+    (po.items || []).forEach((pi, pIdx) => {
+      const name = String(pi.name || '').trim();
+      const key = name.toLowerCase();
+      if (!name || includedNames.has(key)) return;
+      includedNames.add(key);
+      generatedItems.push({
+        id: `U-${po.id}-${pIdx}`,
+        name,
+        category: 'Unplanned',
+        quantity: parseFloat(Number(pi.qty || 0).toFixed(2)),
+        unit: pi.unit || '',
+        status: 'Purchased',
+        isSubstitute: true,
+        totalCost: Number(pi.cost || po.totalCost || 0),
+        reason
+      });
+    });
   });
   
   dailyMarketList.value = generatedItems;
@@ -752,6 +864,9 @@ const showReceiptModal = ref(false);
 const selectedReceiptItem = ref(null);
 const receiptForm = ref({ totalCost: null });
 const receiptError = ref('');
+const isLoggingReceipt = ref(false);
+const isLoggingUnplanned = ref(false);
+const isLoggingBulk = ref(false);
 
 function openReceiptModal(item) {
   selectedReceiptItem.value = item;
@@ -761,6 +876,7 @@ function openReceiptModal(item) {
 }
 
 async function handleReceiptSubmit() {
+  if (isLoggingReceipt.value) return;
   receiptError.value = '';
   const cost = Number(receiptForm.value.totalCost);
   if (!selectedReceiptItem.value || isNaN(cost) || cost <= 0) {
@@ -768,6 +884,8 @@ async function handleReceiptSubmit() {
     return;
   }
 
+  const itemName = selectedReceiptItem.value.name;
+  isLoggingReceipt.value = true;
   try {
     await dataStore.addPurchaseOrder({
       id: `MP${Date.now()}`,
@@ -786,8 +904,20 @@ async function handleReceiptSubmit() {
     selectedReceiptItem.value.status = 'Purchased';
     selectedReceiptItem.value.totalCost = cost;
     showReceiptModal.value = false;
+    showToast({
+      title: 'Purchase Record Saved Successfully',
+      message: `Purchase receipt for ${itemName} has been successfully recorded.`,
+      variant: 'success'
+    });
   } catch (e) {
     receiptError.value = e.response?.data?.message || 'Failed to log purchase receipt. Please try again.';
+    showToast({
+      title: 'Stock-In Failed',
+      message: 'Unable to record the purchase receipt. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isLoggingReceipt.value = false;
   }
 }
 
@@ -802,11 +932,24 @@ async function undoPurchase(id) {
   });
 
   if (!matchingPo) {
-    alert('No matching purchase receipt from today was found to reverse. Please check Purchase History.');
+    showToast({
+      title: 'No Matching Receipt Found',
+      message: 'No matching purchase receipt from today was found to reverse. Please check Purchase History.',
+      variant: 'info'
+    });
     return;
   }
 
-  if (!window.confirm(`Undo purchase for ${item.name}? This will void receipt ${matchingPo.id}, reverse the stock addition, and log an Adjustment.`)) {
+  const confirmed = await dialog.confirm({
+    title: 'Undo Purchase?',
+    message: `Undo purchase for ${item.name}?`,
+    description: `This will void receipt ${matchingPo.id}, reverse the stock addition, and log an Adjustment.`,
+    confirmText: 'Undo Purchase',
+    cancelText: 'Cancel',
+    variant: 'danger',
+    showConfirmIcon: true
+  });
+  if (!confirmed) {
     return;
   }
 
@@ -814,13 +957,373 @@ async function undoPurchase(id) {
     await dataStore.voidPurchaseOrder(matchingPo.id);
     item.status = 'Pending';
     item.totalCost = null;
+    showToast({
+      title: 'Stock Adjustment Saved Successfully',
+      message: `Purchase receipt ${matchingPo.id} for ${item.name} has been reversed and inventory adjusted.`,
+      variant: 'success'
+    });
   } catch (e) {
-    alert(e.response?.data?.message || 'Failed to undo purchase.');
+    showToast({
+      title: 'Inventory Update Failed',
+      message: 'Unable to reverse the purchase receipt. Please try again.',
+      variant: 'error'
+    });
   }
 }
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function buildMarketListHtml() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const slipNo = `DML-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const dateLabel = currentDate.value || now.toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const timeLabel = now.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+  const buyerName = authStore.currentUser?.name || 'Purchasing Officer';
+
+  const items = filteredList.value;
+  const totalCount = items.length;
+  const boughtCount = items.filter((i) => i.status === 'Purchased').length;
+  const pendingCount = totalCount - boughtCount;
+  const loggedTotal = items.reduce((sum, i) => sum + (Number(i.totalCost) || 0), 0);
+
+  const itemsHtml = items.length === 0
+    ? `<tr><td colspan="6" class="empty">-- No menu items needed to buy today --</td></tr>`
+    : items.map((item, idx) => {
+        const isDone = item.status === 'Purchased';
+        const priceCell = item.totalCost != null && Number(item.totalCost) > 0
+          ? `&#8369;${Number(item.totalCost).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : `<span class="write-line">&#8369; ____________</span>`;
+        const tag = item.isSubstitute
+          ? `<span class="tag">[SUBSTITUTE]</span>`
+          : (item.category ? `<span class="cat">[${escapeHtml(item.category)}]</span>` : '');
+        const noteText = item.reason ? escapeHtml(item.reason) : (isDone ? 'Logged' : '');
+        return `
+          <tr class="${isDone ? 'done-row' : ''}">
+            <td class="center"><span class="box">${isDone ? 'X' : '&nbsp;'}</span></td>
+            <td class="center muted">${idx + 1}</td>
+            <td>
+              <span class="item-name">${escapeHtml(item.name)}</span>
+              ${tag ? `<div class="sub">${tag}</div>` : ''}
+            </td>
+            <td class="center qty">${escapeHtml(item.quantity)} ${escapeHtml(item.unit || '')}</td>
+            <td class="right nowrap">${priceCell}</td>
+            <td class="notes">${noteText}</td>
+          </tr>`;
+      }).join('');
+
+  const blankRowsHtml = [1, 2, 3].map(() => `
+    <tr class="blank-row">
+      <td class="center"><span class="box">&nbsp;</span></td>
+      <td class="center muted">+</td>
+      <td></td>
+      <td></td>
+      <td class="right muted">&#8369;</td>
+      <td></td>
+    </tr>`).join('');
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Daily Market List - ${slipNo}</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 15mm 14mm;
+    @bottom-left { content: "MOPH-MANTICAO • DAILY MARKET LIST (${slipNo})"; font-family: "Courier New", Courier, monospace; font-size: 7.5pt; color: #555; }
+    @bottom-right { content: "PAGE " counter(page) " / " counter(pages); font-family: "Courier New", Courier, monospace; font-size: 7.5pt; color: #555; }
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Courier New", Courier, "Liberation Mono", monospace;
+    color: #111;
+    background: #fff;
+    font-size: 9.8pt;
+    line-height: 1.45;
+  }
+
+  /* Compact Typewriter Slip Header */
+  .slip-head { border-top: 2px solid #111; border-bottom: 2px solid #111; padding: 10px 0; margin-bottom: 12px; }
+  .slip-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .slip-title { font-size: 16pt; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin: 0; }
+  .slip-no { font-size: 9.5pt; font-weight: 700; }
+  .slip-sub { font-size: 8.8pt; letter-spacing: .8px; text-transform: uppercase; color: #444; margin-top: 2px; }
+
+  /* Info Strip */
+  .info { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 8.8pt; }
+  .info td { padding: 3px 0; vertical-align: top; }
+  .info .k { font-weight: 700; width: 13%; white-space: nowrap; }
+  .info .v { width: 37%; padding-right: 10px; }
+
+  /* Section Label */
+  .sec-label { font-size: 9.2pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 6px; display: flex; justify-content: space-between; }
+  .sec-label span.hint { font-size: 8pt; font-weight: 400; color: #555; text-transform: none; letter-spacing: 0; }
+
+  /* Checklist Table */
+  table.list { width: 100%; border-collapse: collapse; font-size: 9.2pt; }
+  table.list thead { display: table-header-group; }
+  table.list th {
+    border-top: 1.5px solid #111;
+    border-bottom: 1.5px solid #111;
+    padding: 7px 6px;
+    text-align: left;
+    font-size: 8.2pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    background: #f4f4f4;
+  }
+  table.list th.center, table.list td.center { text-align: center; }
+  table.list th.right, table.list td.right { text-align: right; }
+  table.list td {
+    border-bottom: 1px dashed #bbb;
+    padding: 8px 6px;
+    vertical-align: middle;
+  }
+  table.list tr { break-inside: avoid; page-break-inside: avoid; }
+  table.list tr.done-row td { color: #555; }
+  table.list tr.done-row .item-name { text-decoration: line-through; }
+  table.list tr.blank-row td { height: 28px; border-bottom: 1px dashed #bbb; }
+
+  .box {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    line-height: 13px;
+    border: 1.5px solid #111;
+    text-align: center;
+    font-weight: 700;
+    font-size: 9pt;
+    vertical-align: middle;
+  }
+  .item-name { font-weight: 700; font-size: 9.8pt; }
+  .sub { margin-top: 1px; }
+  .cat { font-size: 7.6pt; color: #555; text-transform: uppercase; }
+  .tag { font-size: 7.6pt; font-weight: 700; color: #111; }
+  .qty { font-weight: 700; white-space: nowrap; }
+  .nowrap { white-space: nowrap; }
+  .write-line { color: #666; font-size: 8.8pt; }
+  .notes { font-size: 8.2pt; color: #444; word-break: break-word; }
+  .muted { color: #666; }
+  .empty { text-align: center; padding: 18px 8px !important; color: #555; font-style: italic; }
+
+  /* Tally Footer */
+  .tally {
+    margin-top: 16px;
+    border-top: 2px solid #111;
+    border-bottom: 2px solid #111;
+    padding: 10px 6px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .tally-row { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; font-size: 9.5pt; }
+  .tally-row.grand { font-size: 10.8pt; font-weight: 700; padding-top: 6px; margin-top: 4px; border-top: 1px dashed #888; }
+
+  /* Minimal Buyer Return Line */
+  .foot-line {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    font-size: 8.4pt;
+    color: #333;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .foot-line > div { flex: 1; }
+  .line-slot { display: inline-block; border-bottom: 1px solid #333; min-width: 140px; }
+  .tip { margin-top: 14px; font-size: 7.6pt; color: #666; text-align: center; }
+</style>
+</head>
+<body>
+
+  <div class="slip-head">
+    <div class="slip-top">
+      <h1 class="slip-title">DAILY MARKET LIST</h1>
+      <span class="slip-no">${slipNo}</span>
+    </div>
+    <div class="slip-sub">MOPH-MANTICAO &nbsp;|&nbsp; TO-BUY SHOPPING CHECKLIST</div>
+  </div>
+
+  <table class="info">
+    <tr>
+      <td class="k">DATE:</td><td class="v">${escapeHtml(dateLabel)}</td>
+      <td class="k">PRINTED:</td><td class="v">${escapeHtml(timeLabel)}</td>
+    </tr>
+    <tr>
+      <td class="k">BUYER:</td><td class="v">${escapeHtml(buyerName)}</td>
+      <td class="k">TO BUY:</td><td class="v">${pendingCount} pending (${totalCount} total on list)</td>
+    </tr>
+    <tr>
+      <td class="k">MARKET:</td><td class="v">Manticao Public Market</td>
+      <td class="k">SEARCH:</td><td class="v">${searchQuery.value.trim() ? `"${escapeHtml(searchQuery.value.trim())}"` : 'All needed items'}</td>
+    </tr>
+  </table>
+
+  <div class="sec-label">
+    <span>ITEMS TO BUY</span>
+    <span class="hint">Check [X] as bought &amp; write actual price</span>
+  </div>
+
+  <table class="list">
+    <thead>
+      <tr>
+        <th class="center" style="width:7%">[ ]</th>
+        <th class="center" style="width:6%">#</th>
+        <th style="width:35%">INGREDIENT / ITEM</th>
+        <th class="center" style="width:16%">QTY</th>
+        <th class="right" style="width:18%">PRICE (&#8369;)</th>
+        <th style="width:18%">NOTES</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${itemsHtml}
+    </tbody>
+  </table>
+
+  <div class="sec-label" style="margin-top:16px">
+    <span>EXTRA / SUBSTITUTE ITEMS (WRITE-IN)</span>
+    <span class="hint">For urgent or substitute market buys</span>
+  </div>
+
+  <table class="list">
+    <tbody>
+      ${blankRowsHtml}
+    </tbody>
+  </table>
+
+  <div class="tally">
+    <div class="tally-row">
+      <span>ITEMS BOUGHT:</span>
+      <span>${boughtCount > 0 ? `${boughtCount}` : '____'} / ${totalCount} &nbsp;(+ ____ extra)</span>
+    </div>
+    <div class="tally-row grand">
+      <span>TOTAL CASH SPENT:</span>
+      <span>${loggedTotal > 0 && pendingCount === 0 ? `&#8369;${loggedTotal.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '&#8369; ____________________'}</span>
+    </div>
+  </div>
+
+  <div class="foot-line">
+    <div>Buyer: <span class="line-slot">${escapeHtml(buyerName)}</span></div>
+    <div style="text-align:right">Returned Time: <span class="line-slot">&nbsp;</span></div>
+  </div>
+
+  <div class="tip">--- Clip to market board • Log actual receipts in system upon return ---</div>
+</body>
+</html>`;
+}
+
 function printList() {
-  window.print();
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentDocument || iframe.contentWindow.document;
+  doc.open();
+  doc.write(buildMarketListHtml());
+  doc.close();
+
+  setTimeout(() => {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } finally {
+      setTimeout(() => {
+        if (document.body.contains(iframe)) document.body.removeChild(iframe);
+      }, 1500);
+    }
+  }, 200);
+}
+
+const isGeneratingPdf = ref(false);
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
+
+async function downloadMarketListPdf() {
+  if (isGeneratingPdf.value) return;
+  isGeneratingPdf.value = true;
+
+  try {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const slipNo = `DML-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+    const dateLabel = currentDate.value || now.toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const timeLabel = now.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+    const buyerName = authStore.currentUser?.name || 'Purchasing Officer';
+
+    const items = filteredList.value;
+    const totalCount = items.length;
+    const boughtCount = items.filter((i) => i.status === 'Purchased').length;
+    const pendingCount = totalCount - boughtCount;
+    const loggedTotal = items.reduce((sum, i) => sum + (Number(i.totalCost) || 0), 0);
+
+    await exportMarketListPdf({
+      slipNo,
+      dateLabel,
+      timeLabel,
+      buyerName,
+      pendingCount,
+      boughtCount,
+      totalCount,
+      loggedTotal,
+      searchFilter: searchQuery.value.trim(),
+      items: items.map((item) => ({
+        name: item.name,
+        category: item.isSubstitute ? 'SUBSTITUTE' : (item.category || ''),
+        isCritical: Boolean(item.isCritical),
+        qtyDisplay: `${item.quantity} ${item.unit || ''}`.trim(),
+        bought: item.status === 'Purchased',
+        cost: Number(item.totalCost || 0),
+        notesDisplay: item.reason ? item.reason : (item.status === 'Purchased' ? 'Logged' : '')
+      }))
+    });
+
+    showToast({
+      title: 'PDF Generated Successfully',
+      message: 'Your Daily Market List PDF is ready. The download has been initiated.',
+      variant: 'success'
+    });
+  } catch (err) {
+    console.error('Failed to generate Daily Market List PDF:', err);
+    showToast({
+      title: 'Download Failed',
+      message: 'Unable to generate the PDF document. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isGeneratingPdf.value = false;
+  }
 }
 
 // Unplanned Purchase Modal Logic
@@ -835,10 +1338,14 @@ const unplannedForm = ref({
 });
 
 async function handleUnplannedPurchase() {
-  if (!unplannedForm.value.name || !unplannedForm.value.quantity) return;
+  if (isLoggingUnplanned.value || !unplannedForm.value.name || !unplannedForm.value.quantity) return;
   const cost = Number(unplannedForm.value.totalCost);
   if (isNaN(cost) || cost <= 0) {
-    alert('Please enter a valid positive purchase amount greater than ₱0.00.');
+    await dialog.warning({
+      title: 'Invalid Purchase Amount',
+      message: 'Please enter a valid positive purchase amount greater than ₱0.00.',
+      confirmText: 'OK'
+    });
     return;
   }
   
@@ -854,6 +1361,7 @@ async function handleUnplannedPurchase() {
     reason: unplannedForm.value.reason
   };
 
+  isLoggingUnplanned.value = true;
   try {
     // Save to global history and update inventory stock first
     await dataStore.addPurchaseOrder({
@@ -869,7 +1377,9 @@ async function handleUnplannedPurchase() {
       totalCost: newItem.totalCost,
       notes: `Unplanned Purchase: ${newItem.reason}`
     });
-    dailyMarketList.value.push(newItem);
+    if (!dailyMarketList.value.some(i => i.name.toLowerCase() === newItem.name.toLowerCase())) {
+      dailyMarketList.value.push(newItem);
+    }
 
     // Reset and close
     unplannedForm.value = {
@@ -881,8 +1391,19 @@ async function handleUnplannedPurchase() {
       reason: ''
     };
     showUnplannedModal.value = false;
+    showToast({
+      title: 'Procurement Record Saved Successfully',
+      message: `Purchase record for ${newItem.name} has been saved and added to inventory.`,
+      variant: 'success'
+    });
   } catch (e) {
-    alert(e.response?.data?.message || 'Failed to log unplanned purchase. Please try again.');
+    showToast({
+      title: 'Stock-In Failed',
+      message: 'Unable to log the unplanned purchase. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isLoggingUnplanned.value = false;
   }
 }
 
@@ -891,7 +1412,15 @@ const smartBuyList = computed(() => {
 });
 
 async function dismissSmartBuyAlert(item) {
-  if (!confirm(`Are you sure you want to stop tracking low stock alerts for ${item.name}? You can turn it back on anytime by editing the ingredient and setting a Reorder Level > 0.`)) {
+  const confirmed = await dialog.confirm({
+    title: 'Stop Low Stock Alerts?',
+    message: `Are you sure you want to stop tracking low stock alerts for ${item.name}?`,
+    description: 'You can turn it back on anytime by editing the ingredient and setting a Reorder Level > 0.',
+    confirmText: 'Stop Tracking',
+    cancelText: 'Cancel',
+    variant: 'warning'
+  });
+  if (!confirmed) {
     return;
   }
   
@@ -904,9 +1433,18 @@ async function dismissSmartBuyAlert(item) {
       unit_of_measurement: item.unit
     });
     await dataStore.fetchIngredients();
+    showToast({
+      title: 'Inventory Updated Successfully',
+      message: `Low stock alert tracking has been disabled for ${item.name}.`,
+      variant: 'success'
+    });
   } catch (e) {
     console.error('Failed to dismiss alert:', e);
-    alert('Failed to remove alert. Please try again.');
+    showToast({
+      title: 'Inventory Update Failed',
+      message: 'Unable to update low stock alert settings. Please try again.',
+      variant: 'error'
+    });
   } finally {
     isDismissing.value = false;
   }
@@ -927,49 +1465,223 @@ function buySmartItem(item) {
   showUnplannedModal.value = true;
 }
 
-// Bulk Stock In Logic
+// Bulk Stock In Logic (Stable multi-row entries, viewport-safe dropdowns, unsaved changes protection)
 const showBulkStockModal = ref(false);
-const bulkForm = ref({
-  name: '',
-  quantity: 1,
-  unit: 'kg',
-  totalCost: null
+const bulkError = ref('');
+const bulkUnitOptions = ['kg', 'g', 'liters', 'gallons', 'pieces', 'sacks', 'packs'];
+
+let bulkRowSeq = 0;
+function createBulkRow() {
+  return {
+    rowId: `bulk-row-${++bulkRowSeq}`,
+    ingredientId: null,
+    name: '',
+    quantity: 1,
+    unit: 'kg',
+    unitTouched: false,
+    totalCost: null
+  };
+}
+
+const bulkRows = ref([createBulkRow()]);
+
+const bulkIngredientOptions = computed(() => {
+  return [...(dataStore.inventory || [])]
+    .filter(ing => ing && ing.name)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }))
+    .map(ing => ({
+      id: ing.id,
+      value: ing.name,
+      label: ing.name,
+      unit: ing.unit || 'kg',
+      meta: `Current stock: ${ing.quantity ?? 0} ${ing.unit || ''}`.trim(),
+      badge: ing.status === 'Low Stock' ? 'Low Stock' : '',
+      badgeClass: ing.status === 'Low Stock' ? 'bg-red-100 text-red-700' : ''
+    }));
+});
+
+const bulkCombinedTotalCost = computed(() =>
+  bulkRows.value.reduce((sum, row) => sum + (Number(row.totalCost) || 0), 0)
+);
+
+const hasBulkUnsavedChanges = computed(() => {
+  if (bulkRows.value.length > 1) return true;
+  const first = bulkRows.value[0];
+  if (!first) return false;
+  return (
+    String(first.name || '').trim() !== '' ||
+    (first.totalCost !== null && first.totalCost !== '' && first.totalCost !== undefined) ||
+    Number(first.quantity) !== 1 ||
+    String(first.unit || 'kg') !== 'kg'
+  );
+});
+
+function openBulkStockModal() {
+  bulkError.value = '';
+  bulkRows.value = [createBulkRow()];
+  showBulkStockModal.value = true;
+}
+
+function closeBulkStockModalAndReset() {
+  showBulkStockModal.value = false;
+  bulkError.value = '';
+  bulkRows.value = [createBulkRow()];
+}
+
+async function requestCloseBulkStockModal() {
+  if (isLoggingBulk.value) return;
+  if (!hasBulkUnsavedChanges.value) {
+    closeBulkStockModalAndReset();
+    return;
+  }
+
+  const shouldDiscard = await dialog.confirm({
+    title: 'Discard Unsaved Changes?',
+    message: 'You have unsaved bulk stock-in information. Are you sure you want to close this form? Your unsaved changes will be lost.',
+    cancelText: 'Continue Editing',
+    confirmText: 'Discard Changes',
+    variant: 'danger'
+  });
+
+  if (shouldDiscard) {
+    closeBulkStockModalAndReset();
+  }
+}
+
+function addBulkRow() {
+  if (isLoggingBulk.value) return;
+  bulkError.value = '';
+  bulkRows.value.push(createBulkRow());
+}
+
+function removeBulkRow(rowId) {
+  if (isLoggingBulk.value || bulkRows.value.length <= 1) return;
+  bulkRows.value = bulkRows.value.filter(r => r.rowId !== rowId);
+}
+
+function handleBulkIngredientSelect(row, item) {
+  if (!row) return;
+  bulkError.value = '';
+  row.ingredientId = item && item.id !== undefined ? item.id : null;
+  if (!row.unitTouched && item?.unit && bulkUnitOptions.includes(item.unit)) {
+    row.unit = item.unit;
+  }
+}
+
+function handleBulkIngredientClear(row) {
+  if (!row) return;
+  row.ingredientId = null;
+}
+
+function handleBulkUnitSelect(row) {
+  if (!row) return;
+  bulkError.value = '';
+  row.unitTouched = true;
+}
+
+function handleBulkModalKeydown(event) {
+  if (!showBulkStockModal.value || event.key !== 'Escape') return;
+  // If any dropdown portal or system confirmation dialog is open, let that close first
+  if (dialog.state.active) return;
+  if (typeof document !== 'undefined' && document.querySelector('[data-modal-dropdown-portal="true"]')) {
+    return;
+  }
+  event.preventDefault();
+  requestCloseBulkStockModal();
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleBulkModalKeydown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleBulkModalKeydown);
 });
 
 async function handleBulkStockIn() {
-  if (!bulkForm.value.name || !bulkForm.value.quantity) return;
-  const cost = Number(bulkForm.value.totalCost);
-  if (isNaN(cost) || cost < 0) {
-    alert('Please enter a valid non-negative total cost.');
+  if (isLoggingBulk.value) return;
+  bulkError.value = '';
+
+  const preparedItems = [];
+  for (let i = 0; i < bulkRows.value.length; i++) {
+    const row = bulkRows.value[i];
+    const cleanName = String(row.name || '').trim();
+    const qty = Number(row.quantity);
+    const cost = row.totalCost === '' || row.totalCost === null || row.totalCost === undefined
+      ? NaN
+      : Number(row.totalCost);
+    const entryLabel = bulkRows.value.length > 1 ? `Entry #${i + 1}: ` : '';
+
+    if (!cleanName) {
+      bulkError.value = `${entryLabel}Please select or enter an ingredient or consumable name.`;
+      return;
+    }
+    if (isNaN(qty) || qty <= 0) {
+      bulkError.value = `${entryLabel}Please enter a valid quantity greater than 0.`;
+      return;
+    }
+    if (!row.unit) {
+      bulkError.value = `${entryLabel}Please select a measurement unit.`;
+      return;
+    }
+    if (isNaN(cost) || cost < 0) {
+      bulkError.value = `${entryLabel}Please enter a valid non-negative total cost.`;
+      return;
+    }
+
+    // Resolve database ingredient ID cleanly without modifying other rows (verify name still matches ID)
+    let matchedInv = (row.ingredientId !== null && row.ingredientId !== undefined)
+      ? (dataStore.inventory || []).find(inv => String(inv.id) === String(row.ingredientId))
+      : null;
+    if (matchedInv && String(matchedInv.name || '').trim().toLowerCase() !== cleanName.toLowerCase()) {
+      matchedInv = null;
+    }
+    if (!matchedInv) {
+      matchedInv = (dataStore.inventory || []).find(inv => String(inv.name || '').trim().toLowerCase() === cleanName.toLowerCase()) || null;
+    }
+
+    preparedItems.push({
+      ingredientId: matchedInv ? matchedInv.id : null,
+      name: cleanName,
+      qty,
+      unit: row.unit,
+      cost
+    });
+  }
+
+  if (preparedItems.length === 0) {
+    bulkError.value = 'Please add at least one bulk stock-in item before submitting.';
     return;
   }
-  
+
+  const grandCost = preparedItems.reduce((sum, item) => sum + item.cost, 0);
+
+  isLoggingBulk.value = true;
   try {
-    // Save to global history and update inventory stock
     await dataStore.addPurchaseOrder({
       id: `PO${Date.now()}`,
       marketLocation: 'Bulk Supplier',
       date: getLocalDateStr(),
-      items: [{ 
-        name: bulkForm.value.name, 
-        qty: bulkForm.value.quantity, 
-        unit: bulkForm.value.unit, 
-        cost: cost 
-      }],
-      totalCost: cost,
-      notes: `Bulk Stock In`
+      items: preparedItems,
+      totalCost: grandCost,
+      notes: 'Bulk Stock In'
     });
-    
-    bulkForm.value = {
-      name: '',
-      quantity: 1,
-      unit: 'kg',
-      totalCost: null
-    };
-    showBulkStockModal.value = false;
-    alert('Bulk stock logged successfully. It has been added to inventory.');
+
+    closeBulkStockModalAndReset();
+    showToast({
+      title: 'Bulk Stock-In Recorded Successfully',
+      message: 'All submitted stock-in entries have been successfully recorded and inventory quantities have been updated.',
+      variant: 'success'
+    });
   } catch (e) {
-    alert(e.response?.data?.message || 'Failed to log bulk stock in. Please try again.');
+    bulkError.value = e?.response?.data?.message || 'Unable to save the bulk stock-in records. Please review the entered information and try again.';
+    showToast({
+      title: 'Bulk Stock-In Failed',
+      message: 'Unable to save the bulk stock-in records. Please review the entered information and try again.',
+      variant: 'error'
+    });
+  } finally {
+    isLoggingBulk.value = false;
   }
 }
 
@@ -984,13 +1696,31 @@ async function removeSubstitute(id) {
   });
 
   if (matchingPo) {
-    if (!window.confirm(`Remove unplanned purchase "${item.name}"? This will void receipt ${matchingPo.id} and reverse the stock addition.`)) {
+    const confirmed = await dialog.confirm({
+      title: 'Remove Unplanned Purchase?',
+      message: `Remove unplanned purchase "${item.name}"?`,
+      description: `This will void receipt ${matchingPo.id} and reverse the stock addition.`,
+      confirmText: 'Remove Purchase',
+      cancelText: 'Cancel',
+      variant: 'danger',
+      showConfirmIcon: true
+    });
+    if (!confirmed) {
       return;
     }
     try {
       await dataStore.voidPurchaseOrder(matchingPo.id);
+      showToast({
+        title: 'Stock Adjustment Saved Successfully',
+        message: `Purchase receipt ${matchingPo.id} for ${item.name} has been voided and inventory reversed.`,
+        variant: 'success'
+      });
     } catch (e) {
-      alert(e.response?.data?.message || 'Failed to reverse unplanned purchase.');
+      showToast({
+        title: 'Inventory Update Failed',
+        message: 'Unable to reverse the unplanned purchase. Please try again.',
+        variant: 'error'
+      });
       return;
     }
   }
@@ -1020,7 +1750,8 @@ function openEditIngredient(ing) {
 }
 
 async function handleEditIngredientSubmit() {
-  if (!editIngredientForm.value.id) return;
+  if (isSavingIngredient.value || !editIngredientForm.value.id) return;
+  const updatedName = editIngredientForm.value.name;
   isSavingIngredient.value = true;
   try {
     await api.put(`/ingredients/${editIngredientForm.value.id}`, {
@@ -1031,9 +1762,18 @@ async function handleEditIngredientSubmit() {
     });
     await dataStore.fetchIngredients();
     showEditIngredientModal.value = false;
+    showToast({
+      title: 'Ingredient Updated Successfully',
+      message: `${updatedName} inventory details have been successfully updated.`,
+      variant: 'success'
+    });
   } catch (e) {
     console.error('Failed to update ingredient:', e);
-    alert('Failed to save. Please try again.');
+    showToast({
+      title: 'Inventory Update Failed',
+      message: 'Unable to save the ingredient changes. Please try again.',
+      variant: 'error'
+    });
   } finally {
     isSavingIngredient.value = false;
   }

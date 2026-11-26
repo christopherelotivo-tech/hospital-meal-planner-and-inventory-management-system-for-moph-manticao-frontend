@@ -44,23 +44,31 @@
           </h3>
           <p class="text-xs md:text-sm text-gray-500 mt-1">Standard macronutrients per 1 exchange based on FNRI guidelines.</p>
         </div>
-        <div class="flex items-center space-x-2">
-          <button v-if="!isEditingTable" @click="isEditingTable = true" class="w-full sm:w-auto px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button v-if="!isEditingTable" @click="isEditingTable = true" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center space-x-2 cursor-pointer">
             <Edit2 :size="16" />
             <span>Edit</span>
           </button>
-          <button v-if="isEditingTable" @click="resetTable" class="w-full sm:w-auto px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-100 transition-colors flex items-center justify-center space-x-2">
+          <button v-if="isEditingTable" @click="resetTable" class="px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-100 transition-colors flex items-center justify-center space-x-2 cursor-pointer">
             <RotateCcw :size="16" />
             <span>Reset</span>
           </button>
-          <button v-if="isEditingTable" @click="saveTable" class="w-full sm:w-auto px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold hover:bg-emerald-700 transition-colors flex items-center justify-center space-x-2 shadow-sm">
+          <button v-if="isEditingTable" @click="saveTable" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold hover:bg-emerald-700 transition-colors flex items-center justify-center space-x-2 shadow-sm cursor-pointer">
             <Save :size="16" />
             <span>Save</span>
           </button>
-          <button v-if="!isEditingTable" @click="printTable" class="w-full sm:w-auto px-4 py-2 bg-emerald-100 text-emerald-700 rounded-lg text-sm font-semibold hover:bg-emerald-200 transition-colors flex items-center justify-center space-x-2">
-            <Printer :size="16" />
-            <span>Print</span>
-          </button>
+          <PrintDownloadActions
+            v-if="!isEditingTable"
+            print-label="Print"
+            download-label="Download PDF"
+            print-tooltip="Print Philippine Food Exchange List"
+            download-tooltip="Download Philippine Food Exchange List as PDF"
+            theme="soft-emerald"
+            size="sm"
+            :loading="isGeneratingTablePdf"
+            @print="printTable"
+            @download="downloadExchangeListPdf"
+          />
         </div>
       </div>
       <div class="overflow-x-auto">
@@ -146,15 +154,33 @@
             <div v-if="msg.role === 'ai'" class="prose prose-sm prose-purple max-w-none font-dm-sans leading-relaxed text-[13px] md:text-sm" v-html="renderMarkdown(msg.content)"></div>
             <div v-else class="font-dm-sans text-[13px] md:text-sm">{{ msg.content }}</div>
 
-            <!-- Print Button (Only for AI messages) -->
-            <button 
-              v-if="msg.role === 'ai' && index > 0" 
-              @click="printAIResponse(msg.content)"
-              class="absolute -right-10 bottom-2 p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all shadow-sm border border-transparent hover:border-emerald-200 bg-white"
-              title="Print this plan for patient"
+            <!-- Print & Download PDF Actions (Only for AI messages) -->
+            <div
+              v-if="msg.role === 'ai' && index > 0"
+              class="mt-3 pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2"
             >
-              <Printer :size="16" />
-            </button>
+              <button
+                type="button"
+                @click="printAIResponse(msg.content)"
+                :disabled="generatingAiIndex === index"
+                class="px-2.5 py-1.5 text-xs font-semibold text-gray-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors border border-gray-200 hover:border-emerald-200 bg-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                title="Print this plan for patient"
+              >
+                <Printer :size="14" />
+                <span>Print</span>
+              </button>
+              <button
+                type="button"
+                @click="downloadAIResponsePdf(msg.content, index)"
+                :disabled="generatingAiIndex !== null"
+                class="px-2.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                title="Download this dietary plan as PDF"
+              >
+                <Loader2 v-if="generatingAiIndex === index" :size="14" class="animate-spin" />
+                <Download v-else :size="14" />
+                <span>{{ generatingAiIndex === index ? 'Generating PDF...' : 'Download PDF' }}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -213,6 +239,17 @@
     @cancel="showResetConfirm = false"
     @confirm="confirmReset"
   />
+
+  <!-- Download PDF Toast Notification -->
+  <ToastNotification
+    :show="toastState.show"
+    :toast-key="toastState.key"
+    :title="toastState.title"
+    :message="toastState.message"
+    :variant="toastState.variant"
+    :duration="5000"
+    @close="closeToast"
+  />
 </template>
 
 <script setup>
@@ -223,6 +260,8 @@ import {
   Table2, 
   BookOpen, 
   Printer, 
+  Download,
+  Loader2,
   RefreshCw, 
   Send, 
   Edit2,
@@ -232,9 +271,37 @@ import {
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import api from '@/utils/api';
+import { useAuthStore } from '@/stores/authStore';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
+import { exportFoodExchangeListPdf, exportAiDietaryPlanPdf } from '@/utils/pdfDocuments';
 
+const authStore = useAuthStore();
 const activeTab = ref('table');
+const isGeneratingTablePdf = ref(false);
+const generatingAiIndex = ref(null);
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
 
 // Editable Exchange Table
 const defaultExchangeList = [
@@ -519,6 +586,56 @@ const printAIResponse = (content) => {
     </html>
   `);
   printWindow.document.close();
+};
+
+const downloadExchangeListPdf = async () => {
+  if (isGeneratingTablePdf.value) return;
+  isGeneratingTablePdf.value = true;
+  try {
+    await exportFoodExchangeListPdf({
+      exchangeList: exchangeList.value,
+      preparedBy: authStore.currentUser?.name || 'Dietitian'
+    });
+    showToast({
+      title: 'PDF Generated Successfully',
+      message: 'Your Philippine Food Exchange List PDF is ready. The download has been initiated.',
+      variant: 'success'
+    });
+  } catch (err) {
+    console.error('Failed to generate Food Exchange List PDF:', err);
+    showToast({
+      title: 'Download Failed',
+      message: 'Unable to generate the PDF document. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isGeneratingTablePdf.value = false;
+  }
+};
+
+const downloadAIResponsePdf = async (content, idx) => {
+  if (generatingAiIndex.value !== null) return;
+  generatingAiIndex.value = idx;
+  try {
+    await exportAiDietaryPlanPdf({
+      markdownContent: content,
+      preparedBy: authStore.currentUser?.name || 'Dietitian'
+    });
+    showToast({
+      title: 'PDF Generated Successfully',
+      message: 'Your Dietary Plan PDF is ready. The download has been initiated.',
+      variant: 'success'
+    });
+  } catch (err) {
+    console.error('Failed to generate AI Dietary Plan PDF:', err);
+    showToast({
+      title: 'Download Failed',
+      message: 'Unable to generate the PDF document. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    generatingAiIndex.value = null;
+  }
 };
 
 function toTitleCase(str) {

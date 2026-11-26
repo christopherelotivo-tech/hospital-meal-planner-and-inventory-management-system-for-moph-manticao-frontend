@@ -298,10 +298,26 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <!-- Medical Orders -->
                   <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
-                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1.5">
                       Physician's Medical Orders
                     </span>
-                    <p class="text-xs font-medium text-gray-800 leading-relaxed italic">
+                    <ul
+                      v-if="selectedPrescription.medicalOrderItems && selectedPrescription.medicalOrderItems.length > 0"
+                      class="space-y-1 text-xs text-gray-800"
+                    >
+                      <li
+                        v-for="(order, oIdx) in selectedPrescription.medicalOrderItems"
+                        :key="`profile-order-${oIdx}`"
+                        class="flex items-start gap-1.5 leading-relaxed"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
+                        <span>
+                          <strong class="font-semibold text-gray-900">{{ order.name }}</strong>
+                          <span v-if="order.details" class="text-gray-700"> — {{ order.details }}</span>
+                        </span>
+                      </li>
+                    </ul>
+                    <p v-else class="text-xs font-medium text-gray-800 leading-relaxed italic">
                       {{ selectedPrescription.medicalOrders || 'No special medical orders recorded.' }}
                     </p>
                   </div>
@@ -351,8 +367,9 @@
 
                 <!-- Chief Complaint -->
                 <div class="sm:col-span-2 p-3 bg-amber-50/70 rounded-xl border border-amber-200">
-                  <span class="block text-[10px] font-bold text-amber-700 uppercase tracking-wide">Chief Complaint (Symptoms) *</span>
+                  <span class="block text-[10px] font-bold text-amber-700 uppercase tracking-wide">Chief Complaint *</span>
                   <p class="font-bold text-amber-950 mt-0.5">{{ selectedPatient?.chiefComplaint || 'None Reported' }}</p>
+                  <p v-if="selectedPatient?.chiefComplaintDetails" class="text-xs text-amber-800 mt-0.5">Details: {{ selectedPatient.chiefComplaintDetails }}</p>
                 </div>
 
                 <!-- Primary Admitting Diagnosis -->
@@ -361,10 +378,16 @@
                   <p class="font-bold text-emerald-950 mt-0.5">{{ selectedPatient?.condition || 'Under observation' }}</p>
                 </div>
 
-                <!-- Co-morbidities -->
+                <!-- Additional Diagnosis -->
                 <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
-                  <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Co-morbidities (Underlying Conditions)</span>
-                  <p class="font-bold text-gray-900 mt-0.5">{{ selectedPatient?.comorbidities || 'None Reported' }}</p>
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Additional Diagnosis (Co-morbidities)</span>
+                  <p class="font-bold text-gray-900 mt-0.5">{{ selectedPatient?.comorbidities || 'None' }}</p>
+                </div>
+
+                <!-- Symptoms -->
+                <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Symptoms</span>
+                  <p class="font-bold text-gray-900 mt-0.5">{{ selectedPatient?.symptoms || 'None Reported' }}</p>
                 </div>
 
                 <!-- Height -->

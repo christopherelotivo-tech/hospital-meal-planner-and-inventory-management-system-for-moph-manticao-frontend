@@ -3,11 +3,25 @@
     <div class="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 flex flex-col min-h-[calc(100vh-200px)]">
       
       <!-- Header -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
         <h2 class="text-xl font-bold text-gray-800">User Account Management</h2>
         <button @click="openCreateModal" class="bg-[#00a67e] hover:bg-[#008a61] text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-colors shadow-sm flex items-center justify-center space-x-2 shrink-0">
           <Plus :size="18" />
           <span>Create New User</span>
+        </button>
+      </div>
+
+      <!-- Action Success Notice -->
+      <div
+        v-if="actionNotice"
+        class="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-start justify-between gap-3 text-sm"
+      >
+        <div class="flex items-start gap-2.5">
+          <CheckCircle2 :size="18" class="shrink-0 text-[#00a67e] mt-0.5" />
+          <span class="font-medium">{{ actionNotice }}</span>
+        </div>
+        <button @click="actionNotice = ''" class="text-emerald-600 hover:text-emerald-800 shrink-0" aria-label="Dismiss notification">
+          <X :size="16" />
         </button>
       </div>
 
@@ -125,6 +139,7 @@
       :userToEdit="selectedUser"
       @close="closeModal"
       @saved="handleSaved"
+      @toast="showToast"
     />
     
     <!-- Reset Password Modal -->
@@ -137,16 +152,76 @@
       @confirm="handleResetPassword"
     />
 
-      <!-- Delete Confirm Modal -->
-      <ConfirmDialog
-        :show="showDeleteConfirm"
-        title="Delete User"
-        :message="`Are you sure you want to delete '${userToDelete?.name}'? This action cannot be undone.`"
-        confirmText="Delete User"
-        loadingText="Deleting..."
-        variant="danger"
+    <!-- Delete Confirm Modal -->
+    <ConfirmDialog
+      :show="showDeleteConfirm"
+      title="Delete User Account?"
+      :message="`Are you sure you want to delete the account of ${userToDelete?.name || 'this user'}?`"
+      confirmText="Delete Account"
+      cancelText="Cancel"
+      loadingText="Deleting..."
+      variant="danger"
+      maxWidth="max-w-md"
+      :showClose="true"
+      :showConfirmIcon="true"
+      :loading="isDeletingUser"
       @cancel="closeDeleteConfirm"
       @confirm="handleConfirmDelete"
+    >
+      <template #details>
+        <div class="space-y-3 text-left">
+          <p class="text-xs text-gray-500 leading-relaxed text-center">
+            This action will remove the staff account from User Account Management and revoke the user's access to the system. This action cannot be undone through this interface.
+          </p>
+
+          <!-- Dynamic Staff Account Details -->
+          <div v-if="userToDelete" class="rounded-xl bg-gray-50 border border-gray-200/80 p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-semibold text-gray-500 shrink-0">Full Name</span>
+              <span class="font-bold text-gray-800 text-right truncate">{{ userToDelete.name || 'N/A' }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 border-t border-gray-200/60 pt-2">
+              <span class="font-semibold text-gray-500 shrink-0">Username</span>
+              <span class="font-semibold text-gray-700 font-mono text-right truncate">{{ userToDelete.username ? '@' + userToDelete.username : (userToDelete.email || 'N/A') }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 border-t border-gray-200/60 pt-2">
+              <span class="font-semibold text-gray-500 shrink-0">Role</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold" :class="getRoleBadgeClass(userToDelete.role)">
+                {{ userToDelete.role || 'N/A' }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-3 border-t border-gray-200/60 pt-2">
+              <span class="font-semibold text-gray-500 shrink-0">Department</span>
+              <span class="font-semibold text-gray-700 text-right truncate">{{ userToDelete.department || 'Not Assigned' }}</span>
+            </div>
+          </div>
+
+          <!-- Inline Error Feedback on Failed Deletion -->
+          <div v-if="deleteError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium leading-relaxed">
+            {{ deleteError }}
+          </div>
+        </div>
+      </template>
+    </ConfirmDialog>
+
+    <!-- Credentials Slip Choice Modal (Print or Download PDF) -->
+    <CredentialsSlipModal
+      :show="showCredentialsSlip"
+      :mode="credentialsSlipMode"
+      :credentials="credentialsSlipData"
+      @close="closeCredentialsSlip"
+      @toast="showToast"
+    />
+
+    <!-- Reusable Toast Notification (Department & User Management feedback) -->
+    <ToastNotification
+      :show="toastState.show"
+      :toast-key="toastState.key"
+      :title="toastState.title"
+      :message="toastState.message"
+      :variant="toastState.variant"
+      :duration="5000"
+      @close="closeToast"
     />
   </div>
 </template>
@@ -154,16 +229,43 @@
 <script setup>
 
 import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 
-import { Plus, Edit2, Trash2, Search, Filter } from 'lucide-vue-next';
+import { Plus, Edit2, Trash2, Search, Filter, CheckCircle2, X } from 'lucide-vue-next';
 import UserModal from './UserModal.vue';
+import CredentialsSlipModal from './CredentialsSlipModal.vue';
 import ResetPasswordModal from '@/components/ResetPasswordModal.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
 
+const router = useRouter();
 const dataStore = useDataStore();
 const authStore = useAuthStore();
+const actionNotice = ref('');
+
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
 
 function isCurrentUser(user) {
   return Boolean(authStore.currentUser && user && String(authStore.currentUser.id) === String(user.id));
@@ -285,35 +387,143 @@ function closeModal() {
   selectedUser.value = null;
 }
 
-function handleSaved() {
+const showCredentialsSlip = ref(false);
+const credentialsSlipMode = ref('create');
+const credentialsSlipData = ref(null);
+const pendingSelfResetLogout = ref(false);
+
+async function closeCredentialsSlip() {
+  showCredentialsSlip.value = false;
+  credentialsSlipData.value = null;
+
+  if (pendingSelfResetLogout.value) {
+    pendingSelfResetLogout.value = false;
+    await authStore.logout({
+      preserveRole: true,
+      notice: 'Your password has been reset. Please log in again using your new temporary password.',
+      noticeType: 'info'
+    });
+    router.replace('/login');
+  }
+}
+
+function handleSaved(savedUser) {
+  const displayName = savedUser?.name || 'Staff member';
+  if (savedUser?._isNew) {
+    actionNotice.value = `Account created for ${displayName}. On their first login, they will be prompted to set a private password and sign in again with it.`;
+    showToast({
+      title: 'User Account Created Successfully',
+      message: `The account for ${displayName} has been successfully created.`,
+      variant: 'success'
+    });
+    if (savedUser._credentials) {
+      credentialsSlipMode.value = 'create';
+      credentialsSlipData.value = savedUser._credentials;
+      showCredentialsSlip.value = true;
+    }
+  } else {
+    showToast({
+      title: 'User Account Updated Successfully',
+      message: `The account for ${displayName} has been successfully updated.`,
+      variant: 'success'
+    });
+  }
   closeModal();
 }
 
 function handleDelete(user) {
+  if (isDeletingUser.value) return;
+
   if (isCurrentUser(user)) {
-    alert('You cannot delete your own currently logged-in account.');
+    showToast({
+      title: 'Account Deletion Restricted',
+      message: 'You cannot delete your own active account while currently logged in.',
+      variant: 'warning'
+    });
     return;
   }
+
+  deleteError.value = '';
   userToDelete.value = user;
   showDeleteConfirm.value = true;
 }
 
 const showDeleteConfirm = ref(false);
 const userToDelete = ref(null);
+const isDeletingUser = ref(false);
+const deleteError = ref('');
 
 function closeDeleteConfirm() {
+  if (isDeletingUser.value) return;
   showDeleteConfirm.value = false;
   userToDelete.value = null;
+  deleteError.value = '';
 }
 
-function handleConfirmDelete() {
-  if (!userToDelete.value) return;
-  dataStore.deleteUser(userToDelete.value.id);
-  closeDeleteConfirm();
+async function handleConfirmDelete() {
+  if (isDeletingUser.value || !userToDelete.value) return;
+
+  const targetUser = userToDelete.value;
+
+  // Defensive frontend self-deletion check (backend also enforces independently)
+  if (isCurrentUser(targetUser)) {
+    showDeleteConfirm.value = false;
+    userToDelete.value = null;
+    deleteError.value = '';
+    showToast({
+      title: 'Account Deletion Restricted',
+      message: 'You cannot delete your own active account while currently logged in.',
+      variant: 'warning'
+    });
+    return;
+  }
+
+  isDeletingUser.value = true;
+  deleteError.value = '';
+
+  try {
+    const result = await dataStore.deleteUser(targetUser.id);
+    const deletedFullName = result?.deleted_user?.name || targetUser.name || 'the staff user';
+
+    showDeleteConfirm.value = false;
+    userToDelete.value = null;
+    deleteError.value = '';
+
+    showToast({
+      title: 'User Account Deleted Successfully',
+      message: `The account of ${deletedFullName} has been successfully deleted. System access has been revoked.`,
+      variant: 'success'
+    });
+  } catch (err) {
+    console.error('Failed to delete user account:', err);
+    const errCode = err?.response?.data?.code;
+    const errMessage = err?.response?.data?.message || '';
+
+    if (errCode === 'self_deletion_restricted' || errMessage.toLowerCase().includes('own active account') || errMessage.toLowerCase().includes('own currently logged-in')) {
+      showDeleteConfirm.value = false;
+      userToDelete.value = null;
+      deleteError.value = '';
+      showToast({
+        title: 'Account Deletion Restricted',
+        message: 'You cannot delete your own active account while currently logged in.',
+        variant: 'warning'
+      });
+    } else {
+      // Keep confirmation dialog open so Admissions Admin sees the reason and can safely retry or cancel
+      deleteError.value = errMessage || 'Unable to delete the user account. Please try again.';
+      showToast({
+        title: 'User Account Deletion Failed',
+        message: 'Unable to delete the user account. Please try again.',
+        variant: 'error'
+      });
+    }
+  } finally {
+    isDeletingUser.value = false;
+  }
 }
 
 function printCredentials(user, password) {
-  const html = `<html><head><title>User Credentials</title><style>body{font-family:sans-serif;padding:40px;color:#333;} .card{border:2px dashed #ccc;padding:30px;border-radius:12px;max-width:500px;margin:0 auto;} .row{margin-bottom:12px;font-size:14px;} .label{font-weight:bold;display:inline-block;width:120px;color:#666;} h2{text-align:center;color:#00a67e;margin-top:0;}</style></head><body><div class="card"><h2>Hospital Meal Planner</h2><p style="text-align:center;font-weight:bold;margin-bottom:30px;">New User Password</p><div class="row"><span class="label">Name:</span> ` + (user.name || 'Not provided') + `</div><div class="row"><span class="label">Role:</span> ` + (user.role || 'Not provided') + `</div><div class="row"><span class="label">Department:</span> ` + (user.department || 'N/A') + `</div><hr style="border:0;border-top:1px solid #eee;margin:20px 0;"/><div class="row"><span class="label">Email:</span> ` + (user.email || 'Not provided') + `</div><div class="row"><span class="label">Username:</span> ` + (user.username || user.email || 'Not provided') + `</div><div class="row"><span class="label">Password:</span> <strong style="font-family:monospace;font-size:16px;background:#f5f5f5;padding:2px 6px;border-radius:4px;">` + password + `</strong></div><p style="margin-top:30px;font-size:11px;color:#888;text-align:center;">Please keep these credentials secure and do not share them with anyone.</p></div></body></html>`;
+  const html = `<html><head><title>User Credentials</title><style>body{font-family:sans-serif;padding:40px;color:#333;} .card{border:2px dashed #ccc;padding:30px;border-radius:12px;max-width:500px;margin:0 auto;} .row{margin-bottom:12px;font-size:14px;} .label{font-weight:bold;display:inline-block;width:120px;color:#666;} h2{text-align:center;color:#00a67e;margin-top:0;}</style></head><body><div class="card"><h2>Hospital Meal Planner</h2><p style="text-align:center;font-weight:bold;margin-bottom:30px;">New Temporary Password</p><div class="row"><span class="label">Name:</span> ` + (user.name || 'Not provided') + `</div><div class="row"><span class="label">Role:</span> ` + (user.role || 'Not provided') + `</div><div class="row"><span class="label">Department:</span> ` + (user.department || 'N/A') + `</div><hr style="border:0;border-top:1px solid #eee;margin:20px 0;"/><div class="row"><span class="label">Email:</span> ` + (user.email || 'Not provided') + `</div><div class="row"><span class="label">Username:</span> ` + (user.username || user.email || 'Not provided') + `</div><div class="row"><span class="label">Password:</span> <strong style="font-family:monospace;font-size:16px;background:#f5f5f5;padding:2px 6px;border-radius:4px;">` + password + `</strong></div><p style="margin-top:20px;font-size:12px;color:#0f766e;text-align:center;background:#f0fdfa;padding:10px;border-radius:8px;"><strong>Password Reset Notice:</strong> On your next login, you will be prompted to set a private password and then log in again using your new password.</p><p style="margin-top:16px;font-size:11px;color:#888;text-align:center;">Please keep these credentials secure and do not share them with anyone.</p></div></body></html>`;
 
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
@@ -356,6 +566,8 @@ function closeResetModal() {
 async function handleResetPassword(payload) {
   if (!resetUserTarget.value) return;
   
+  const targetUser = resetUserTarget.value;
+  const resettingSelf = isCurrentUser(targetUser);
   const newPassword = typeof payload === 'object' ? payload.password : payload;
   const forcePasswordChange = typeof payload === 'object' && payload.forcePasswordChange !== undefined
     ? payload.forcePasswordChange 
@@ -365,14 +577,39 @@ async function handleResetPassword(payload) {
   resetPasswordError.value = '';
   
   try {
-    await dataStore.updateUser(resetUserTarget.value.id, { 
+    await dataStore.updateUser(targetUser.id, { 
       password: newPassword,
       forcePasswordChange: forcePasswordChange
     });
-    printCredentials(resetUserTarget.value, newPassword);
     closeResetModal();
+
+    credentialsSlipMode.value = 'reset';
+    credentialsSlipData.value = {
+      name: targetUser.name,
+      role: targetUser.role,
+      department: targetUser.department,
+      email: targetUser.email,
+      username: targetUser.username,
+      password: newPassword
+    };
+    pendingSelfResetLogout.value = resettingSelf;
+    showCredentialsSlip.value = true;
+
+    if (!resettingSelf) {
+      actionNotice.value = `Password reset for ${targetUser.name}. Their active sessions have been signed out and they will be prompted to set a new private password and log in again.`;
+    }
+    showToast({
+      title: 'Password Reset Successfully',
+      message: `The password for ${targetUser.name} has been successfully reset.`,
+      variant: 'success'
+    });
   } catch (e) {
     resetPasswordError.value = e.response?.data?.message || 'Failed to update password. Please try again.';
+    showToast({
+      title: 'Password Reset Failed',
+      message: 'Unable to reset the password. Please try again.',
+      variant: 'error'
+    });
   } finally {
     resettingPassword.value = false;
   }

@@ -53,7 +53,7 @@
           <div class="flex items-center justify-between">
             <div>
               <p class="text-[11px] font-bold text-purple-800 uppercase tracking-wider">Patient History</p>
-              <h3 class="text-2xl font-bold text-gray-800 mt-0.5">{{ historyRecords.length }}</h3>
+              <h3 class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalHistoryCount }}</h3>
               <p class="text-[11px] text-gray-500 mt-0.5">Complete historical admission visits</p>
             </div>
             <div class="w-11 h-11 rounded-xl bg-purple-100/70 text-purple-600 flex items-center justify-center">
@@ -92,7 +92,7 @@
               title="Complete patient history records across all admissions"
             >
               <span v-if="filterMode === 'history'" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-              <span>Patient History ({{ historyRecords.length }})</span>
+              <span>Patient History ({{ totalHistoryCount }})</span>
             </button>
             <button
               @click="setFilterMode('ready')"
@@ -162,7 +162,7 @@
 
           <!-- Total Showing Count -->
           <div class="text-xs text-gray-500 shrink-0">
-            Showing <strong class="text-gray-800">{{ filteredRecords.length }}</strong> {{ filterMode === 'ready' ? 'patients ready for readmission' : 'patient history records' }}
+            <strong class="text-gray-800">{{ activeTotalRecords }}</strong> matching {{ filterMode === 'ready' ? 'patients ready for readmission' : 'patient history records' }}
             <span v-if="filterMode === 'history' && statusFilter !== 'all'" class="text-gray-400 font-medium">({{ statusFilter }})</span>
           </div>
         </div>
@@ -170,7 +170,7 @@
 
       <!-- History Records Table -->
       <div class="bg-white rounded-xl border border-gray-200/80 shadow-xs overflow-hidden flex-1 flex flex-col justify-between">
-        <div class="overflow-x-auto custom-scrollbar w-full">
+        <div class="overflow-x-auto custom-scrollbar w-full transition-opacity duration-150" :class="{ 'opacity-60 pointer-events-none': isTableLoading }">
           <table class="w-full text-left border-collapse table-auto">
             <thead>
               <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
@@ -184,7 +184,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100 text-xs">
               <tr
-                v-for="record in filteredRecords"
+                v-for="record in displayedRecords"
                 :key="record.admission_id || record.id"
                 class="hover:bg-blue-50/30 transition-colors"
               >
@@ -307,7 +307,7 @@
         </div>
 
         <!-- Empty State -->
-        <div v-if="filteredRecords.length === 0" class="text-center py-16 px-4">
+        <div v-if="!isTableLoading && displayedRecords.length === 0" class="text-center py-16 px-4">
           <div class="w-14 h-14 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
             <ClipboardList :size="24" />
           </div>
@@ -325,6 +325,19 @@
             Reset All Filters
           </button>
         </div>
+
+        <!-- Independent Table Pagination Footer -->
+        <TablePagination
+          :current-page="activePagination.page"
+          :per-page="activePagination.perPage"
+          :total-records="activeTotalRecords"
+          :total-pages="activeTotalPages"
+          :loading="isTableLoading"
+          :accent="filterMode === 'ready' ? 'blue' : 'purple'"
+          :select-id="`records-per-page-${filterMode}`"
+          @update:current-page="handlePageChange"
+          @update:per-page="handlePerPageChange"
+        />
       </div>
 
     </div>
@@ -438,7 +451,7 @@
                       </option>
                     </select>
                     <p v-if="selectedWardDetails && isWardFull(selectedWardDetails)" class="text-[11px] text-red-500 mt-1 font-medium">
-                      ⚠️ Puno na ang ward na kini (0 available beds). Palihug pagpili og laing ward.
+                      ⚠️ This ward is full (0 available beds). Please select another ward.
                     </p>
                   </div>
                 </div>
@@ -467,51 +480,77 @@
                     <span>Medical Information</span>
                   </div>
 
-                  <!-- Chief Complaint (Symptoms) * -->
-                  <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">
-                      Chief Complaint (Symptoms) <span class="text-red-500">*</span>
-                    </label>
-                    <input
+                  <!-- Chief Complaint * -->
+                  <div class="space-y-2">
+                    <MedicalTermSelect
                       v-model="readmitForm.chief_complaint"
-                      type="text"
-                      required
-                      placeholder="e.g. Severe headache, High fever, Recurrence of symptoms"
-                      class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                      :options="dataStore.medicalTerms.chief_complaints"
+                      term-type="chief_complaint"
+                      label="Chief Complaint"
+                      placeholder="Select chief complaint"
+                      accent="blue"
+                      :required="true"
                     />
+                    <div>
+                      <label class="block text-[11px] font-medium text-gray-500 mb-1">
+                        Additional Complaint Details <span class="text-gray-400">(Optional — e.g. duration, location)</span>
+                      </label>
+                      <input
+                        v-model="readmitForm.chief_complaint_details"
+                        type="text"
+                        maxlength="500"
+                        placeholder="e.g. 2 days duration, epigastric area"
+                        class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-xs focus:border-blue-600 outline-none"
+                      />
+                    </div>
                   </div>
 
                   <!-- Primary Admitting Diagnosis * -->
                   <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">
-                      Primary Admitting Diagnosis <span class="text-red-500">*</span>
-                    </label>
-                    <input
+                    <MedicalTermSelect
                       v-model="readmitForm.condition"
-                      type="text"
-                      required
-                      placeholder="e.g. Dengue Fever, Acute Bronchitis, Hypertension"
-                      class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                      :options="dataStore.medicalTerms.diagnoses"
+                      term-type="diagnosis"
+                      label="Primary Admitting Diagnosis"
+                      placeholder="Select primary admitting diagnosis"
+                      accent="blue"
+                      :required="true"
+                      helper-text="Encode based on the attending physician's documented assessment."
                     />
                   </div>
 
-                  <!-- Co-morbidities (Underlying Conditions) -->
+                  <!-- Additional Diagnosis (Co-morbidities) -->
                   <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">
-                      Co-morbidities (Underlying Conditions)
-                    </label>
-                    <input
+                    <MedicalTermSelect
                       v-model="readmitForm.comorbidities"
-                      type="text"
-                      placeholder="e.g. Hypertension, Type 2 Diabetes Mellitus"
-                      class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                      :options="dataStore.medicalTerms.diagnoses"
+                      term-type="diagnosis"
+                      label="Additional Diagnosis (Co-morbidities)"
+                      placeholder="Select additional diagnosis"
+                      accent="blue"
+                      :multiple="true"
+                      none-label="None"
                     />
                   </div>
 
-                  <!-- Chief Complaint / Reason for Return Visit -->
+                  <!-- Symptoms -->
+                  <div>
+                    <MedicalTermSelect
+                      v-model="readmitForm.symptoms"
+                      :options="dataStore.medicalTerms.symptoms"
+                      term-type="symptom"
+                      label="Symptoms"
+                      placeholder="Select symptoms"
+                      accent="blue"
+                      :multiple="true"
+                      none-label="None Reported"
+                    />
+                  </div>
+
+                  <!-- Reason for Return Visit -->
                   <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">
-                      Chief Complaint / Reason for Return Visit
+                      Reason for Return Visit <span class="text-gray-400 font-normal">(Optional)</span>
                     </label>
                     <input
                       v-model="readmitForm.reason_for_return"
@@ -552,8 +591,13 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useDialog } from '@/composables/useDialog';
+import { useToast } from '@/composables/useToast';
+
+const dialog = useDialog();
+const toast = useToast();
 import {
   History,
   RotateCw,
@@ -574,28 +618,149 @@ import {
   ArrowUpDown
 } from 'lucide-vue-next';
 import OutpatientMedicalModal from './OutpatientMedicalModal.vue';
+import MedicalTermSelect from '@/components/common/MedicalTermSelect.vue';
+import TablePagination from '@/components/common/TablePagination.vue';
 
 const emit = defineEmits(['navigate', 'patient-readmitted']);
 const dataStore = useDataStore();
 
 const isLoading = ref(false);
+const isTableLoading = ref(false);
 const searchQuery = ref('');
 const filterMode = ref('history'); // default to 'history'
 const statusFilter = ref('all'); // 'all', 'admitted', 'discharged'
 const dateSortOrder = ref('latest'); // 'latest', 'earliest'
 
-function setFilterMode(mode) {
-  filterMode.value = mode;
-  if (mode === 'ready') {
-    statusFilter.value = 'all';
+// Independent server-side pagination states for Patient History vs Ready for Readmission
+const tableStates = ref({
+  history: {
+    page: 1,
+    perPage: 10,
+    rows: [],
+    total: 0,
+    lastPage: 1
+  },
+  ready: {
+    page: 1,
+    perPage: 10,
+    rows: [],
+    total: 0,
+    lastPage: 1
+  }
+});
+
+const historyTotalCount = ref(0);
+const readyTotalCount = ref(0);
+let searchDebounceTimer = null;
+let latestFetchSeq = 0;
+let suppressFilterWatch = false;
+
+const activePagination = computed(() => tableStates.value[filterMode.value]);
+const displayedRecords = computed(() => activePagination.value.rows);
+const activeTotalRecords = computed(() => activePagination.value.total);
+const activeTotalPages = computed(() => activePagination.value.lastPage);
+
+async function fetchActiveTablePage(targetMode = filterMode.value) {
+  const state = tableStates.value[targetMode];
+  if (!state) return;
+
+  const seq = ++latestFetchSeq;
+  isTableLoading.value = true;
+  try {
+    const res = await dataStore.fetchPaginatedPatientHistory({
+      mode: targetMode,
+      status: targetMode === 'history' ? statusFilter.value : 'all',
+      search: searchQuery.value.trim(),
+      sort: dateSortOrder.value,
+      page: state.page,
+      perPage: state.perPage
+    });
+
+    // Ignore stale out-of-order responses
+    if (seq !== latestFetchSeq) return;
+
+    const meta = res?.meta || {};
+    state.rows = Array.isArray(res?.data) ? res.data : [];
+    state.total = Number(meta.total ?? state.rows.length);
+    state.lastPage = Math.max(1, Number(meta.last_page ?? 1));
+    state.page = Math.min(Math.max(1, Number(meta.current_page ?? state.page)), state.lastPage);
+    state.perPage = Number(meta.per_page ?? state.perPage);
+
+    if (res?.counts) {
+      historyTotalCount.value = Number(res.counts.history_total ?? historyTotalCount.value);
+      readyTotalCount.value = Number(res.counts.ready_total ?? readyTotalCount.value);
+    }
+  } catch (err) {
+    console.error('Error loading paginated patient history:', err);
+  } finally {
+    if (seq === latestFetchSeq) {
+      isTableLoading.value = false;
+    }
   }
 }
 
-function resetFilters() {
-  searchQuery.value = '';
-  statusFilter.value = 'all';
-  dateSortOrder.value = 'latest';
+function handlePageChange(nextPage) {
+  const state = tableStates.value[filterMode.value];
+  if (!state || state.page === nextPage) return;
+  state.page = nextPage;
+  fetchActiveTablePage(filterMode.value);
 }
+
+function handlePerPageChange(nextPerPage) {
+  const state = tableStates.value[filterMode.value];
+  if (!state) return;
+  state.perPage = nextPerPage;
+  state.page = 1; // Always reset to page 1 when changing records per page
+  fetchActiveTablePage(filterMode.value);
+}
+
+function setFilterMode(mode) {
+  if (filterMode.value === mode) return;
+  filterMode.value = mode;
+  // Preserve each table's independent page, perPage, and Patient History's statusFilter
+  fetchActiveTablePage(mode);
+}
+
+function resetFilters() {
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = null;
+  }
+  suppressFilterWatch = true;
+  searchQuery.value = '';
+  if (filterMode.value === 'history') {
+    statusFilter.value = 'all';
+  }
+  dateSortOrder.value = 'latest';
+  tableStates.value[filterMode.value].page = 1;
+  setTimeout(() => {
+    suppressFilterWatch = false;
+  }, 0);
+  fetchActiveTablePage(filterMode.value);
+}
+
+// Reset active table to page 1 (preserving its perPage) when search, status filter, or sort changes
+watch(searchQuery, () => {
+  if (suppressFilterWatch) return;
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    tableStates.value[filterMode.value].page = 1;
+    fetchActiveTablePage(filterMode.value);
+  }, 250);
+});
+
+watch([statusFilter, dateSortOrder], () => {
+  if (suppressFilterWatch) return;
+  tableStates.value[filterMode.value].page = 1;
+  fetchActiveTablePage(filterMode.value);
+});
+
+onBeforeUnmount(() => {
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = null;
+  }
+});
 
 function getRecordTimestamp(record) {
   if (!record) return 0;
@@ -623,8 +788,10 @@ const readmitForm = ref({
   ward: '',
   physician: '',
   chief_complaint: '',
+  chief_complaint_details: '',
   condition: '',
   comorbidities: '',
+  symptoms: '',
   reason_for_return: ''
 });
 
@@ -660,10 +827,11 @@ async function refreshHistory() {
   isLoading.value = true;
   try {
     await Promise.all([
-      dataStore.fetchOutpatientHistory(),
+      fetchActiveTablePage(filterMode.value),
       dataStore.fetchPatients(),
       dataStore.fetchWards(),
-      dataStore.fetchUsers()
+      dataStore.fetchUsers(),
+      dataStore.fetchMedicalTerms()
     ]);
   } catch (err) {
     console.error('Error refreshing history:', err);
@@ -672,124 +840,8 @@ async function refreshHistory() {
   }
 }
 
-const historyRecords = computed(() => dataStore.outpatientHistory || []);
-
-function extractLatestPrescription(rxData) {
-  if (!rxData) return null;
-  let parsed = rxData;
-  if (typeof rxData === 'string') {
-    try { parsed = JSON.parse(rxData); } catch { return null; }
-  }
-  if (Array.isArray(parsed)) {
-    return parsed.length > 0 ? parsed[parsed.length - 1] : null;
-  }
-  if (typeof parsed === 'object') return parsed;
-  return null;
-}
-
-function getPatientPrescription(record) {
-  if (!record) return null;
-  const rx = extractLatestPrescription(record.diet_prescription);
-  if (rx && (rx.dietType || rx.diet_type)) return rx;
-  const found = (dataStore.patients || []).find(p => p.id === record.patient_id || String(p.id) === String(record.patient_id));
-  if (found) {
-    const pRx = extractLatestPrescription(found.diet_prescription || found.dietPrescription);
-    if (pRx && (pRx.dietType || pRx.diet_type)) return pRx;
-  }
-  return null;
-}
-
-function isPatientActive(record) {
-  if (!record) return false;
-  if (record.current_patient_status) {
-    const s = String(record.current_patient_status).toLowerCase();
-    return s === 'admitted' || s === 'active';
-  }
-  return record.status === 'Admitted';
-}
-
-const activeCensusCount = computed(() => {
-  return (dataStore.patients || []).filter(p => isPatientActive(p)).length;
-});
-
-// 2. Unique Patients Ready for Readmission (discharged outpatients not currently in census: exactly 1 entry per patient!)
-const readyForReadmissionRecords = computed(() => {
-  const map = new Map();
-  for (const r of historyRecords.value) {
-    const active = isPatientActive(r);
-    if (active) continue; // Patient is already active in census
-
-    const isDischarged = r.status === 'Discharged';
-    if (!isDischarged) continue;
-
-    // First one encountered is latest record because historyRecords is sorted latest first
-    if (!map.has(r.patient_id)) {
-      map.set(r.patient_id, r);
-    }
-  }
-  return Array.from(map.values());
-});
-
-const availableForReadmissionCount = computed(() => readyForReadmissionRecords.value.length);
-
-const currentlyAdmittedCount = computed(() => {
-  return (dataStore.patients || []).filter(p => p.status === 'Active' || p.status === 'admitted').length;
-});
-
-// Filtered Records based on filterMode, statusFilter, dateSortOrder, and searchQuery
-const filteredRecords = computed(() => {
-  let base = [];
-  if (filterMode.value === 'ready') {
-    base = readyForReadmissionRecords.value;
-  } else {
-    // 'history'
-    base = historyRecords.value;
-  }
-
-  // 1. Status Filter: Admitted vs Discharged (Only applicable to Patient History module)
-  if (filterMode.value === 'history' && statusFilter.value !== 'all') {
-    base = base.filter(r => {
-      const active = isPatientActive(r);
-      if (statusFilter.value === 'admitted') return active;
-      if (statusFilter.value === 'discharged') return !active;
-      return true;
-    });
-  }
-
-  // 2. Search Query Filter
-  if (searchQuery.value) {
-    const q = searchQuery.value.trim().toLowerCase();
-    base = base.filter(r => {
-      const nameMatch = r.patient_name && r.patient_name.toLowerCase().includes(q);
-      const typeMatch = r.admission_type && r.admission_type.toLowerCase().includes(q);
-      const condMatch = r.condition && r.condition.toLowerCase().includes(q);
-      const ccMatch = r.chief_complaint && r.chief_complaint.toLowerCase().includes(q);
-      const statusMatch = r.status && r.status.toLowerCase().includes(q);
-      const docMatch = (r.attending_physician && r.attending_physician.toLowerCase().includes(q)) || 
-                       (r.physician && r.physician.toLowerCase().includes(q));
-      const rx = getPatientPrescription(r);
-      const rxDietMatch = rx && (rx.dietType || rx.diet_type) && String(rx.dietType || rx.diet_type).toLowerCase().includes(q);
-      const rxDocMatch = rx && (rx.doctorName || rx.doctor_name) && String(rx.doctorName || rx.doctor_name).toLowerCase().includes(q);
-
-      return nameMatch || typeMatch || condMatch || ccMatch || statusMatch || docMatch || rxDietMatch || rxDocMatch;
-    });
-  }
-
-  // 3. Date Sort Order: latest vs earliest
-  const sorted = [...base];
-  sorted.sort((a, b) => {
-    const tA = getRecordTimestamp(a);
-    const tB = getRecordTimestamp(b);
-    if (tA !== tB) {
-      return dateSortOrder.value === 'earliest' ? tA - tB : tB - tA;
-    }
-    const idA = Number(a.admission_id || a.id || 0);
-    const idB = Number(b.admission_id || b.id || 0);
-    return dateSortOrder.value === 'earliest' ? idA - idB : idB - idA;
-  });
-
-  return sorted;
-});
+const totalHistoryCount = computed(() => historyTotalCount.value);
+const availableForReadmissionCount = computed(() => readyTotalCount.value);
 
 function openMedicalModal(record) {
   selectedRecord.value = record;
@@ -797,14 +849,19 @@ function openMedicalModal(record) {
 }
 
 function promptReadmit(record) {
+  if (!dataStore.medicalTerms.diagnoses || dataStore.medicalTerms.diagnoses.length === 0) {
+    dataStore.fetchMedicalTerms();
+  }
   recordToReadmit.value = record;
   readmitForm.value = {
     admissionType: record.admission_type || 'Inpatient',
     ward: record.ward || '',
     physician: record.attending_physician || '',
     chief_complaint: record.chief_complaint || '',
+    chief_complaint_details: record.chief_complaint_details || '',
     condition: record.condition || '',
     comorbidities: record.comorbidities || '',
+    symptoms: record.symptoms || '',
     reason_for_return: ''
   };
   showReadmitModal.value = true;
@@ -818,11 +875,32 @@ function closeReadmitModal() {
 async function executeReadmission() {
   if (!recordToReadmit.value) return;
 
+  if (!String(readmitForm.value.chief_complaint || '').trim()) {
+    await dialog.warning({
+      title: 'Required Field Missing',
+      message: 'Please select a Chief Complaint from the dropdown.',
+      confirmText: 'OK'
+    });
+    return;
+  }
+  if (!String(readmitForm.value.condition || '').trim()) {
+    await dialog.warning({
+      title: 'Required Field Missing',
+      message: 'Please select a Primary Admitting Diagnosis from the dropdown.',
+      confirmText: 'OK'
+    });
+    return;
+  }
+
   // Validation: if ward is chosen, ensure it has available beds (Clinic has no beds, exempt)
   if (readmitForm.value.ward && readmitForm.value.ward !== 'N/A') {
     const chosenWard = (dataStore.wards || []).find(w => w.name === readmitForm.value.ward);
     if (chosenWard && !isClinicWard(chosenWard) && (chosenWard.available_beds || 0) <= 0) {
-      alert('Puno na ang napiling ward (0 available beds). Palihug pagpili og laing ward nga may bakante.');
+      await dialog.warning({
+        title: 'Selected Ward Is Full',
+        message: 'The selected ward is full (0 available beds). Please select another ward with available beds.',
+        confirmText: 'OK'
+      });
       return;
     }
   }
@@ -837,18 +915,32 @@ async function executeReadmission() {
       bed_number: null,
       physician: readmitForm.value.physician || null,
       chief_complaint: readmitForm.value.chief_complaint || null,
+      chief_complaint_details: readmitForm.value.chief_complaint_details || null,
       condition: readmitForm.value.condition || null,
       comorbidities: readmitForm.value.comorbidities || null,
+      symptoms: readmitForm.value.symptoms || null,
       reason_for_return: readmitForm.value.reason_for_return || null
     };
 
-    await dataStore.readmitPatient(target.patient_id, readmitForm.value.admissionType, extraData);
+    const readmittedRes = await dataStore.readmitPatient(target.patient_id, readmitForm.value.admissionType, extraData);
+    await fetchActiveTablePage(filterMode.value);
+    const patientName = readmittedRes?.patient?.name
+      || [readmittedRes?.patient?.first_name, readmittedRes?.patient?.last_name].filter(Boolean).join(' ')
+      || target.patient_name
+      || 'Patient';
     closeReadmitModal();
+    toast.success(
+      'Patient Readmitted Successfully',
+      `${patientName} has been successfully readmitted.`
+    );
     // Notify parent to navigate to Admitted Patients list
     emit('patient-readmitted', target);
     emit('navigate', 'patients');
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to readmit patient. Please try again.');
+    toast.error(
+      'Patient Readmission Failed',
+      'Unable to readmit the patient. Please try again.'
+    );
   } finally {
     isReadmitting.value = false;
   }

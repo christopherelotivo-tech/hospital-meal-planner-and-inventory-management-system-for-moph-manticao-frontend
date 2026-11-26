@@ -44,16 +44,60 @@
       </div>
     </div>
 
-    <!-- Search Bar -->
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div class="relative flex-1 md:max-w-md">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-          <Search :size="18" />
+    <!-- Search Bar & Compact Filters -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-1">
+          <div class="relative flex-1 min-w-[200px] md:max-w-md">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+              <Search :size="18" />
+            </div>
+            <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
+              placeholder="Search patients by name, ward, or condition..."
+              class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-blue-500 outline-none text-sm bg-white transition-all"
+            />
+          </div>
+
+          <DoctorFilterPopover
+            v-model="appliedFilters"
+            :fields="filterFields"
+            align="left"
+            button-size="md"
+          />
         </div>
-        <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
-          placeholder="Search patients by name, ward, or condition..."
-          class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-blue-500 outline-none text-sm bg-white transition-all"
-        />
+
+        <span class="text-xs font-medium text-gray-500 whitespace-nowrap">
+          Showing <strong class="text-gray-800">{{ tableData.length }}</strong> of <strong class="text-gray-800">{{ totalPatients }}</strong> {{ totalPatients === 1 ? 'patient' : 'patients' }}
+        </span>
+      </div>
+
+      <!-- Compact Removable Active Filter Chips (Hidden when no filters are active) -->
+      <div v-if="activeFilterChips.length > 0" class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+        <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mr-0.5">Active:</span>
+        <span
+          v-for="chip in activeFilterChips"
+          :key="chip.key"
+          class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 max-w-full"
+        >
+          <span class="text-blue-500 font-semibold shrink-0">{{ chip.label }}:</span>
+          <span class="truncate max-w-[220px] font-semibold" :title="chip.value">{{ chip.value }}</span>
+          <button
+            type="button"
+            @click="removeFilter(chip.key)"
+            class="p-0.5 rounded-full text-blue-500 hover:text-blue-800 hover:bg-blue-100 transition-colors cursor-pointer shrink-0"
+            :aria-label="`Remove ${chip.label} filter`"
+            :title="`Remove ${chip.label} filter`"
+          >
+            <X :size="12" />
+          </button>
+        </span>
+        <button
+          type="button"
+          @click="resetAllFilters"
+          class="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline px-1.5 py-0.5 cursor-pointer"
+        >
+          Reset All
+        </button>
       </div>
     </div>
 
@@ -124,7 +168,7 @@
               </td>
 
               <td class="px-6 py-4 align-top text-sm text-gray-700">
-                {{ formatList(item.prescription?.allergies) }}
+                {{ getDisplayAllergies(item.patient, item.prescription) }}
               </td>
 
               <td class="px-6 py-4 align-top">
@@ -156,7 +200,9 @@
             <tr v-if="tableData.length === 0">
               <td colspan="7" class="px-6 py-12 text-center text-gray-500">
                 <Users :size="48" class="mx-auto mb-4 text-gray-300" />
-                <p>No active patients found.</p>
+                <p class="font-medium text-gray-600">
+                  {{ hasActiveSearchOrFilters ? 'No matching patients found. Try adjusting your search or selected filters.' : 'No active patients found.' }}
+                </p>
               </td>
             </tr>
           </tbody>
@@ -175,7 +221,7 @@
               </h2>
               <p class="text-sm text-gray-500">For {{ selectedPatient?.name }} ({{ selectedPatient?.ward || selectedPatient?.room }})</p>
             </div>
-            <button @click="closeModal" class="text-gray-400 hover:text-gray-600 transition-colors">
+            <button type="button" @click="closeModal" :disabled="isSavingPrescription" class="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
               <X :size="24" />
             </button>
           </div>
@@ -183,18 +229,25 @@
           <div class="p-6 overflow-y-auto">
             <!-- Patient Medical Summary -->
             <div class="mb-5 p-3.5 bg-blue-50/50 rounded-xl border border-blue-100 text-xs">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <span class="block text-[10px] font-bold text-amber-700 uppercase">Chief Complaint (Symptoms) *</span>
-                  <p class="font-bold text-amber-950 mt-0.5">{{ selectedPatient?.chiefComplaint || 'None Reported' }}</p>
+                  <span class="block text-[10px] font-bold text-amber-700 uppercase">Chief Complaint *</span>
+                  <p class="font-bold text-amber-950 mt-0.5">
+                    {{ selectedPatient?.chiefComplaint || 'None Reported' }}
+                    <span v-if="selectedPatient?.chiefComplaintDetails" class="font-normal text-amber-800"> — {{ selectedPatient.chiefComplaintDetails }}</span>
+                  </p>
                 </div>
                 <div>
                   <span class="block text-[10px] font-bold text-blue-700 uppercase">Primary Admitting Diagnosis *</span>
                   <p class="font-bold text-blue-950 mt-0.5">{{ selectedPatient?.condition || 'None Specified' }}</p>
                 </div>
                 <div>
-                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Co-morbidities</span>
-                  <p class="font-bold text-gray-800 mt-0.5">{{ selectedPatient?.comorbidities || 'None Reported' }}</p>
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Additional Diagnosis</span>
+                  <p class="font-bold text-gray-800 mt-0.5">{{ selectedPatient?.comorbidities || 'None' }}</p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Symptoms</span>
+                  <p class="font-bold text-gray-800 mt-0.5">{{ selectedPatient?.symptoms || 'None Reported' }}</p>
                 </div>
               </div>
             </div>
@@ -344,19 +397,16 @@
                 </div>
               </div>
 
-              <!-- Medical Orders -->
-              <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                  Medical Orders <span class="text-red-500">*</span>
-                </label>
-                <textarea
-                  v-model="prescriptionForm.medicalOrders" @input="prescriptionForm.medicalOrders = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
-                  required
-                  rows="3"
-                  class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-                  placeholder="Specific dietary requirements and restrictions"
-                ></textarea>
-              </div>
+              <!-- Medical Orders (Smart Categorized Multi-Select) -->
+              <MedicalOrdersSelect
+                v-model="prescriptionForm.medicalOrderItems"
+                :templates="dataStore.medicalOrderTemplates"
+                :categories="dataStore.medicalOrderCategories"
+                :disabled="isSavingPrescription"
+                :validation-state="medicalOrdersValidation"
+                :on-submit-template="dataStore.submitMedicalOrderTemplate"
+                @clear-error="clearMedicalOrderErrors"
+              />
 
               <!-- Feeding Instructions -->
               <div>
@@ -377,16 +427,19 @@
                 <button
                   type="button"
                   @click="closeModal"
-                  class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition-colors"
+                  :disabled="isSavingPrescription"
+                  class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  class="px-5 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center space-x-2 shadow-sm"
+                  :disabled="isSavingPrescription"
+                  class="px-5 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center space-x-2 shadow-sm cursor-pointer"
                 >
-                  <Save :size="18" />
-                  <span>{{ editingPrescription ? 'Update' : 'Save' }} Prescription</span>
+                  <Loader2 v-if="isSavingPrescription" :size="18" class="animate-spin" />
+                  <Save v-else :size="18" />
+                  <span>{{ isSavingPrescription ? 'Saving...' : (editingPrescription ? 'Update Prescription' : 'Save Prescription') }}</span>
                 </button>
               </div>
             </form>
@@ -412,7 +465,12 @@
                 <p class="text-xs text-gray-500 mt-0.5 font-semibold">ID: {{ selectedPatient?.id }}</p>
               </div>
             </div>
-            <button @click="closePatientModal" class="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100">
+            <button
+              type="button"
+              @click="closePatientModal"
+              :disabled="isSavingPatient"
+              class="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <X :size="24" />
             </button>
           </div>
@@ -420,7 +478,7 @@
           <!-- Body -->
           <div class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-gray-50/30 space-y-6">
             <!-- Edit Mode -->
-            <form v-if="isEditingPatient" @submit.prevent="savePatientDetails" class="space-y-6">
+            <form v-if="isEditingPatient" @submit.prevent="savePatientDetails" novalidate class="space-y-6">
               <!-- Section: Personal Details -->
               <div>
                 <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider mb-3 flex items-center">
@@ -428,14 +486,51 @@
                   Personal Details
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white p-5 rounded-xl border border-gray-150 shadow-sm">
-                  <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Full Name</label>
+                  <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">
+                      First Name <span class="text-red-500">*</span>
+                    </label>
                     <input
-                      v-model="patientForm.name" @input="patientForm.name = toTitleCase($event.target.value)"
+                      v-model="patientForm.firstName"
+                      @input="clearNameError('firstName')"
                       type="text"
-                      required
+                      maxlength="100"
+                      placeholder="Enter first name"
+                      class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                      :class="patientFormErrors.firstName ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
+                    />
+                    <p v-if="patientFormErrors.firstName" class="text-[11px] font-medium text-red-600 mt-1">
+                      {{ patientFormErrors.firstName }}
+                    </p>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">
+                      Middle Name / Initial <span class="text-[10px] font-normal normal-case text-gray-400">(Optional)</span>
+                    </label>
+                    <input
+                      v-model="patientForm.middleName"
+                      type="text"
+                      maxlength="100"
+                      placeholder="Optional"
                       class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
                     />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">
+                      Last Name <span class="text-red-500">*</span>
+                    </label>
+                    <input
+                      v-model="patientForm.lastName"
+                      @input="clearNameError('lastName')"
+                      type="text"
+                      maxlength="100"
+                      placeholder="Enter last name"
+                      class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                      :class="patientFormErrors.lastName ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
+                    />
+                    <p v-if="patientFormErrors.lastName" class="text-[11px] font-medium text-red-600 mt-1">
+                      {{ patientFormErrors.lastName }}
+                    </p>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Date of Birth</label>
@@ -499,33 +594,62 @@
                       disabled
                     />
                   </div>
+                  <div class="sm:col-span-2 space-y-2">
+                    <MedicalTermSelect
+                      v-model="patientForm.chiefComplaint"
+                      :options="dataStore.medicalTerms.chief_complaints"
+                      term-type="chief_complaint"
+                      label="Chief Complaint"
+                      placeholder="Select chief complaint"
+                      accent="blue"
+                      :required="true"
+                    />
+                    <div>
+                      <label class="block text-[11px] font-medium text-gray-500 mb-1">
+                        Additional Complaint Details <span class="text-gray-400">(Optional — e.g. duration, location)</span>
+                      </label>
+                      <input
+                        v-model="patientForm.chiefComplaintDetails"
+                        type="text"
+                        maxlength="500"
+                        placeholder="e.g. 3 days duration, right lower quadrant"
+                        class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-xs transition-all"
+                      />
+                    </div>
+                  </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Chief Complaint (Symptoms) <span class="text-red-500">*</span></label>
-                    <input
-                      v-model="patientForm.chiefComplaint" @input="patientForm.chiefComplaint = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
-                      type="text"
-                      required
-                      placeholder="e.g. Severe headache, Fever"
-                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                    <MedicalTermSelect
+                      v-model="patientForm.condition"
+                      :options="dataStore.medicalTerms.diagnoses"
+                      term-type="diagnosis"
+                      label="Primary Admitting Diagnosis"
+                      placeholder="Select primary admitting diagnosis"
+                      accent="blue"
+                      :required="true"
                     />
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Primary Admitting Diagnosis <span class="text-red-500">*</span></label>
-                    <input
-                      v-model="patientForm.condition" @input="patientForm.condition = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
-                      type="text"
-                      required
-                      placeholder="e.g. Dengue Fever"
-                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                    <MedicalTermSelect
+                      v-model="patientForm.comorbidities"
+                      :options="dataStore.medicalTerms.diagnoses"
+                      term-type="diagnosis"
+                      label="Additional Diagnosis (Co-morbidities)"
+                      placeholder="Select additional diagnosis"
+                      accent="blue"
+                      :multiple="true"
+                      none-label="None"
                     />
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Co-morbidities (Underlying Conditions)</label>
-                    <input
-                      v-model="patientForm.comorbidities" @input="patientForm.comorbidities = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
-                      type="text"
-                      placeholder="e.g. Hypertension, Type 2 Diabetes"
-                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                    <MedicalTermSelect
+                      v-model="patientForm.symptoms"
+                      :options="dataStore.medicalTerms.symptoms"
+                      term-type="symptom"
+                      label="Symptoms"
+                      placeholder="Select symptoms"
+                      accent="blue"
+                      :multiple="true"
+                      none-label="None Reported"
                     />
                   </div>
                   <div class="grid grid-cols-2 gap-3">
@@ -659,17 +783,20 @@
               <div class="flex justify-end space-x-3 pt-4 border-t border-gray-100 shrink-0 bg-white">
                 <button
                   type="button"
-                  @click="isEditingPatient = false"
-                  class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold rounded-xl transition-colors"
+                  @click="cancelPatientEdit"
+                  :disabled="isSavingPatient"
+                  class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors flex items-center space-x-2 shadow-sm"
+                  :disabled="isSavingPatient"
+                  class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors flex items-center space-x-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  <Save :size="16" />
-                  <span>Save Profile</span>
+                  <Loader2 v-if="isSavingPatient" :size="16" class="animate-spin" />
+                  <Save v-else :size="16" />
+                  <span>{{ isSavingPatient ? 'Saving...' : 'Save Changes' }}</span>
                 </button>
               </div>
             </form>
@@ -718,9 +845,12 @@
                     <p class="font-bold text-gray-800 mt-0.5">{{ selectedPatient?.physician || 'Not assigned' }}</p>
                   </div>
                   <div class="sm:col-span-2">
-                    <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Chief Complaint (Symptoms) <span class="text-red-500">*</span></span>
+                    <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Chief Complaint <span class="text-red-500">*</span></span>
                     <div class="font-bold text-amber-900 bg-amber-50/70 p-3 rounded-xl border border-amber-200 mt-1">
                       {{ selectedPatient?.chiefComplaint || 'None Reported' }}
+                      <p v-if="selectedPatient?.chiefComplaintDetails" class="text-xs font-normal text-amber-800 mt-1">
+                        Details: {{ selectedPatient.chiefComplaintDetails }}
+                      </p>
                     </div>
                   </div>
                   <div class="sm:col-span-2">
@@ -730,9 +860,15 @@
                     </div>
                   </div>
                   <div class="sm:col-span-2">
-                    <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Co-morbidities (Underlying Conditions)</span>
+                    <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Additional Diagnosis (Co-morbidities)</span>
                     <div class="font-bold text-gray-800 bg-gray-50 p-3 rounded-xl border border-gray-200 mt-1">
-                      {{ selectedPatient?.comorbidities || 'None Reported' }}
+                      {{ selectedPatient?.comorbidities || 'None' }}
+                    </div>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Symptoms</span>
+                    <div class="font-bold text-gray-800 bg-gray-50 p-3 rounded-xl border border-gray-200 mt-1">
+                      {{ selectedPatient?.symptoms || 'None Reported' }}
                     </div>
                   </div>
                   <div class="grid grid-cols-2 gap-3 border-t border-gray-50 pt-2">
@@ -752,7 +888,7 @@
                     </div>
                     <div>
                       <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Known Allergies</span>
-                      <p class="font-bold text-gray-850 mt-0.5">{{ selectedPatient?.allergies || 'None' }}</p>
+                      <p class="font-bold text-gray-850 mt-0.5">{{ getDisplayAllergies(selectedPatient) }}</p>
                     </div>
                   </div>
                 </div>
@@ -815,8 +951,8 @@
                 </button>
                 <button
                   type="button"
-                  @click="isEditingPatient = true"
-                  class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors flex items-center space-x-2 shadow-sm"
+                  @click="startEditingPatient"
+                  class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors flex items-center space-x-2 shadow-sm cursor-pointer"
                 >
                   <Pencil :size="16" />
                   <span>Edit Details</span>
@@ -887,7 +1023,23 @@
                   </div>
                   <div>
                     <span class="font-semibold text-gray-700">Medical Orders:</span>
-                    <p class="text-gray-600 mt-0.5 bg-gray-50 p-2 rounded-lg border border-gray-100">{{ rx.medicalOrders }}</p>
+                    <ul
+                      v-if="rx.medicalOrderItems && rx.medicalOrderItems.length > 0"
+                      class="mt-1 bg-gray-50 p-2.5 rounded-lg border border-gray-100 space-y-1 text-gray-700"
+                    >
+                      <li
+                        v-for="(order, oIdx) in rx.medicalOrderItems"
+                        :key="`${rx.id}-order-${oIdx}`"
+                        class="flex items-start gap-1.5 text-xs leading-relaxed"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 shrink-0"></span>
+                        <span>
+                          <strong class="font-semibold text-gray-800">{{ order.name }}</strong>
+                          <span v-if="order.details" class="text-gray-600"> — {{ order.details }}</span>
+                        </span>
+                      </li>
+                    </ul>
+                    <p v-else class="text-gray-600 mt-0.5 bg-gray-50 p-2 rounded-lg border border-gray-100">{{ rx.medicalOrders }}</p>
                   </div>
                 </div>
               </div>
@@ -956,12 +1108,42 @@
         </div>
       </div>
     </transition>
+
+    <!-- System-Wide Unified Toast Notification -->
+    <ToastNotification
+      :show="toastState.show"
+      :toast-key="toastState.key"
+      :title="toastState.title"
+      :message="toastState.message"
+      :variant="toastState.variant"
+      :duration="5000"
+      @close="closeToast"
+    />
   </div>
 </template>
 
 <script setup>
 
 import { ref, computed, onMounted } from 'vue';
+import MedicalTermSelect from '@/components/common/MedicalTermSelect.vue';
+import DoctorFilterPopover from '@/components/doctor/DoctorFilterPopover.vue';
+import MedicalOrdersSelect from '@/components/doctor/MedicalOrdersSelect.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
+import { useDialog } from '@/composables/useDialog';
+
+const dialog = useDialog();
+import {
+  formatMedicalOrdersSummary,
+  hydrateMedicalOrderItems,
+  validateMedicalOrderItems,
+  cleanMedicalOrderText
+} from '@/utils/medicalOrdersHelper';
+import {
+  buildDoctorFilterOptionLists,
+  matchesDoctorPatientFilters,
+  normalizeFilterText,
+  NOT_PRESCRIBED_OPTION
+} from '@/utils/doctorPatientFilters';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -975,15 +1157,48 @@ import {
   Utensils,
   X,
   Save,
+  Loader2,
   Pencil,
   Search,
-  User } from
+  User,
+  Bed,
+  Activity,
+  ShieldAlert } from
 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
 
 const searchQuery = ref('');
+const appliedFilters = ref({
+  dietType: '',
+  diagnosis: '',
+  roomBed: '',
+  allergy: ''
+});
+
+// Toast Notification State
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
 
 // Modal States
 const isModalOpen = ref(false);
@@ -991,6 +1206,12 @@ const isHistoryModalOpen = ref(false);
 const isMealModalOpen = ref(false);
 const isPatientModalOpen = ref(false);
 const isEditingPatient = ref(false);
+const isSavingPatient = ref(false);
+const isSavingPrescription = ref(false);
+const patientFormErrors = ref({
+  firstName: '',
+  lastName: ''
+});
 
 const selectedPatient = ref(null);
 const editingPrescription = ref(null);
@@ -1032,7 +1253,9 @@ const restrictionOptions = computed(() => {
 });
 
 const patientForm = ref({
-  name: '',
+  firstName: '',
+  middleName: '',
+  lastName: '',
   age: 0,
   gender: 'Male',
   dob: '',
@@ -1041,8 +1264,10 @@ const patientForm = ref({
   ward: '',
   room: '',
   chiefComplaint: '',
+  chiefComplaintDetails: '',
   condition: '',
   comorbidities: '',
+  symptoms: '',
   physician: '',
   height: undefined,
   weight: undefined,
@@ -1061,46 +1286,158 @@ const prescriptionForm = ref({
   allergies: [],
   restrictions: [],
   medicalOrders: '',
+  medicalOrderItems: [],
   feedingInstructions: ''
 });
 
-// Data Computation
-const activePatients = computed(() => {
-  const currentDoc = authStore.currentUser?.name || 'Dr. Santos';
-  return dataStore.patients.filter((p) => p.status === 'Active' && p.physician === currentDoc && p.admissionType !== 'Outpatient');
+const medicalOrdersValidation = ref({
+  generalError: '',
+  itemErrors: {}
 });
 
-const totalPatients = computed(() => activePatients.value.length);
-
-const tableData = computed(() => {
-  let patients = activePatients.value;
-
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase();
-    patients = patients.filter((p) => 
-      p.name.toLowerCase().includes(query) ||
-      (p.ward || p.room || '').toLowerCase().includes(query) ||
-      p.condition.toLowerCase().includes(query)
-    );
-  }
-
-  return patients.map((patient) => {
-    const prescription = dataStore.prescriptions.find(
-      (rx) => rx.patientId === patient.id && rx.status === 'Active'
-    );
-    return {
-      patient,
-      prescription
+function clearMedicalOrderErrors(itemIndex = null) {
+  if (itemIndex !== null && itemIndex !== undefined && medicalOrdersValidation.value.itemErrors?.[itemIndex]) {
+    const nextItemErrors = { ...medicalOrdersValidation.value.itemErrors };
+    delete nextItemErrors[itemIndex];
+    medicalOrdersValidation.value = {
+      generalError: '',
+      itemErrors: nextItemErrors
     };
-  }).sort((a, b) => {
-    const timeA = a.patient.updatedAt ? new Date(a.patient.updatedAt).getTime() : (a.patient.createdAt ? new Date(a.patient.createdAt).getTime() : new Date(a.patient.admissionDate).getTime());
-    const timeB = b.patient.updatedAt ? new Date(b.patient.updatedAt).getTime() : (b.patient.createdAt ? new Date(b.patient.createdAt).getTime() : new Date(b.patient.admissionDate).getTime());
-    return timeB - timeA;
-  });
+  } else {
+    medicalOrdersValidation.value = { generalError: '', itemErrors: {} };
+  }
+}
+
+// Data Computation (strictly scoped to authorized active inpatients assigned to current doctor)
+const activePatients = computed(() => {
+  const currentDoc = normalizeFilterText(authStore.currentUser?.name || 'Dr. Santos');
+  return dataStore.patients.filter(
+    (p) =>
+      p.status === 'Active' &&
+      normalizeFilterText(p.physician) === currentDoc &&
+      p.admissionType !== 'Outpatient'
+  );
 });
 
-const prescribedCount = computed(() => tableData.value.filter((item) => item.prescription).length);
-const pendingCount = computed(() => tableData.value.filter((item) => !item.prescription).length);
+// Unfiltered authorized patient dataset with active prescriptions — powers summary cards and filter options
+const allDoctorRows = computed(() => {
+  return activePatients.value
+    .map((patient) => {
+      const prescription = dataStore.prescriptions.find(
+        (rx) => rx.patientId === patient.id && rx.status === 'Active'
+      );
+      return {
+        patient,
+        prescription
+      };
+    })
+    .sort((a, b) => {
+      const timeA = a.patient.updatedAt
+        ? new Date(a.patient.updatedAt).getTime()
+        : (a.patient.createdAt ? new Date(a.patient.createdAt).getTime() : new Date(a.patient.admissionDate).getTime());
+      const timeB = b.patient.updatedAt
+        ? new Date(b.patient.updatedAt).getTime()
+        : (b.patient.createdAt ? new Date(b.patient.createdAt).getTime() : new Date(b.patient.admissionDate).getTime());
+      return timeB - timeA;
+    });
+});
+
+// Summary Card Statistics — ALWAYS derived from unfiltered authorized dataset
+const totalPatients = computed(() => allDoctorRows.value.length);
+const prescribedCount = computed(() => allDoctorRows.value.filter((item) => item.prescription).length);
+const pendingCount = computed(() => allDoctorRows.value.filter((item) => !item.prescription).length);
+
+// Dynamic database-driven filter dropdown options
+const filterOptions = computed(() =>
+  buildDoctorFilterOptionLists({
+    backendOptions: dataStore.doctorFilterOptions,
+    rows: allDoctorRows.value,
+    masterDiagnoses: dataStore.medicalTerms?.diagnoses || [],
+    wards: dataStore.wards || [],
+    allergenCategories: dataStore.allergenCategories || []
+  })
+);
+
+// Exactly four searchable dropdown fields for Patient & Prescriptions
+const filterFields = computed(() => [
+  {
+    key: 'dietType',
+    label: 'Current Diet Prescription',
+    defaultLabel: 'All Diet Prescriptions',
+    searchPlaceholder: 'Search diet prescriptions...',
+    icon: Utensils,
+    pinnedOptions: [NOT_PRESCRIBED_OPTION],
+    options: filterOptions.value.dietTypes,
+    sortOptions: false
+  },
+  {
+    key: 'diagnosis',
+    label: 'Diagnosis',
+    defaultLabel: 'All Diagnoses',
+    searchPlaceholder: 'Search diagnoses...',
+    icon: Activity,
+    options: filterOptions.value.diagnoses
+  },
+  {
+    key: 'roomBed',
+    label: 'Room & Bed',
+    defaultLabel: 'All Rooms & Beds',
+    searchPlaceholder: 'Search rooms & beds...',
+    icon: Bed,
+    options: filterOptions.value.roomsAndBeds
+  },
+  {
+    key: 'allergy',
+    label: 'Allergies',
+    defaultLabel: 'All Allergies',
+    searchPlaceholder: 'Search allergies...',
+    icon: ShieldAlert,
+    pinnedSectionLabel: 'Allergy Status',
+    optionsSectionLabel: 'Specific Allergies',
+    pinnedOptions: filterOptions.value.allergyStatuses,
+    options: filterOptions.value.allergies
+  }
+]);
+
+const activeFilterChips = computed(() => {
+  const chips = [];
+  for (const field of filterFields.value) {
+    const val = String(appliedFilters.value[field.key] || '').trim();
+    if (val) {
+      chips.push({ key: field.key, label: field.label, value: val });
+    }
+  }
+  return chips;
+});
+
+const hasActiveSearchOrFilters = computed(() => {
+  return Boolean(searchQuery.value.trim()) || activeFilterChips.value.length > 0;
+});
+
+function removeFilter(key) {
+  appliedFilters.value = {
+    ...appliedFilters.value,
+    [key]: ''
+  };
+}
+
+function resetAllFilters() {
+  appliedFilters.value = {
+    dietType: '',
+    diagnosis: '',
+    roomBed: '',
+    allergy: ''
+  };
+}
+
+// Combined search + multi-filter table dataset (AND logic across filter categories)
+const tableData = computed(() => {
+  return allDoctorRows.value.filter((item) =>
+    matchesDoctorPatientFilters(item, appliedFilters.value, searchQuery.value, {
+      includeAllergyFilter: true
+    })
+  );
+});
 
 const patientHistory = computed(() => {
   if (!selectedPatient.value) return [];
@@ -1116,6 +1453,24 @@ function formatList(val) {
   if (!val) return 'None';
   if (Array.isArray(val)) return val.length > 0 ? val.join(', ') : 'None';
   return String(val);
+}
+
+function getDisplayAllergies(patient, prescription = null) {
+  if (!patient) return 'None';
+  const placeholders = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no allergies', 'no known allergies', 'nka', 'nkda'];
+  const activeRx = prescription || dataStore.prescriptions.find(
+    (rx) => rx.patientId === patient.id && rx.status === 'Active'
+  );
+  const rxList = Array.isArray(activeRx?.allergies)
+    ? activeRx.allergies.map(s => String(s).trim()).filter(s => s && !placeholders.includes(s.toLowerCase()))
+    : [];
+  if (rxList.length > 0) return rxList.join(', ');
+
+  const profileList = String(patient.allergies || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => s && !placeholders.includes(s.toLowerCase()));
+  return profileList.length > 0 ? profileList.join(', ') : 'None';
 }
 
 function formatDateTime(dateString) {
@@ -1178,8 +1533,13 @@ function toggleDietType(diet) {
 }
 
 // Prescription Modal Logic
-function openPrescriptionModal(patient, prescription) {
+async function openPrescriptionModal(patient, prescription) {
   selectedPatient.value = patient;
+  medicalOrdersValidation.value = { generalError: '', itemErrors: {} };
+
+  if (!dataStore.medicalOrderTemplates || dataStore.medicalOrderTemplates.length === 0) {
+    await dataStore.fetchMedicalOrderTemplates?.();
+  }
 
   if (prescription) {
     editingPrescription.value = prescription;
@@ -1187,12 +1547,14 @@ function openPrescriptionModal(patient, prescription) {
     const existingDietTypes = prescription.dietType ?
     [prescription.dietType.split(', ').filter((d) => dietTypeOptions.includes(d))[0]].filter(Boolean) :
     [];
+    const hydratedOrders = hydrateMedicalOrderItems(prescription, dataStore.medicalOrderTemplates || []);
     prescriptionForm.value = {
       dietType: existingDietTypes[0] || prescription.dietType,
       dietTypes: existingDietTypes,
       allergies: [...prescription.allergies],
       restrictions: [...prescription.restrictions],
-      medicalOrders: prescription.medicalOrders,
+      medicalOrders: prescription.medicalOrders || formatMedicalOrdersSummary(hydratedOrders),
+      medicalOrderItems: hydratedOrders,
       feedingInstructions: prescription.feedingInstructions
     };
   } else {
@@ -1214,6 +1576,7 @@ function openPrescriptionModal(patient, prescription) {
 }
 
 function closeModal() {
+  if (isSavingPrescription.value) return;
   isModalOpen.value = false;
   setTimeout(() => {
     if (!isHistoryModalOpen.value && !isMealModalOpen.value) {
@@ -1316,40 +1679,83 @@ function removeRestriction(index) {
 
 // Submission
 async function handleSubmit() {
-  if (!selectedPatient.value) return;
+  if (!selectedPatient.value || isSavingPrescription.value) return;
 
   const selectedDietType = (prescriptionForm.value.dietTypes.join(', ') || prescriptionForm.value.dietType || '').trim();
   if (!selectedDietType) {
-    alert('Please select a primary diet prescription before saving.');
+    await dialog.warning({
+      title: 'Diet Prescription Required',
+      message: 'Please select a primary diet prescription before saving.',
+      confirmText: 'OK'
+    });
     return;
   }
 
-  // Add any pending custom allergy that the user typed but didn't press Add for
-  if (customAllergyInput.value && customAllergyInput.value.trim() !== '') {
-    await addCustomAllergy();
+  const orderCheck = validateMedicalOrderItems(
+    prescriptionForm.value.medicalOrderItems,
+    dataStore.medicalOrderTemplates || []
+  );
+  medicalOrdersValidation.value = {
+    generalError: orderCheck.generalError,
+    itemErrors: orderCheck.itemErrors
+  };
+  if (!orderCheck.valid) {
+    return;
   }
 
-  // Add any pending custom restriction that the user typed but didn't press Add for
-  if (customRestrictionInput.value && customRestrictionInput.value.trim() !== '') {
-    await addCustomRestriction();
+  if (!String(prescriptionForm.value.feedingInstructions || '').trim()) {
+    await dialog.warning({
+      title: 'Feeding Instructions Required',
+      message: 'Please enter Feeding Instructions before saving.',
+      confirmText: 'OK'
+    });
+    return;
   }
 
-  // Add any pending restriction input that the user selected but didn't trigger change for
-  if (restrictionInput.value && restrictionInput.value.trim() !== '' && restrictionInput.value !== 'Others') {
-    addRestriction();
-  }
+  const sanitizedOrderItems = prescriptionForm.value.medicalOrderItems.map((item) => ({
+    templateId: item.templateId ?? null,
+    name: cleanMedicalOrderText(item.name),
+    category: cleanMedicalOrderText(item.category || 'Special Instructions'),
+    requiresInstructions: Boolean(item.requiresInstructions),
+    details: cleanMedicalOrderText(item.details || ''),
+    isCustom: Boolean(item.isCustom),
+    isLegacy: Boolean(item.isLegacy)
+  }));
+  const formattedMedicalOrders = formatMedicalOrdersSummary(sanitizedOrderItems);
 
   const placeholderWords = ['none', 'n/a', 'na', 'nil', 'null', '-', 'none reported', 'no restrictions', 'no specific restrictions', 'no allergies', 'no known allergies', 'nka', 'nkda'];
+
+  // Capture any pending typed custom allergy without blocking submission on extra API calls
+  if (customAllergyInput.value && customAllergyInput.value.trim() !== '') {
+    const val = customAllergyInput.value.trim();
+    if (!placeholderWords.includes(val.toLowerCase()) && !prescriptionForm.value.allergies.includes(val)) {
+      prescriptionForm.value.allergies.push(val);
+    }
+    customAllergyInput.value = '';
+    allergyInput.value = '';
+  }
+
+  // Capture any pending typed custom restriction without blocking submission on extra API calls
+  if (customRestrictionInput.value && customRestrictionInput.value.trim() !== '') {
+    const val = customRestrictionInput.value.trim();
+    if (!placeholderWords.includes(val.toLowerCase()) && !prescriptionForm.value.restrictions.includes(val)) {
+      prescriptionForm.value.restrictions.push(val);
+    }
+    customRestrictionInput.value = '';
+    restrictionInput.value = '';
+  }
+
+  // Capture any selected dropdown restriction that wasn't added yet
+  if (restrictionInput.value && restrictionInput.value.trim() !== '' && restrictionInput.value !== 'Others') {
+    const val = restrictionInput.value.trim();
+    if (!placeholderWords.includes(val.toLowerCase()) && !prescriptionForm.value.restrictions.includes(val)) {
+      prescriptionForm.value.restrictions.push(val);
+    }
+    restrictionInput.value = '';
+  }
+
   const sanitizedAllergies = prescriptionForm.value.allergies.filter(a => a && !placeholderWords.includes(a.trim().toLowerCase()));
   const sanitizedRestrictions = prescriptionForm.value.restrictions.filter(r => r && !placeholderWords.includes(r.trim().toLowerCase()));
-
-  // Ensure all allergens are registered in AllergenCategory for ingredient mappings
-  for (const a of sanitizedAllergies) {
-    dataStore.ensureAllergenCategory(a).catch(() => {});
-  }
-  for (const r of sanitizedRestrictions) {
-    dataStore.ensureDietaryRestrictionCategory(r).catch(() => {});
-  }
 
   const prescription = {
     id: editingPrescription.value?.id || `RX${String(dataStore.prescriptions.length + 1).padStart(3, '0')}`,
@@ -1357,68 +1763,257 @@ async function handleSubmit() {
     patientName: selectedPatient.value.name,
     doctorId: authStore.currentUser?.id || 'DOC001',
     doctorName: authStore.currentUser?.name || 'Dr. Santos',
-    dietType: prescriptionForm.value.dietTypes.join(', ') || prescriptionForm.value.dietType,
+    dietType: selectedDietType,
     allergies: sanitizedAllergies,
     restrictions: sanitizedRestrictions,
-    medicalOrders: prescriptionForm.value.medicalOrders,
-    feedingInstructions: prescriptionForm.value.feedingInstructions,
+    medicalOrders: formattedMedicalOrders,
+    medicalOrderItems: sanitizedOrderItems,
+    feedingInstructions: prescriptionForm.value.feedingInstructions.trim(),
     createdAt: editingPrescription.value?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     status: 'Active'
   };
 
-  await dataStore.addPrescription(prescription);
+  const isUpdate = Boolean(editingPrescription.value);
+  const previousDietType = String(editingPrescription.value?.dietType || '').trim();
+  const targetPatientId = selectedPatient.value.id;
+  const fallbackPatientName = selectedPatient.value.name;
 
-  closeModal();
+  isSavingPrescription.value = true;
+  try {
+    const savedRecord = await dataStore.addPrescription(prescription);
+    const refreshedPatient = dataStore.patients.find((p) => p.id === targetPatientId);
+    const savedPatientName = buildFullNameFromRecord(savedRecord, refreshedPatient) || fallbackPatientName;
+
+    let savedDietType = selectedDietType;
+    if (savedRecord?.diet_prescription) {
+      let rxRaw = savedRecord.diet_prescription;
+      if (typeof rxRaw === 'string') {
+        try { rxRaw = JSON.parse(rxRaw); } catch (_) { rxRaw = null; }
+      }
+      if (rxRaw) {
+        const rxList = Array.isArray(rxRaw) ? rxRaw : [rxRaw];
+        const activeSavedRx = [...rxList].reverse().find((r) => r && (!r.status || r.status === 'Active'));
+        const candidateDiet = String(activeSavedRx?.dietType || activeSavedRx?.diet_type || '').trim();
+        if (candidateDiet) {
+          savedDietType = candidateDiet;
+        }
+      }
+    }
+
+    isSavingPrescription.value = false;
+    closeModal();
+
+    if (isUpdate) {
+      const dietChanged = previousDietType.toLowerCase() !== savedDietType.toLowerCase();
+      showToast({
+        title: 'Diet Prescription Updated Successfully',
+        message: dietChanged
+          ? `The diet prescription for ${savedPatientName} has been successfully updated to ${savedDietType}.`
+          : `The diet prescription for ${savedPatientName} has been successfully updated.`,
+        variant: 'success'
+      });
+    } else {
+      showToast({
+        title: 'Diet Prescription Saved Successfully',
+        message: `The diet prescription for ${savedPatientName} has been successfully saved as ${savedDietType}.`,
+        variant: 'success'
+      });
+    }
+  } catch (e) {
+    console.error('Failed to save diet prescription:', e);
+    showToast({
+      title: isUpdate ? 'Diet Prescription Update Failed' : 'Diet Prescription Save Failed',
+      message: isUpdate
+        ? "Unable to update the patient's diet prescription. Please try again."
+        : "Unable to save the patient's diet prescription. Please try again.",
+      variant: 'error'
+    });
+  } finally {
+    isSavingPrescription.value = false;
+  }
+}
+
+// Helpers for patient name construction & form hydration
+function buildFullNameFromRecord(apiRecord = null, storePatient = null) {
+  if (apiRecord && (apiRecord.first_name || apiRecord.last_name)) {
+    return [apiRecord.first_name, apiRecord.middle_name, apiRecord.last_name]
+      .map((part) => String(part ?? '').trim())
+      .filter(Boolean)
+      .join(' ');
+  }
+  if (storePatient) {
+    if (storePatient.firstName || storePatient.lastName) {
+      return [storePatient.firstName, storePatient.middleName, storePatient.lastName]
+        .map((part) => String(part ?? '').trim())
+        .filter(Boolean)
+        .join(' ');
+    }
+    if (storePatient.name) return String(storePatient.name).trim();
+  }
+  return '';
+}
+
+function hydratePatientForm(patient) {
+  let firstName = String(patient?.firstName ?? '');
+  let middleName = String(patient?.middleName ?? '');
+  let lastName = String(patient?.lastName ?? '');
+
+  // Safe fallback only for legacy records missing split columns
+  if (!firstName && !lastName && patient?.name) {
+    const parts = String(patient.name).trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      firstName = parts[0];
+    } else if (parts.length === 2) {
+      firstName = parts[0];
+      lastName = parts[1];
+    } else if (parts.length > 2) {
+      firstName = parts[0];
+      middleName = parts.slice(1, -1).join(' ');
+      lastName = parts[parts.length - 1];
+    }
+  }
+
+  patientForm.value = {
+    firstName,
+    middleName,
+    lastName,
+    age: patient?.age || 0,
+    gender: patient?.gender || 'Male',
+    dob: patient?.dob || '',
+    contactNumber: patient?.contactNumber || '',
+    address: patient?.address || '',
+    ward: patient?.ward || '',
+    room: patient?.room || '',
+    chiefComplaint: patient?.chiefComplaint || '',
+    chiefComplaintDetails: patient?.chiefComplaintDetails || '',
+    condition: patient?.condition || '',
+    comorbidities: patient?.comorbidities || '',
+    symptoms: patient?.symptoms || '',
+    physician: patient?.physician || '',
+    height: patient?.height,
+    weight: patient?.weight,
+    bloodType: patient?.bloodType || '',
+    allergies: getDisplayAllergies(patient) === 'None' ? '' : getDisplayAllergies(patient),
+    admissionType: patient?.admissionType || '',
+    emergencyContactName: patient?.emergencyContactName || '',
+    emergencyContactRel: patient?.emergencyContactRel || '',
+    emergencyContactNumber: patient?.emergencyContactNumber || '',
+    status: patient?.status || 'Active'
+  };
+  patientFormErrors.value = { firstName: '', lastName: '' };
+}
+
+function clearNameError(field) {
+  if (patientFormErrors.value[field]) {
+    patientFormErrors.value = {
+      ...patientFormErrors.value,
+      [field]: ''
+    };
+  }
 }
 
 // Patient Details & Editing Modal Logic
 function openPatientDetailsModal(patient) {
   selectedPatient.value = patient;
-  patientForm.value = {
-    name: patient.name || '',
-    age: patient.age || 0,
-    gender: patient.gender || 'Male',
-    dob: patient.dob || '',
-    contactNumber: patient.contactNumber || '',
-    address: patient.address || '',
-    ward: patient.ward || '',
-    room: patient.room || '',
-    chiefComplaint: patient.chiefComplaint || '',
-    condition: patient.condition || '',
-    comorbidities: patient.comorbidities || '',
-    physician: patient.physician || '',
-    height: patient.height,
-    weight: patient.weight,
-    bloodType: patient.bloodType || '',
-    allergies: patient.allergies || '',
-    admissionType: patient.admissionType || '',
-    emergencyContactName: patient.emergencyContactName || '',
-    emergencyContactRel: patient.emergencyContactRel || '',
-    emergencyContactNumber: patient.emergencyContactNumber || '',
-    status: patient.status || 'Active'
-  };
+  hydratePatientForm(patient);
   isEditingPatient.value = false;
   isPatientModalOpen.value = true;
 }
 
+function startEditingPatient() {
+  if (!selectedPatient.value) return;
+  hydratePatientForm(selectedPatient.value);
+  isEditingPatient.value = true;
+}
+
+function cancelPatientEdit() {
+  if (isSavingPatient.value) return;
+  if (selectedPatient.value) {
+    hydratePatientForm(selectedPatient.value);
+  }
+  isEditingPatient.value = false;
+}
+
 function closePatientModal() {
+  if (isSavingPatient.value) return;
   isPatientModalOpen.value = false;
   setTimeout(() => {
     selectedPatient.value = null;
     isEditingPatient.value = false;
+    patientFormErrors.value = { firstName: '', lastName: '' };
   }, 200);
 }
 
 async function savePatientDetails() {
-  if (!selectedPatient.value) return;
-  const { ward, room, admissionType, status, ...clinicalUpdates } = patientForm.value;
+  if (!selectedPatient.value || isSavingPatient.value) return;
+
+  const trimmedFirstName = String(patientForm.value.firstName ?? '').trim();
+  const trimmedMiddleName = String(patientForm.value.middleName ?? '').trim();
+  const trimmedLastName = String(patientForm.value.lastName ?? '').trim();
+
+  const errors = { firstName: '', lastName: '' };
+  if (!trimmedFirstName) {
+    errors.firstName = 'First Name is required.';
+  }
+  if (!trimmedLastName) {
+    errors.lastName = 'Last Name is required.';
+  }
+  patientFormErrors.value = errors;
+  if (errors.firstName || errors.lastName) {
+    return;
+  }
+
+  patientForm.value.firstName = trimmedFirstName;
+  patientForm.value.middleName = trimmedMiddleName;
+  patientForm.value.lastName = trimmedLastName;
+
+  const targetPatientId = selectedPatient.value.id;
+  const { ward, room, admissionType, status, physician, ...clinicalUpdates } = patientForm.value;
+
+  isSavingPatient.value = true;
   try {
-    await dataStore.updatePatient(selectedPatient.value.id, clinicalUpdates);
+    const savedRecord = await dataStore.updatePatient(targetPatientId, {
+      ...clinicalUpdates,
+      firstName: trimmedFirstName,
+      middleName: trimmedMiddleName,
+      lastName: trimmedLastName
+    });
+
+    const refreshedPatient = dataStore.patients.find((p) => p.id === targetPatientId);
+    if (refreshedPatient) {
+      selectedPatient.value = refreshedPatient;
+      hydratePatientForm(refreshedPatient);
+    }
+
+    const savedFullName =
+      buildFullNameFromRecord(savedRecord, refreshedPatient) ||
+      [trimmedFirstName, trimmedMiddleName, trimmedLastName].filter(Boolean).join(' ');
+
+    // Return the Patient Information Card to view-only mode without closing the card
     isEditingPatient.value = false;
-    closePatientModal();
+
+    showToast({
+      title: 'Patient Information Updated Successfully',
+      message: `The patient information for ${savedFullName} has been successfully updated and saved.`,
+      variant: 'success'
+    });
   } catch (e) {
-    alert(e.response?.data?.message || 'Failed to save patient details.');
+    console.error('Failed to update patient details:', e);
+    const fieldErrors = e?.response?.data?.errors;
+    if (fieldErrors) {
+      patientFormErrors.value = {
+        firstName: Array.isArray(fieldErrors.first_name) ? fieldErrors.first_name[0] : '',
+        lastName: Array.isArray(fieldErrors.last_name) ? fieldErrors.last_name[0] : ''
+      };
+    }
+    showToast({
+      title: 'Patient Information Update Failed',
+      message: 'Unable to save the updated patient information. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isSavingPatient.value = false;
   }
 }
 
@@ -1429,8 +2024,10 @@ function resetForm() {
     allergies: [],
     restrictions: [],
     medicalOrders: '',
+    medicalOrderItems: [],
     feedingInstructions: ''
   };
+  medicalOrdersValidation.value = { generalError: '', itemErrors: {} };
   allergyInput.value = '';
   customAllergyInput.value = '';
   restrictionInput.value = '';
@@ -1443,12 +2040,13 @@ function toTitleCase(str) {
 }
 
 onMounted(async () => {
-  if (dataStore.fetchAllergenCategories) {
-    await dataStore.fetchAllergenCategories();
-  }
-  if (dataStore.fetchIngredientMappings) {
-    await dataStore.fetchIngredientMappings();
-  }
+  await Promise.allSettled([
+    dataStore.fetchDoctorFilterOptions?.(),
+    dataStore.fetchMedicalOrderTemplates?.(),
+    dataStore.fetchAllergenCategories?.(),
+    dataStore.fetchIngredientMappings?.(),
+    dataStore.fetchMedicalTerms?.()
+  ]);
 });
 </script>
 

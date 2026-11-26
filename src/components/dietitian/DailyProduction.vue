@@ -465,35 +465,123 @@
               <h2 class="text-lg font-bold text-gray-900">Confirm Kitchen Production Dispatch</h2>
               <p class="text-sm text-gray-500">Verify the aggregated ingredient list for the kitchen pull sheet</p>
             </div>
-            <button @click="isPreviewModalOpen = false" class="text-gray-400 hover:text-gray-600"><X :size="22" /></button>
+            <button type="button" @click="closePreviewModal" :disabled="isDispatching" class="text-gray-400 hover:text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer" aria-label="Close modal"><X :size="22" /></button>
           </div>
           
           <div class="p-6 bg-white flex-1 overflow-y-auto max-h-[60vh]">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Ingredient Pull Checklist</h3>
-              <button 
-                v-if="aggregatedIngredients.length > 0"
+              <button
+                v-if="aggregatedIngredients.length > 0 && !isChecklistLoading"
+                type="button"
                 @click="toggleAllCheckboxes"
-                class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-md transition-colors"
+                :disabled="isDispatching"
+                class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {{ checkedIngredients.length === aggregatedIngredients.length ? 'Uncheck All' : 'Check All' }}
+                {{ isChecklistComplete ? 'Uncheck All' : 'Check All' }}
               </button>
             </div>
+
+            <!-- Compact Checklist Completion Indicator -->
+            <div
+              v-if="isChecklistLoading"
+              class="mb-4 p-3 rounded-xl border border-amber-200 bg-amber-50/80 flex items-center gap-2.5 text-xs text-amber-900"
+            >
+              <span class="w-4 h-4 border-2 border-amber-400 border-t-amber-700 rounded-full animate-spin shrink-0"></span>
+              <span class="font-semibold">Loading required ingredients for kitchen pull checklist...</span>
+            </div>
+
+            <div
+              v-else-if="totalRequiredIngredients > 0"
+              class="mb-4 p-3 rounded-xl border transition-colors"
+              :class="isChecklistComplete
+                ? 'bg-emerald-50/80 border-emerald-200'
+                : 'bg-amber-50/80 border-amber-200'"
+            >
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-1.5 font-bold" :class="isChecklistComplete ? 'text-emerald-800' : 'text-amber-900'">
+                  <CheckCircle v-if="isChecklistComplete" :size="15" class="text-emerald-600 shrink-0" />
+                  <AlertTriangle v-else :size="15" class="text-amber-600 shrink-0" />
+                  <span>{{ checkedIngredientsCount }} of {{ totalRequiredIngredients }} ingredients checked — {{ checklistCompletionPercent }}% complete</span>
+                </div>
+                <span
+                  v-if="!isChecklistComplete"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0"
+                >
+                  {{ uncheckedIngredientsCount }} {{ uncheckedIngredientsCount === 1 ? 'ingredient' : 'ingredients' }} remaining
+                </span>
+                <span
+                  v-else
+                  class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0"
+                >
+                  Complete
+                </span>
+              </div>
+
+              <!-- Compact Progress Bar -->
+              <div
+                class="mt-2 h-2 w-full rounded-full overflow-hidden"
+                :class="isChecklistComplete ? 'bg-emerald-200/70' : 'bg-amber-200/70'"
+                role="progressbar"
+                :aria-valuenow="checklistCompletionPercent"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <div
+                  class="h-full rounded-full transition-all duration-200"
+                  :class="isChecklistComplete ? 'bg-emerald-500' : 'bg-amber-500'"
+                  :style="{ width: `${checklistCompletionPercent}%` }"
+                ></div>
+              </div>
+
+              <p
+                v-if="isChecklistComplete"
+                class="mt-2 text-xs font-semibold text-emerald-700"
+              >
+                All ingredients have been checked. Ready for kitchen production dispatch.
+              </p>
+            </div>
+
+            <div
+              v-else
+              class="mb-4 p-3 rounded-xl border border-amber-200 bg-amber-50/80 flex items-start gap-2 text-xs text-amber-900"
+            >
+              <AlertTriangle :size="15" class="text-amber-600 mt-0.5 shrink-0" />
+              <span class="font-semibold">No required ingredients are mapped for the selected dishes. Kitchen production dispatch is unavailable until ingredients are mapped.</span>
+            </div>
             
-            <div v-if="aggregatedIngredients.length > 0" class="space-y-2">
-              <div v-for="(ing, idx) in aggregatedIngredients" :key="idx" class="flex items-center justify-between p-3 border border-gray-200 rounded-lg" :class="{'bg-red-50 border-red-200': ing.isLowStock}">
+            <div v-if="!isChecklistLoading && aggregatedIngredients.length > 0" class="space-y-2">
+              <label
+                v-for="ing in aggregatedIngredients"
+                :key="ing.key"
+                class="flex items-center justify-between p-3 border rounded-lg transition-colors cursor-pointer select-none"
+                :class="[
+                  ing.isLowStock
+                    ? 'bg-red-50 border-red-200'
+                    : isIngredientChecked(ing)
+                      ? 'bg-emerald-50/50 border-emerald-200'
+                      : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50/60',
+                  isDispatching ? 'opacity-70 pointer-events-none' : ''
+                ]"
+              >
                 <div class="flex items-center space-x-3">
-                  <input type="checkbox" v-model="checkedIngredients" :value="ing.name" class="w-5 h-5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                  <input
+                    type="checkbox"
+                    :checked="isIngredientChecked(ing)"
+                    :disabled="isDispatching"
+                    @change="toggleIngredientCheck(ing)"
+                    class="w-5 h-5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
                   <span class="font-semibold text-gray-800 text-sm">{{ ing.name }}</span>
                 </div>
                 <div class="text-right">
                   <span class="font-bold text-gray-900">{{ ing.totalQty.toFixed(2) }}</span>
                   <span class="text-gray-500 text-xs ml-1">{{ ing.unit }}</span>
                 </div>
-              </div>
+              </label>
             </div>
             
-            <div v-else class="text-center py-6 border border-dashed border-gray-200 rounded-lg">
+            <div v-else-if="!isChecklistLoading" class="text-center py-6 border border-dashed border-gray-200 rounded-lg">
               <p class="text-sm text-gray-500">No ingredients mapped for the selected dishes.</p>
             </div>
 
@@ -505,21 +593,68 @@
             </div>
           </div>
           
-          <div class="p-4 border-t border-gray-100 flex justify-between items-center bg-gray-50">
-            <button @click="printPrepSheet" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-300 transition-colors flex items-center space-x-2">
-              <Printer :size="16" />
-              <span>Print Prep Sheet</span>
-            </button>
-            <div class="flex space-x-3">
-              <button @click="isPreviewModalOpen = false" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors">Cancel</button>
-              <button @click="confirmDispatch" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-bold transition-colors">
-                Confirm & Dispatch
-              </button>
+          <div class="p-4 border-t border-gray-100 bg-gray-50 space-y-3">
+            <!-- Helper Message When Checklist Is Incomplete -->
+            <div
+              v-if="!isChecklistComplete"
+              class="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800"
+              role="status"
+            >
+              <AlertTriangle :size="14" class="text-amber-600 shrink-0" />
+              <span>Please check all ingredients before confirming and dispatching the kitchen production records.</span>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-3">
+              <PrintDownloadActions
+                print-label="Print Prep Sheet"
+                download-label="Download PDF"
+                print-tooltip="Print Kitchen Prep Sheet"
+                download-tooltip="Download Kitchen Prep Sheet as PDF"
+                theme="neutral"
+                size="sm"
+                :loading="isGeneratingPdf"
+                @print="printPrepSheet"
+                @download="downloadPrepSheetPdf"
+              />
+              <div class="flex space-x-3">
+                <button
+                  type="button"
+                  @click="closePreviewModal"
+                  :disabled="isDispatching"
+                  class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  @click="confirmDispatch"
+                  :disabled="!canConfirmDispatch"
+                  :aria-disabled="!canConfirmDispatch"
+                  class="px-5 py-2 rounded-lg text-sm font-bold transition-colors inline-flex items-center space-x-2"
+                  :class="canConfirmDispatch
+                    ? 'bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer shadow-xs'
+                    : 'bg-gray-300 text-gray-500 cursor-not-allowed opacity-75'"
+                >
+                  <span v-if="isDispatching" class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                  <span>{{ isDispatching ? 'Dispatching...' : 'Confirm & Dispatch' }}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </transition>
+
+    <!-- Download PDF Toast Notification -->
+    <ToastNotification
+      :show="toastState.show"
+      :toast-key="toastState.key"
+      :title="toastState.title"
+      :message="toastState.message"
+      :variant="toastState.variant"
+      :duration="5000"
+      @close="closeToast"
+    />
   </div>
 </template>
 
@@ -528,6 +663,12 @@ const emit = defineEmits(['go-to-review', 'go-to-assignment']);
 import { ref, computed, reactive, watch } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
+import { useDialog } from '@/composables/useDialog';
+import { useToast } from '@/composables/useToast';
+
+const dialog = useDialog();
+const toast = useToast();
+const isDispatching = ref(false);
 import { 
   UtensilsCrossed, Users, Sun, Moon, 
   CalendarCheck, AlertTriangle, FileText, CheckCircle, X,
@@ -535,6 +676,9 @@ import {
   ShieldAlert, ChevronDown, ChevronRight
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
+import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
+import { exportDietitianPrepSheetPdf } from '@/utils/pdfDocuments';
 import { 
   evaluateDishConflicts,
   extractPatientAllergies,
@@ -586,8 +730,15 @@ function isPatientIndividuallyAssigned(patientId) {
 
 watch(selectedDate, (newVal) => {
   if (newVal < todayStr) {
-    alert(`❌ Invalid Date: Cannot select a past date (${newVal}). Resetting to today (${todayStr}).`);
     selectedDate.value = todayStr;
+    dialog.warning({
+      title: 'Invalid Date Selected',
+      message: `Cannot select a past date (${newVal}).`,
+      description: `The production schedule date has been reset to today (${todayStr}).`,
+      confirmText: 'OK',
+      variant: 'warning',
+      blocking: true
+    });
   }
 });
 
@@ -785,11 +936,22 @@ watch(groupSelections, (newSelections) => {
 }, { deep: true });
 
 function saveDraftManually() {
-  localStorage.setItem('moph_daily_production_draft', JSON.stringify({
-    date: selectedDate.value,
-    selections: groupSelections
-  }));
-  alert("Draft saved! You can safely navigate away and return later.");
+  try {
+    localStorage.setItem('moph_daily_production_draft', JSON.stringify({
+      date: selectedDate.value,
+      selections: groupSelections
+    }));
+    toast.success(
+      'Draft Saved Successfully',
+      'Your daily meal production draft has been saved. You can safely return later.'
+    );
+  } catch (err) {
+    console.error('Failed to save production draft:', err);
+    toast.error(
+      'Draft Saving Failed',
+      'Unable to save the production draft. Please try again.'
+    );
+  }
 }
 
 // Auto-select first group if none selected
@@ -866,7 +1028,10 @@ function getDishesByComponent(mealType, dietCategory, componentType) {
 function loadCycleMenu() {
   const todayMenu = dataStore.menuCalendar.filter(m => m.date === selectedDate.value);
   if (todayMenu.length === 0) {
-    alert('No dishes scheduled for this date in the Meal Calendar.');
+    toast.info(
+      'No Cycle Menu Scheduled',
+      'No dishes are scheduled for this date in the Meal Calendar.'
+    );
     return;
   }
   
@@ -917,9 +1082,15 @@ function loadCycleMenu() {
   });
 
   if (loadedCount > 0) {
-    alert('Cycle Menu loaded successfully!');
+    toast.success(
+      'Menu Template Applied Successfully',
+      `Cycle menu loaded (${loadedCount} scheduled dish assignment(s) applied).`
+    );
   } else {
-    alert('No matching cycle menu items found for the current diet groups.');
+    toast.info(
+      'No Matching Menu Items',
+      'No matching cycle menu items were found for the current diet groups.'
+    );
   }
 }
 
@@ -961,31 +1132,68 @@ const budgetStatus = computed(() => {
 
 // ── Dispatch to Kitchen & Prep Sheet Preview ────────────────────────────
 const isPreviewModalOpen = ref(false);
+const isChecklistLoading = ref(false);
+
+const dishesByIdMap = computed(() => {
+  const m = new Map();
+  for (const d of dataStore.dishes || []) {
+    if (d && d.id != null) m.set(String(d.id), d);
+  }
+  return m;
+});
+
+const dishesByNameMap = computed(() => {
+  const m = new Map();
+  for (const d of dataStore.dishes || []) {
+    if (d && d.name) m.set(String(d.name).trim().toLowerCase(), d);
+  }
+  return m;
+});
+
+const inventoryByNameMap = computed(() => {
+  const m = new Map();
+  for (const inv of dataStore.inventory || []) {
+    if (inv && inv.name) m.set(String(inv.name).trim().toLowerCase(), inv);
+  }
+  return m;
+});
 
 const aggregatedIngredients = computed(() => {
   const map = {};
   dietGroups.value.forEach(group => {
     const sel = groupSelections[group.dietType];
+    if (!sel) return;
     const pax = group.patients.length;
     
-    const dishes = [
+    const selectedDishes = [
       sel.breakfastCarb, sel.breakfastProtein, sel.breakfastSide,
       sel.lunchCarb, sel.lunchProtein, sel.lunchSide,
       sel.dinnerCarb, sel.dinnerProtein, sel.dinnerSide
     ].filter(Boolean);
     
-    dishes.forEach(dish => {
+    selectedDishes.forEach(rawDish => {
+      // Resolve authoritative dish record from store so ingredient IDs and quantities are always current
+      const dish = (rawDish?.id != null ? dishesByIdMap.value.get(String(rawDish.id)) : null)
+        || (rawDish?.name ? dishesByNameMap.value.get(String(rawDish.name).trim().toLowerCase()) : null)
+        || rawDish;
+
       if (dish && dish.ingredients) {
         dish.ingredients.forEach(ing => {
-          const key = `${ing.name}_${ing.unit}`;
+          const invItem = inventoryByNameMap.value.get(String(ing.name || '').trim().toLowerCase());
+          const resolvedId = ing.id != null ? Number(ing.id) : (invItem?.id != null ? Number(invItem.id) : null);
+          const unit = ing.unit || ing.unit_of_measurement || '';
+          const key = resolvedId != null && !Number.isNaN(resolvedId)
+            ? `id_${resolvedId}`
+            : `name_${String(ing.name || '').trim().toLowerCase()}_${String(unit).trim().toLowerCase()}`;
+
           if (!map[key]) {
-            // check inventory status
-            const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === ing.name.toLowerCase());
             const isLowStock = invItem ? (invItem.quantity - (ing.qty * pax) <= invItem.reorderLevel) : true;
             
             map[key] = {
+              key,
+              ingredientId: resolvedId,
               name: ing.name,
-              unit: ing.unit,
+              unit,
               totalQty: 0,
               isLowStock: isLowStock
             };
@@ -995,20 +1203,126 @@ const aggregatedIngredients = computed(() => {
       }
     });
   });
-  return Object.values(map).sort((a, b) => b.totalQty - a.totalQty);
+
+  return Object.values(map)
+    .map(item => {
+      const roundedQty = Number(item.totalQty.toFixed(2));
+      return {
+        ...item,
+        roundedQty,
+        signature: `${item.key}|${String(item.unit || '').trim().toLowerCase()}|${roundedQty.toFixed(2)}`
+      };
+    })
+    .sort((a, b) => b.totalQty - a.totalQty);
 });
 
 const hasLowStock = computed(() => aggregatedIngredients.value.some(i => i.isLowStock));
 
-const checkedIngredients = ref([]);
+// Checklist verification state keyed strictly by unique ingredient key + quantity/unit signature
+const confirmedChecklistMap = reactive({});
 
-function toggleAllCheckboxes() {
-  if (checkedIngredients.value.length === aggregatedIngredients.value.length) {
-    checkedIngredients.value = [];
+function clearChecklistSelections() {
+  Object.keys(confirmedChecklistMap).forEach(k => {
+    delete confirmedChecklistMap[k];
+  });
+}
+
+function isIngredientChecked(ing) {
+  if (!ing || !ing.key) return false;
+  const entry = confirmedChecklistMap[ing.key];
+  return Boolean(entry && entry.signature === ing.signature);
+}
+
+function toggleIngredientCheck(ing) {
+  if (!ing || !ing.key || isDispatching.value) return;
+  if (isIngredientChecked(ing)) {
+    delete confirmedChecklistMap[ing.key];
   } else {
-    checkedIngredients.value = aggregatedIngredients.value.map(ing => ing.name);
+    confirmedChecklistMap[ing.key] = {
+      signature: ing.signature,
+      ingredientId: ing.ingredientId,
+      name: ing.name,
+      unit: ing.unit,
+      quantity: ing.roundedQty
+    };
   }
 }
+
+const totalRequiredIngredients = computed(() => aggregatedIngredients.value.length);
+
+const checkedIngredientItems = computed(() =>
+  aggregatedIngredients.value.filter(ing => isIngredientChecked(ing))
+);
+
+const uncheckedIngredientItems = computed(() =>
+  aggregatedIngredients.value.filter(ing => !isIngredientChecked(ing))
+);
+
+const checkedIngredientsCount = computed(() => checkedIngredientItems.value.length);
+const uncheckedIngredientsCount = computed(() => uncheckedIngredientItems.value.length);
+
+const checklistCompletionPercent = computed(() => {
+  if (totalRequiredIngredients.value === 0) return 0;
+  return Math.round((checkedIngredientsCount.value / totalRequiredIngredients.value) * 100);
+});
+
+const isChecklistComplete = computed(() =>
+  !isChecklistLoading.value &&
+  totalRequiredIngredients.value > 0 &&
+  checkedIngredientsCount.value === totalRequiredIngredients.value &&
+  uncheckedIngredientsCount.value === 0
+);
+
+const canConfirmDispatch = computed(() =>
+  isChecklistComplete.value &&
+  budgetStatus.value.status !== 'danger' &&
+  dietGroups.value.length > 0 &&
+  !isDispatching.value
+);
+
+function toggleAllCheckboxes() {
+  if (isDispatching.value || isChecklistLoading.value || totalRequiredIngredients.value === 0) return;
+  if (isChecklistComplete.value) {
+    clearChecklistSelections();
+  } else {
+    // Check EVERY required ingredient in the full list (including items outside scroll viewport)
+    aggregatedIngredients.value.forEach(ing => {
+      confirmedChecklistMap[ing.key] = {
+        signature: ing.signature,
+        ingredientId: ing.ingredientId,
+        name: ing.name,
+        unit: ing.unit,
+        quantity: ing.roundedQty
+      };
+    });
+  }
+}
+
+function closePreviewModal() {
+  if (isDispatching.value) return;
+  isPreviewModalOpen.value = false;
+  clearChecklistSelections();
+}
+
+// Clear checklist confirmations whenever the production date changes (no cross-date leakage)
+watch(selectedDate, () => {
+  clearChecklistSelections();
+});
+
+// Invalidate affected confirmations automatically if ingredient list or quantities change before dispatch
+watch(aggregatedIngredients, (newList) => {
+  const validSignatures = new Map();
+  newList.forEach(ing => {
+    validSignatures.set(ing.key, ing.signature);
+  });
+
+  Object.keys(confirmedChecklistMap).forEach(key => {
+    const currentSig = validSignatures.get(key);
+    if (!currentSig || confirmedChecklistMap[key]?.signature !== currentSig) {
+      delete confirmedChecklistMap[key];
+    }
+  });
+});
 
 function checkDishAllergen(dish, allergies) {
   if (!dish || !allergies || allergies.length === 0) return null;
@@ -1060,7 +1374,14 @@ function showPrepSheetPreview() {
   });
 
   if (incomplete) {
-    alert("Please ensure all active diet groups have both Carb and Viand selected for Breakfast, Lunch, and Dinner before dispatching.");
+    dialog.warning({
+      title: 'Dispatch Requirements Incomplete',
+      message: 'Please ensure that all active diet groups have both Carb and Viand selected for Breakfast, Lunch, and Dinner before dispatching.',
+      description: 'Complete all required meal selections for each active diet group, then try again.',
+      confirmText: 'OK',
+      variant: 'warning',
+      blocking: true
+    });
     return;
   }
 
@@ -1077,7 +1398,15 @@ function showPrepSheetPreview() {
     if (bP && dP && bP.toLowerCase() === dP.toLowerCase()) duplicates.push(`Breakfast & Dinner ("${bP}")`);
 
     if (duplicates.length > 0) {
-      alert(`❌ CANNOT DISPATCH\n\nRepeated Viand detected in "${group.dietType}":\n${duplicates.join(', ')}\n\nHospital meal standards require distinct viands for Breakfast, Lunch, and Dinner. Please select different viands for each meal.`);
+      dialog.warning({
+        title: 'Repeated Viand Detected',
+        message: `Repeated viand detected in "${group.dietType}".`,
+        issues: duplicates,
+        description: 'Hospital meal standards require distinct viands for Breakfast, Lunch, and Dinner. Please select different viands for each meal.',
+        confirmText: 'OK',
+        variant: 'warning',
+        blocking: true
+      });
       return;
     }
   }
@@ -1089,14 +1418,22 @@ function showPrepSheetPreview() {
       const existingMeal = dataStore.mealAssignments.find(m => m.patientId === patient.id && m.date === selectedDate.value);
       if (existingMeal) {
         if (existingMeal.status === 'ready' || existingMeal.status === 'served' || existingMeal.breakfastStatus === 'ready' || existingMeal.lunchStatus === 'ready' || existingMeal.dinnerStatus === 'ready') {
-          lockedWarnings.push(`- ${patient.name} (${group.dietType}): Meal already produced by Kitchen`);
+          lockedWarnings.push(`${patient.name} (${group.dietType}): Meal already produced by Kitchen`);
         }
       }
     });
   });
 
   if (lockedWarnings.length > 0) {
-    alert(`❌ CANNOT DISPATCH\n\nThe following patients have meals that the Kitchen has already produced or served:\n${lockedWarnings.join('\n')}\n\nYou cannot overwrite these meals. Please uncheck "Include already assigned" or contact Admin.`);
+    dialog.warning({
+      title: 'Cannot Overwrite Produced Meals',
+      message: 'The following patients have meals that the Kitchen has already produced or served:',
+      issues: lockedWarnings,
+      description: 'You cannot overwrite these meals. Please uncheck "Include already assigned" or contact Admin.',
+      confirmText: 'OK',
+      variant: 'danger',
+      blocking: true
+    });
     return; // Hard block bulk overwrite of cooked meals
   }
 
@@ -1119,10 +1456,10 @@ function showPrepSheetPreview() {
         const evalResult = evaluateDishConflicts(dish, allergies, restrictions, dataStore.inventory || [], dataStore.ingredientMappings || []);
         if (evalResult.hasHardConflict) {
           evalResult.allergyConflicts.forEach(ac => {
-            conflictWarnings.push(`- Allergy Conflict: ${patient.name} (${group.dietType}) is allergic to ${ac.requirement} — Ingredient found: ${ac.ingredients.join(', ')} (in "${dish.name}").`);
+            conflictWarnings.push(`Allergy Conflict: ${patient.name} (${group.dietType}) is allergic to ${ac.requirement} — Ingredient found: ${ac.ingredients.join(', ')} (in "${dish.name}").`);
           });
           evalResult.restrictionConflicts.forEach(rc => {
-            conflictWarnings.push(`- Dietary Restriction Conflict: ${patient.name} (${group.dietType}) has restriction ${rc.requirement} — Ingredient found: ${rc.ingredients.join(', ')} (in "${dish.name}").`);
+            conflictWarnings.push(`Dietary Restriction Conflict: ${patient.name} (${group.dietType}) has restriction ${rc.requirement} — Ingredient found: ${rc.ingredients.join(', ')} (in "${dish.name}").`);
           });
         }
       });
@@ -1131,7 +1468,15 @@ function showPrepSheetPreview() {
 
   if (conflictWarnings.length > 0) {
     const uniqueWarnings = [...new Set(conflictWarnings)];
-    alert(`❌ CANNOT DISPATCH MEALS — CLINICAL CONFLICTS DETECTED ❌\n\nThe following patients have confirmed Allergy or Dietary Restriction conflicts with the selected dishes:\n\n${uniqueWarnings.join('\n')}\n\nHospital safety policy strictly blocks assigning dishes with patient allergy or dietary restriction conflicts. Please adjust the viands or assign these patients individually.`);
+    dialog.warning({
+      title: 'Clinical Conflicts Detected',
+      message: 'The following patients have confirmed Allergy or Dietary Restriction conflicts with the selected dishes:',
+      issues: uniqueWarnings,
+      description: 'Hospital safety policy strictly blocks assigning dishes with patient allergy or dietary restriction conflicts. Please adjust the viands or assign these patients individually.',
+      confirmText: 'OK',
+      variant: 'danger',
+      blocking: true
+    });
     return;
   }
 
@@ -1144,20 +1489,81 @@ function showPrepSheetPreview() {
     const dCost = (sel.dinnerCarb?.cost || 0) + (sel.dinnerProtein?.cost || 0) + (sel.dinnerSide?.cost || 0);
     const groupCost = bCost + lCost + dCost;
     if (groupCost > budgetCap.value) {
-      overBudgetGroups.push(`- ${group.dietType}: ₱${groupCost.toFixed(2)} (Limit: ₱${budgetCap.value.toFixed(2)})`);
+      overBudgetGroups.push(`${group.dietType}: ₱${groupCost.toFixed(2)} (Limit: ₱${budgetCap.value.toFixed(2)})`);
     }
   });
 
   if (overBudgetGroups.length > 0) {
-    alert(`❌ CANNOT DISPATCH — DAILY BUDGET EXCEEDED\n\nThe following diet group(s) exceed the hospital daily budget limit:\n${overBudgetGroups.join('\n')}\n\nPlease swap to lower-cost dishes before dispatching.`);
+    dialog.warning({
+      title: 'Daily Budget Limit Exceeded',
+      message: 'The following diet group(s) exceed the hospital daily budget limit:',
+      issues: overBudgetGroups,
+      description: 'Please swap to lower-cost dishes before dispatching.',
+      confirmText: 'OK',
+      variant: 'warning',
+      blocking: true
+    });
     return;
   }
 
-  checkedIngredients.value = []; // Reset checkboxes when modal opens
+  // Always start with all checklist checkboxes unchecked when opening the modal
+  clearChecklistSelections();
   isPreviewModalOpen.value = true;
+
+  // Ensure dishes are loaded before allowing checklist confirmation & dispatch
+  if (!dataStore.dishes || dataStore.dishes.length === 0) {
+    isChecklistLoading.value = true;
+    dataStore.fetchDishes().finally(() => {
+      isChecklistLoading.value = false;
+    });
+  }
+}
+
+async function showIncompleteChecklistCard(uncheckedList = null) {
+  const remaining = Array.isArray(uncheckedList)
+    ? uncheckedList
+    : uncheckedIngredientItems.value;
+  const remainingCount = remaining.length;
+  const issueLines = remaining.map(item => {
+    const qtyVal = item.totalQty !== undefined ? Number(item.totalQty) : Number(item.quantity || 0);
+    const unitStr = item.unit ? ` ${item.unit}` : '';
+    return qtyVal > 0 ? `${item.name} (${qtyVal.toFixed(2)}${unitStr})` : item.name;
+  });
+
+  await dialog.warning({
+    title: 'Ingredient Checklist Incomplete',
+    message: 'Please review and check all required ingredients before dispatching the kitchen production records.',
+    description: remainingCount > 0
+      ? `${remainingCount} ingredient(s) remain unchecked.`
+      : 'No required ingredients were found in the Ingredient Pull Checklist. Ensure selected dishes have mapped recipe ingredients.',
+    issues: issueLines,
+    confirmText: 'OK',
+    variant: 'warning',
+    blocking: true
+  });
 }
 
 async function confirmDispatch() {
+  if (isDispatching.value) return;
+
+  // Defensive frontend validation: block incomplete, empty, or loading checklists
+  if (isChecklistLoading.value || totalRequiredIngredients.value === 0 || !isChecklistComplete.value) {
+    await showIncompleteChecklistCard();
+    return;
+  }
+
+  if (budgetStatus.value.status === 'danger') {
+    await dialog.warning({
+      title: 'Daily Budget Limit Exceeded',
+      message: 'The projected meal plan exceeds the hospital daily budget limit.',
+      description: 'Please swap to lower-cost dishes before dispatching.',
+      confirmText: 'OK',
+      variant: 'warning',
+      blocking: true
+    });
+    return;
+  }
+
   const assignments = [];
 
   dietGroups.value.forEach(group => {
@@ -1192,14 +1598,86 @@ async function confirmDispatch() {
     });
   });
 
+  if (assignments.length === 0) {
+    toast.error(
+      'Production Dispatch Failed',
+      'Unable to dispatch the kitchen production records. Please try again.'
+    );
+    return;
+  }
+
+  // Submit authoritative itemized checklist verification using unique ingredient IDs
+  const ingredientChecklistPayload = {
+    production_date: selectedDate.value,
+    items: aggregatedIngredients.value.map(ing => ({
+      ingredient_id: ing.ingredientId,
+      name: ing.name,
+      unit: ing.unit,
+      quantity: ing.roundedQty,
+      confirmed: isIngredientChecked(ing)
+    }))
+  };
+
+  isDispatching.value = true;
   try {
-    await dataStore.addMealAssignmentsBulk(assignments);
+    await dataStore.addMealAssignmentsBulk(assignments, ingredientChecklistPayload);
     isPreviewModalOpen.value = false;
+    clearChecklistSelections();
     localStorage.removeItem('moph_daily_production_draft');
-    sessionStorage.setItem('moph_review_toast', 'Bulk meal assignments successfully dispatched and loaded for clinical review!');
+    toast.success(
+      'Kitchen Production Dispatched Successfully',
+      'All required ingredients have been confirmed, and the kitchen production records have been successfully dispatched.'
+    );
     emit('go-to-review');
   } catch (error) {
-    alert("Failed to dispatch meal assignments: " + (error.response?.data?.message || error.message));
+    const errData = error?.response?.data || {};
+    const errCode = errData.error_code || '';
+
+    if (errCode === 'CHECKLIST_INCOMPLETE') {
+      toast.error(
+        'Production Dispatch Failed',
+        'Unable to dispatch the kitchen production records. Please try again.'
+      );
+      await showIncompleteChecklistCard(errData.unchecked_ingredients || null);
+    } else if (
+      errCode === 'CHECKLIST_QUANTITY_CHANGED' ||
+      errCode === 'CHECKLIST_OUTDATED' ||
+      errCode === 'CHECKLIST_DATE_MISMATCH'
+    ) {
+      // Invalidate affected confirmations (or entire checklist on date mismatch) and refresh requirements
+      if (errCode === 'CHECKLIST_DATE_MISMATCH') {
+        clearChecklistSelections();
+      } else {
+        const invalidatedIds = new Set([
+          ...(Array.isArray(errData.changed_ingredients) ? errData.changed_ingredients.map(i => `id_${i.ingredient_id}`) : []),
+          ...(Array.isArray(errData.outdated_ingredients) ? errData.outdated_ingredients.map(i => `id_${i.ingredient_id}`) : [])
+        ]);
+        if (invalidatedIds.size > 0) {
+          invalidatedIds.forEach(k => delete confirmedChecklistMap[k]);
+        } else {
+          clearChecklistSelections();
+        }
+      }
+      Promise.allSettled([dataStore.fetchDishes(), dataStore.fetchIngredients()]);
+      toast.error(
+        'Production Dispatch Failed',
+        'Unable to dispatch the kitchen production records. Please try again.'
+      );
+      await dialog.warning({
+        title: 'Ingredient Checklist Updated',
+        message: errData.message || 'The required ingredient list or quantities have changed. Please review and re-confirm the updated checklist before dispatching.',
+        confirmText: 'OK',
+        variant: 'warning',
+        blocking: true
+      });
+    } else {
+      toast.error(
+        'Production Dispatch Failed',
+        'Unable to dispatch the kitchen production records. Please try again.'
+      );
+    }
+  } finally {
+    isDispatching.value = false;
   }
 }
 
@@ -1227,6 +1705,7 @@ function printPrepSheet() {
           th:last-child { text-align: right; }
           h2 { color: #059669; margin-bottom: 5px; }
           p { margin-top: 0; color: #666; font-size: 14px; }
+          .status-banner { display: inline-block; padding: 4px 10px; border-radius: 6px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; font-size: 12px; font-weight: bold; margin-bottom: 12px; }
           @media print {
             body { padding: 0; }
           }
@@ -1234,6 +1713,7 @@ function printPrepSheet() {
       </head>
       <body>
         <h2>Kitchen Prep Sheet (Pull List)</h2>
+        <div class="status-banner">Draft Preview — Not Yet Dispatched (${checkedIngredientsCount.value} of ${totalRequiredIngredients.value} ingredients reviewed)</div>
         <p>Production Date: <strong>${selectedDate.value}</strong></p>
         <p>Total Patients: <strong>${totalPatients.value}</strong></p>
         <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
@@ -1258,6 +1738,61 @@ function printPrepSheet() {
     </html>
   `);
   printWindow.document.close();
+}
+
+const isGeneratingPdf = ref(false);
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
+
+async function downloadPrepSheetPdf() {
+  if (isGeneratingPdf.value) return;
+  isGeneratingPdf.value = true;
+
+  try {
+    await exportDietitianPrepSheetPdf({
+      selectedDate: selectedDate.value,
+      totalPatients: totalPatients.value,
+      ingredients: aggregatedIngredients.value,
+      hasLowStock: hasLowStock.value,
+      preparedBy: authStore.currentUser?.name || 'Dietitian',
+      dispatchStatus: 'Draft Preview — Not Yet Dispatched',
+      checklistProgress: `${checkedIngredientsCount.value} of ${totalRequiredIngredients.value} ingredients reviewed`
+    });
+
+    showToast({
+      title: 'PDF Generated Successfully',
+      message: 'Your Kitchen Prep Sheet PDF is ready. The download has been initiated.',
+      variant: 'success'
+    });
+  } catch (err) {
+    console.error('Failed to generate Kitchen Prep Sheet PDF:', err);
+    showToast({
+      title: 'Download Failed',
+      message: 'Unable to generate the PDF document. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isGeneratingPdf.value = false;
+  }
 }
 </script>
 

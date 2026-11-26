@@ -13,20 +13,65 @@
 
     <!-- Main Card -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-      <!-- Card Header & Search -->
-      <div class="p-6 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-lg font-bold text-gray-900">Select a Patient</h2>
-          <p class="text-sm text-gray-500 mt-0.5">Choose a patient to view their meal service history</p>
-        </div>
-        <div class="relative w-full md:w-72">
-          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <Search :size="16" class="text-gray-400" />
+      <!-- Card Header & Search + Compact Filters -->
+      <div class="p-6 border-b border-gray-100 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center flex-wrap gap-2">
+              <h2 class="text-lg font-bold text-gray-900">Select a Patient</h2>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
+                {{ filteredPatients.length }} of {{ tableData.length }} {{ tableData.length === 1 ? 'patient' : 'patients' }}
+              </span>
+            </div>
+            <p class="text-sm text-gray-500 mt-0.5">Choose a patient to view their meal service history</p>
           </div>
-          <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
-            placeholder="Search patients..."
-            class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm"
-          />
+          <div class="flex items-center gap-2.5 w-full md:w-auto">
+            <div class="relative flex-1 md:w-72">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Search :size="16" class="text-gray-400" />
+              </div>
+              <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
+                placeholder="Search patients..."
+                class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm"
+              />
+            </div>
+
+            <DoctorFilterPopover
+              v-model="appliedFilters"
+              :fields="filterFields"
+              align="right"
+              button-size="sm"
+            />
+          </div>
+        </div>
+
+        <!-- Compact Removable Active Filter Chips (Hidden when no filters are active) -->
+        <div v-if="activeFilterChips.length > 0" class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+          <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mr-0.5">Active:</span>
+          <span
+            v-for="chip in activeFilterChips"
+            :key="chip.key"
+            class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 max-w-full"
+          >
+            <span class="text-blue-500 font-semibold shrink-0">{{ chip.label }}:</span>
+            <span class="truncate max-w-[220px] font-semibold" :title="chip.value">{{ chip.value }}</span>
+            <button
+              type="button"
+              @click="removeFilter(chip.key)"
+              class="p-0.5 rounded-full text-blue-500 hover:text-blue-800 hover:bg-blue-100 transition-colors cursor-pointer shrink-0"
+              :aria-label="`Remove ${chip.label} filter`"
+              :title="`Remove ${chip.label} filter`"
+            >
+              <X :size="12" />
+            </button>
+          </span>
+          <button
+            type="button"
+            @click="resetAllFilters"
+            class="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline px-1.5 py-0.5 cursor-pointer"
+          >
+            Reset All
+          </button>
         </div>
       </div>
 
@@ -75,7 +120,9 @@
             <tr v-if="filteredPatients.length === 0">
               <td colspan="5" class="px-6 py-12 text-center text-gray-500">
                 <Search :size="48" class="mx-auto mb-4 text-gray-300" />
-                <p>No patients found matching your search.</p>
+                <p class="font-medium text-gray-600">
+                  {{ hasActiveSearchOrFilters ? 'No matching patients found. Try adjusting your search or selected filters.' : 'No active patients found.' }}
+                </p>
               </td>
             </tr>
           </tbody>
@@ -127,9 +174,12 @@
               </h4>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Chief Complaint (Symptoms) *</span>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Chief Complaint *</span>
                   <p class="font-bold text-amber-900 bg-amber-50/70 p-2 rounded-lg border border-amber-200 mt-1">
                     {{ selectedPatient?.chiefComplaint || 'None Reported' }}
+                    <span v-if="selectedPatient?.chiefComplaintDetails" class="block text-[11px] font-normal text-amber-800 mt-0.5">
+                      Details: {{ selectedPatient.chiefComplaintDetails }}
+                    </span>
                   </p>
                 </div>
                 <div>
@@ -138,10 +188,16 @@
                     {{ selectedPatient?.condition || 'None Specified' }}
                   </p>
                 </div>
-                <div class="sm:col-span-2">
-                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Co-morbidities (Underlying Conditions)</span>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Additional Diagnosis (Co-morbidities)</span>
                   <p class="font-bold text-gray-800 bg-white p-2 rounded-lg border border-gray-200 mt-1">
-                    {{ selectedPatient?.comorbidities || 'None Reported' }}
+                    {{ selectedPatient?.comorbidities || 'None' }}
+                  </p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase">Symptoms</span>
+                  <p class="font-bold text-gray-800 bg-white p-2 rounded-lg border border-gray-200 mt-1">
+                    {{ selectedPatient?.symptoms || 'None Reported' }}
                   </p>
                 </div>
                 <div>
@@ -205,9 +261,16 @@
 
 <script setup>
 
-import { ref, computed, h } from 'vue';
+import { ref, computed, h, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
+import DoctorFilterPopover from '@/components/doctor/DoctorFilterPopover.vue';
+import {
+  buildDoctorFilterOptionLists,
+  matchesDoctorPatientFilters,
+  normalizeFilterText,
+  NOT_PRESCRIBED_OPTION
+} from '@/utils/doctorPatientFilters';
 import {
   User,
   Home,
@@ -215,20 +278,33 @@ import {
   FileText,
   History,
   Search,
-  X } from
+  X,
+  Bed,
+  Activity,
+  Utensils } from
 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
 
 const searchQuery = ref('');
+const appliedFilters = ref({
+  roomBed: '',
+  diagnosis: '',
+  dietType: ''
+});
 const isModalOpen = ref(false);
 const selectedPatient = ref(null);
 
 // Get all active patients assigned to the current doctor
 const activePatients = computed(() => {
-  const currentDoc = authStore.currentUser?.name || 'Dr. Santos';
-  return dataStore.patients.filter((p) => p.status === 'Active' && p.physician === currentDoc && p.admissionType !== 'Outpatient');
+  const currentDoc = normalizeFilterText(authStore.currentUser?.name || 'Dr. Santos');
+  return dataStore.patients.filter(
+    (p) =>
+      p.status === 'Active' &&
+      normalizeFilterText(p.physician) === currentDoc &&
+      p.admissionType !== 'Outpatient'
+  );
 });
 
 // Map patients to include their active prescription for the table
@@ -248,17 +324,91 @@ const tableData = computed(() => {
   });
 });
 
-// Filter based on search query
-const filteredPatients = computed(() => {
-  const q = searchQuery.value.toLowerCase();
-  if (!q) return tableData.value;
+// Dynamic database-driven filter dropdown options
+const filterOptions = computed(() =>
+  buildDoctorFilterOptionLists({
+    backendOptions: dataStore.doctorFilterOptions,
+    rows: tableData.value,
+    masterDiagnoses: dataStore.medicalTerms?.diagnoses || [],
+    wards: dataStore.wards || [],
+    allergenCategories: dataStore.allergenCategories || []
+  })
+);
 
-  return tableData.value.filter((item) => {
-    return item.patient.name.toLowerCase().includes(q) ||
-    (item.patient.ward || item.patient.room || '').toLowerCase().includes(q) ||
-    item.patient.condition.toLowerCase().includes(q) ||
-    (item.prescription?.dietType || 'Not prescribed').toLowerCase().includes(q);
-  });
+// Exactly three searchable dropdown fields for Patient Dietary History
+const filterFields = computed(() => [
+  {
+    key: 'roomBed',
+    label: 'Room & Bed',
+    defaultLabel: 'All Rooms & Beds',
+    searchPlaceholder: 'Search rooms & beds...',
+    icon: Bed,
+    options: filterOptions.value.roomsAndBeds
+  },
+  {
+    key: 'diagnosis',
+    label: 'Diagnosis',
+    defaultLabel: 'All Diagnoses',
+    searchPlaceholder: 'Search diagnoses...',
+    icon: Activity,
+    options: filterOptions.value.diagnoses
+  },
+  {
+    key: 'dietType',
+    label: 'Prescribed Diet',
+    defaultLabel: 'All Prescribed Diets',
+    searchPlaceholder: 'Search prescribed diets...',
+    icon: Utensils,
+    pinnedOptions: [NOT_PRESCRIBED_OPTION],
+    options: filterOptions.value.dietTypes,
+    sortOptions: false
+  }
+]);
+
+const activeFilterChips = computed(() => {
+  const chips = [];
+  for (const field of filterFields.value) {
+    const val = String(appliedFilters.value[field.key] || '').trim();
+    if (val) {
+      chips.push({ key: field.key, label: field.label, value: val });
+    }
+  }
+  return chips;
+});
+
+const hasActiveSearchOrFilters = computed(() => {
+  return Boolean(searchQuery.value.trim()) || activeFilterChips.value.length > 0;
+});
+
+function removeFilter(key) {
+  appliedFilters.value = {
+    ...appliedFilters.value,
+    [key]: ''
+  };
+}
+
+function resetAllFilters() {
+  appliedFilters.value = {
+    roomBed: '',
+    diagnosis: '',
+    dietType: ''
+  };
+}
+
+// Combined search + multi-filter logic (AND logic across filter categories)
+const filteredPatients = computed(() => {
+  return tableData.value.filter((item) =>
+    matchesDoctorPatientFilters(item, appliedFilters.value, searchQuery.value, {
+      includeAllergyFilter: false
+    })
+  );
+});
+
+onMounted(async () => {
+  await Promise.allSettled([
+    dataStore.fetchDoctorFilterOptions?.(),
+    dataStore.fetchMedicalTerms?.()
+  ]);
 });
 
 
@@ -332,6 +482,26 @@ function getEventBadgeClass(type) {
 
 function getEventContent(event) {
   if (event.type === 'Prescription') {
+    const orderItems = Array.isArray(event.data.medicalOrderItems) ? event.data.medicalOrderItems : [];
+    const medicalOrderNode = orderItems.length > 0
+      ? h('div', { class: 'pt-0.5' }, [
+          h('span', { class: 'font-semibold text-gray-900 block mb-1' }, 'Medical Orders:'),
+          h('ul', { class: 'list-disc pl-5 space-y-0.5 text-gray-700' },
+            orderItems.map((item) =>
+              h('li', {}, [
+                h('span', { class: 'font-medium text-gray-800' }, item.name),
+                item.details ? h('span', { class: 'text-gray-600' }, ` — ${item.details}`) : null
+              ])
+            )
+          )
+        ])
+      : (event.data.medicalOrders
+        ? h('p', {}, [
+            h('span', { class: 'font-semibold text-gray-900' }, 'Medical Orders: '),
+            h('span', {}, event.data.medicalOrders)
+          ])
+        : null);
+
     return h('div', { class: 'space-y-1.5' }, [
     h('p', {}, [
     h('span', { class: 'font-semibold text-gray-900' }, 'Diet Type: '),
@@ -341,6 +511,7 @@ function getEventContent(event) {
     h('span', { class: 'font-semibold text-gray-900' }, 'Allergies: '),
     h('span', {}, event.data.allergies.join(', '))]
     ),
+    medicalOrderNode,
     h('p', {}, [
     h('span', { class: 'font-semibold text-gray-900' }, 'Prescribed by: '),
     h('span', {}, event.data.doctorName)]

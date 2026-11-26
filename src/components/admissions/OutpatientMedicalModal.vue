@@ -169,14 +169,25 @@
                   <span class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Chief Complaint</span>
                   <div class="p-3.5 rounded-xl border text-sm" :class="record.chief_complaint ? 'bg-amber-50/70 border-amber-200 text-amber-950 font-medium' : 'bg-gray-50 border-gray-200 text-gray-400 italic'">
                     {{ record.chief_complaint || 'Not Recorded' }}
+                    <p v-if="record.chief_complaint_details" class="text-xs font-normal text-amber-800 mt-1">
+                      Details: {{ record.chief_complaint_details }}
+                    </p>
                   </div>
                 </div>
 
                 <!-- Diagnosis -->
                 <div>
-                  <span class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Primary Diagnosis</span>
+                  <span class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Primary Admitting Diagnosis</span>
                   <div class="p-3.5 rounded-xl border text-sm" :class="record.condition ? 'bg-emerald-50/70 border-emerald-200 text-[#007a5e] font-bold' : 'bg-gray-50 border-gray-200 text-gray-400 italic'">
                     {{ record.condition || 'Not Recorded' }}
+                  </div>
+                </div>
+
+                <!-- Symptoms -->
+                <div class="md:col-span-2">
+                  <span class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Symptoms</span>
+                  <div class="p-3 rounded-xl border text-sm" :class="record.symptoms ? 'bg-gray-50 border-gray-200 text-gray-800 font-medium' : 'bg-gray-50 border-gray-200 text-gray-400 italic'">
+                    {{ record.symptoms || 'None Reported' }}
                   </div>
                 </div>
               </div>

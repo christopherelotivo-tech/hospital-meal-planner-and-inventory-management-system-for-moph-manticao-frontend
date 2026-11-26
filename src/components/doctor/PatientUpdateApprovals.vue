@@ -64,11 +64,16 @@
 </template>
 
 <script setup>
-import { onMounted, computed } from 'vue';
+import { onMounted, computed, ref } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useDialog } from '@/composables/useDialog';
+import { useToast } from '@/composables/useToast';
 import { RefreshCw, CheckCircle2, User, Clock, Check, X, ArrowRight } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
+const dialog = useDialog();
+const toast = useToast();
+const processingId = ref(null);
 const sortedRequests = computed(() => {
   return [...dataStore.pendingPatientUpdates].sort((a, b) => {
     const timeA = a.updated_at ? new Date(a.updated_at).getTime() : (a.created_at ? new Date(a.created_at).getTime() : 0);
@@ -143,21 +148,50 @@ function getOldValue(patient, key) {
 }
 
 async function approve(id) {
+  if (processingId.value === id) return;
+  processingId.value = id;
   try {
     await dataStore.approvePatientUpdate(id);
-    alert("Update approved successfully.");
+    toast.success(
+      'Patient Information Updated Successfully',
+      'The pending patient information update has been approved and saved.'
+    );
   } catch (error) {
-    alert("Failed to approve update.");
+    toast.error(
+      'Patient Information Update Failed',
+      'Unable to approve the patient update request. Please try again.'
+    );
+  } finally {
+    processingId.value = null;
   }
 }
 
 async function reject(id) {
-  if (!confirm("Are you sure you want to reject these changes?")) return;
+  if (processingId.value === id) return;
+  const confirmed = await dialog.confirm({
+    title: 'Reject Patient Update?',
+    message: 'Are you sure you want to reject these changes?',
+    description: 'The pending update request will be discarded and the current patient record will remain unchanged.',
+    confirmText: 'Reject Changes',
+    cancelText: 'Cancel',
+    variant: 'danger'
+  });
+  if (!confirmed) return;
+
+  processingId.value = id;
   try {
     await dataStore.rejectPatientUpdate(id);
-    alert("Update rejected.");
+    toast.info(
+      'Patient Update Rejected',
+      'The pending patient update request has been rejected.'
+    );
   } catch (error) {
-    alert("Failed to reject update.");
+    toast.error(
+      'Patient Update Rejection Failed',
+      'Unable to reject the patient update request. Please try again.'
+    );
+  } finally {
+    processingId.value = null;
   }
 }
 </script>

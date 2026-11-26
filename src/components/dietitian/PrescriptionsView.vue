@@ -110,9 +110,12 @@
               </h4>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <span class="block text-[10px] font-bold text-amber-700 uppercase">Chief Complaint (Symptoms) *</span>
+                  <span class="block text-[10px] font-bold text-amber-700 uppercase">Chief Complaint *</span>
                   <p class="font-bold text-amber-950 bg-amber-50 p-2.5 rounded-xl border border-amber-200 mt-1">
                     {{ getPatient(prescription.patientId)?.chiefComplaint || 'None Reported' }}
+                    <span v-if="getPatient(prescription.patientId)?.chiefComplaintDetails" class="block text-[11px] font-normal text-amber-800 mt-0.5">
+                      Details: {{ getPatient(prescription.patientId).chiefComplaintDetails }}
+                    </span>
                   </p>
                 </div>
                 <div>
@@ -122,9 +125,15 @@
                   </p>
                 </div>
                 <div>
-                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Co-morbidities (Underlying Conditions)</span>
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Additional Diagnosis (Co-morbidities)</span>
                   <p class="font-bold text-gray-800 bg-gray-50 p-2.5 rounded-xl border border-gray-200 mt-1">
-                    {{ getPatient(prescription.patientId)?.comorbidities || 'None Reported' }}
+                    {{ getPatient(prescription.patientId)?.comorbidities || 'None' }}
+                  </p>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Symptoms</span>
+                  <p class="font-bold text-gray-800 bg-gray-50 p-2.5 rounded-xl border border-gray-200 mt-1">
+                    {{ getPatient(prescription.patientId)?.symptoms || 'None Reported' }}
                   </p>
                 </div>
               </div>
@@ -171,7 +180,23 @@
             <!-- Medical Orders -->
             <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-2xs">
               <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Physician's Medical Orders</h4>
-              <p class="text-sm text-gray-800 leading-relaxed font-semibold italic bg-gray-50 rounded-xl p-3 border border-gray-150">
+              <ul
+                v-if="prescription.medicalOrderItems && prescription.medicalOrderItems.length > 0"
+                class="space-y-1.5 bg-gray-50 rounded-xl p-3 border border-gray-150 text-sm text-gray-800"
+              >
+                <li
+                  v-for="(order, oIdx) in prescription.medicalOrderItems"
+                  :key="`${prescription.id}-order-${oIdx}`"
+                  class="flex items-start gap-2 leading-relaxed"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full bg-purple-500 mt-2 shrink-0"></span>
+                  <span>
+                    <strong class="font-semibold text-gray-900">{{ order.name }}</strong>
+                    <span v-if="order.details" class="text-gray-700"> — {{ order.details }}</span>
+                  </span>
+                </li>
+              </ul>
+              <p v-else class="text-sm text-gray-800 leading-relaxed font-semibold italic bg-gray-50 rounded-xl p-3 border border-gray-150">
                 {{ prescription.medicalOrders || 'Standard clinical diet order.' }}
               </p>
             </div>

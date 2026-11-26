@@ -98,6 +98,11 @@ import { ref, watch } from 'vue';
 import { X, User, Camera } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/authStore';
 import { useDataStore } from '@/stores/dataStore';
+import { useDialog } from '@/composables/useDialog';
+import { useToast } from '@/composables/useToast';
+
+const dialog = useDialog();
+const toast = useToast();
 
 const props = defineProps({
   show: Boolean
@@ -156,10 +161,17 @@ async function saveProfile() {
         localStorage.setItem('hospital_user', JSON.stringify(updatedUser));
     }
     
+    toast.success(
+      'Profile Updated Successfully',
+      'Your profile information has been successfully saved.'
+    );
     emit('close');
   } catch (e) {
     console.error("Failed to update profile:", e);
-    alert("Failed to update profile. Please try again.");
+    toast.error(
+      'Profile Update Failed',
+      'Unable to update your profile. Please try again.'
+    );
   } finally {
     isSaving.value = false;
   }
@@ -178,7 +190,14 @@ function handlePhotoChange(event) {
   if (!file) return;
 
   if (file.size > 2 * 1024 * 1024) {
-    alert("File is too large. Max size is 2MB.");
+    dialog.warning({
+      title: 'File Too Large',
+      message: 'The selected image exceeds the maximum allowed size of 2MB.',
+      description: 'Please choose a smaller image file and try again.',
+      confirmText: 'OK',
+      variant: 'warning',
+      blocking: true
+    });
     return;
   }
 

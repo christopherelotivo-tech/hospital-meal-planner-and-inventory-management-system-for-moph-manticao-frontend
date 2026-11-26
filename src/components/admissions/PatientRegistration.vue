@@ -113,7 +113,7 @@
                       Physician: <strong class="text-gray-800 font-bold">{{ form.physician || 'Unassigned' }}</strong>
                     </p>
                     <p class="text-[11px] text-gray-400 mt-0.5">
-                      Symptoms: {{ form.chiefComplaint || 'None Reported' }} · Co-morbidities: {{ form.comorbidities || 'None' }}
+                      Chief Complaint: {{ form.chiefComplaint || 'None Reported' }}<span v-if="form.chiefComplaintDetails"> ({{ form.chiefComplaintDetails }})</span> · Additional Diagnosis: {{ form.comorbidities || 'None' }} · Symptoms: {{ form.symptoms || 'None Reported' }}
                     </p>
                   </div>
                 </div>
@@ -146,17 +146,61 @@
                     </option>
                   </select>
                 </div>
-                <div class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Chief Complaint (Symptoms) <span class="text-red-500">*</span></label>
-                  <input v-model="form.chiefComplaint" @input="form.chiefComplaint = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Severe headache, Fever" />
+                <div class="md:col-span-2 space-y-2.5">
+                  <MedicalTermSelect
+                    v-model="form.chiefComplaint"
+                    :options="dataStore.medicalTerms.chief_complaints"
+                    term-type="chief_complaint"
+                    label="Chief Complaint"
+                    placeholder="Select chief complaint"
+                    :required="true"
+                  />
+                  <div>
+                    <label class="block text-[11px] font-medium text-gray-500 mb-1">
+                      Additional Complaint Details <span class="text-gray-400">(Optional — e.g. duration, location of pain)</span>
+                    </label>
+                    <input
+                      v-model="form.chiefComplaintDetails"
+                      type="text"
+                      maxlength="500"
+                      class="w-full px-3.5 py-2 border border-gray-200 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-xs bg-white"
+                      placeholder="e.g. 3 days duration, right lower quadrant"
+                    />
+                  </div>
                 </div>
                 <div class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Primary Admitting Diagnosis <span class="text-red-500">*</span></label>
-                  <input v-model="form.condition" @input="form.condition = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dengue Fever" />
+                  <MedicalTermSelect
+                    v-model="form.condition"
+                    :options="dataStore.medicalTerms.diagnoses"
+                    term-type="diagnosis"
+                    label="Primary Admitting Diagnosis"
+                    placeholder="Select primary admitting diagnosis"
+                    :required="true"
+                    helper-text="Encode based on the attending physician's documented assessment."
+                  />
                 </div>
                 <div class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Co-morbidities (Underlying Conditions)</label>
-                  <input v-model="form.comorbidities" @input="form.comorbidities = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Hypertension, Type 2 Diabetes" />
+                  <MedicalTermSelect
+                    v-model="form.comorbidities"
+                    :options="dataStore.medicalTerms.diagnoses"
+                    term-type="diagnosis"
+                    label="Additional Diagnosis (Co-morbidities)"
+                    placeholder="Select additional diagnosis"
+                    :multiple="true"
+                    none-label="None"
+                    helper-text="Shared with Primary Admitting Diagnosis master list. Select 'None' if no additional diagnoses."
+                  />
+                </div>
+                <div class="md:col-span-2">
+                  <MedicalTermSelect
+                    v-model="form.symptoms"
+                    :options="dataStore.medicalTerms.symptoms"
+                    term-type="symptom"
+                    label="Symptoms"
+                    placeholder="Select symptoms"
+                    :multiple="true"
+                    none-label="None Reported"
+                  />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Height (cm)</label>
@@ -185,15 +229,69 @@
 
             <!-- Room Information -->
             <section>
-              <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 flex items-center">
-                <span class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-                Room Information
-              </h3>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+                <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider flex items-center">
+                  <span class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
+                  Room Information
+                </h3>
+                <span
+                  v-if="patientToEdit"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-100 text-gray-600 border border-gray-200"
+                >
+                  <Lock :size="12" class="text-gray-500" />
+                  <span>Read-Only</span>
+                </span>
+              </div>
+
+              <!-- Read-Only Display in Edit Patient Mode -->
+              <div v-if="patientToEdit" class="space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-gray-50/90 p-4 rounded-xl border border-dashed border-gray-300">
+                  <div class="bg-white/80 p-3.5 rounded-xl border border-gray-200/90 select-none">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Admission Type</span>
+                      <Lock :size="12" class="text-gray-400 shrink-0" />
+                    </div>
+                    <p class="text-sm font-bold text-gray-700">
+                      {{ patientToEdit.admissionType || form.admissionType || 'Emergency' }}
+                    </p>
+                  </div>
+
+                  <div class="bg-white/80 p-3.5 rounded-xl border border-gray-200/90 select-none">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Assigned Ward</span>
+                      <Lock :size="12" class="text-gray-400 shrink-0" />
+                    </div>
+                    <span
+                      class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-bold"
+                      :class="!patientToEdit.ward || patientToEdit.ward === 'N/A' ? 'bg-gray-100 text-gray-500' : 'bg-[#e6f4f1] text-[#00a67e]'"
+                    >
+                      {{ patientToEdit.ward || 'Unassigned' }}
+                    </span>
+                  </div>
+
+                  <div class="bg-white/80 p-3.5 rounded-xl border border-gray-200/90 select-none">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Admission Date and Time</span>
+                      <Lock :size="12" class="text-gray-400 shrink-0" />
+                    </div>
+                    <p class="text-sm font-bold text-gray-700">
+                      {{ formatDateTime(patientToEdit.admissionDate) }}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-800 font-medium">
+                  <Lock :size="14" class="shrink-0 mt-0.5 text-amber-600" />
+                  <span>To update room information, please use the Edit Room Information option in Patient Details.</span>
+                </div>
+              </div>
+
+              <!-- Editable Inputs in New Patient Admission Mode -->
+              <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="block text-xs font-semibold text-gray-700">
-                      {{ patientToEdit ? 'Original Admission Date & Time' : 'Admission Date & Time' }} <span class="text-red-500">*</span>
+                      Admission Date &amp; Time <span class="text-red-500">*</span>
                     </label>
                     <button
                       type="button"
@@ -206,9 +304,6 @@
                     </button>
                   </div>
                   <input v-model="form.admissionDate" type="datetime-local" :min="minAdmissionDate" @change="validateAdmissionDate" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
-                  <p v-if="patientToEdit" class="text-[11px] text-gray-400 mt-1">
-                    Petsa sa admission sa pasyente. Magpabilin kini sa original admission date gawas kung tuyuon og ilis.
-                  </p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Type <span class="text-red-500">*</span></label>
@@ -246,7 +341,7 @@
                       </option>
                     </select>
                     <p v-if="selectedWardDetails && isWardFullForAdmission(selectedWardDetails)" class="text-[11px] text-red-500 mt-1 font-medium">
-                      ⚠️ Puno na ang ward na ito (Full Occupancy). Pumili ng ibang ward na may bakanteng bed.
+                      ⚠️ This ward is at full occupancy. Please select another ward with available beds.
                     </p>
                   </div>
                 </div>
@@ -349,47 +444,67 @@
 
             <!-- Medical Form -->
             <form id="medicalInfoForm" @submit.prevent="handleSaveMedicalInfo" class="space-y-5">
-              <!-- Chief Complaint (Symptoms) -->
-              <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Chief Complaint (Symptoms) <span class="text-red-500">*</span>
-                </label>
-                <input
+              <!-- Chief Complaint -->
+              <div class="space-y-2.5">
+                <MedicalTermSelect
                   v-model="medicalForm.chiefComplaint"
-                  @input="medicalForm.chiefComplaint = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
-                  type="text"
-                  required
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
-                  placeholder="e.g. Severe headache, Fever"
+                  :options="dataStore.medicalTerms.chief_complaints"
+                  term-type="chief_complaint"
+                  label="Chief Complaint"
+                  placeholder="Select chief complaint"
+                  :required="true"
                 />
+                <div>
+                  <label class="block text-[11px] font-medium text-gray-500 mb-1">
+                    Additional Complaint Details <span class="text-gray-400">(Optional — e.g. duration, location of pain)</span>
+                  </label>
+                  <input
+                    v-model="medicalForm.chiefComplaintDetails"
+                    type="text"
+                    maxlength="500"
+                    class="w-full px-3.5 py-2 border border-gray-200 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-xs bg-white"
+                    placeholder="e.g. 3 days duration, right lower quadrant"
+                  />
+                </div>
               </div>
 
               <!-- Primary Admitting Diagnosis -->
               <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Primary Admitting Diagnosis <span class="text-red-500">*</span>
-                </label>
-                <input
+                <MedicalTermSelect
                   v-model="medicalForm.condition"
-                  @input="medicalForm.condition = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
-                  type="text"
-                  required
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
-                  placeholder="e.g. Dengue Fever"
+                  :options="dataStore.medicalTerms.diagnoses"
+                  term-type="diagnosis"
+                  label="Primary Admitting Diagnosis"
+                  placeholder="Select primary admitting diagnosis"
+                  :required="true"
+                  helper-text="Encode based on the attending physician's documented assessment."
                 />
               </div>
 
-              <!-- Co-morbidities (Underlying Conditions) -->
+              <!-- Additional Diagnosis (Co-morbidities) -->
               <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Co-morbidities (Underlying Conditions)
-                </label>
-                <input
+                <MedicalTermSelect
                   v-model="medicalForm.comorbidities"
-                  @input="medicalForm.comorbidities = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
-                  type="text"
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
-                  placeholder="e.g. Hypertension, Type 2 Diabetes"
+                  :options="dataStore.medicalTerms.diagnoses"
+                  term-type="diagnosis"
+                  label="Additional Diagnosis (Co-morbidities)"
+                  placeholder="Select additional diagnosis"
+                  :multiple="true"
+                  none-label="None"
+                  helper-text="Shared with Primary Admitting Diagnosis master list. Select 'None' if no additional diagnoses."
+                />
+              </div>
+
+              <!-- Symptoms -->
+              <div>
+                <MedicalTermSelect
+                  v-model="medicalForm.symptoms"
+                  :options="dataStore.medicalTerms.symptoms"
+                  term-type="symptom"
+                  label="Symptoms"
+                  placeholder="Select symptoms"
+                  :multiple="true"
+                  none-label="None Reported"
                 />
               </div>
 
@@ -473,9 +588,15 @@
 
 import { ref, watch, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useDialog } from '@/composables/useDialog';
+import { useToast } from '@/composables/useToast';
 
-import { UserPlus, X, Clock, Stethoscope, Edit2, Save, CheckCircle2 } from 'lucide-vue-next';
-import { formatForDateTimeLocal, getNowDateTimeLocal, getTodayStartISO } from '@/utils/dateFormatter';
+const dialog = useDialog();
+const toast = useToast();
+
+import { UserPlus, X, Clock, Stethoscope, Edit2, Save, CheckCircle2, Lock } from 'lucide-vue-next';
+import { formatDateTime, formatForDateTimeLocal, getNowDateTimeLocal, getTodayStartISO } from '@/utils/dateFormatter';
+import MedicalTermSelect from '@/components/common/MedicalTermSelect.vue';
 
 const props = defineProps({
   show: {
@@ -501,11 +622,15 @@ onMounted(async () => {
   if (!dataStore.wards || dataStore.wards.length === 0) {
     await dataStore.fetchWards();
   }
+  await dataStore.fetchMedicalTerms();
 });
 
 // Watch modal visibility to refresh admissionDate to exact current time when opening for new patient
 watch(() => props.show, (isOpen) => {
   if (isOpen) {
+    if (!dataStore.medicalTerms.diagnoses || dataStore.medicalTerms.diagnoses.length === 0) {
+      dataStore.fetchMedicalTerms();
+    }
     if (!props.patientToEdit) {
       resetForm();
       form.value.admissionDate = getNowDateTimeLocal();
@@ -570,7 +695,11 @@ const minAdmissionDate = computed(() => {
 function validateAdmissionDate() {
   if (!props.patientToEdit && form.value.admissionDate && minAdmissionDate.value && form.value.admissionDate < minAdmissionDate.value) {
     form.value.admissionDate = getNowDateTimeLocal();
-    alert('Dili pwedi ang backdate sa Admission Date & Time sa bag-ong pasyente. Palihug pagpili og petsa karon o sa umaabot.');
+    dialog.warning({
+      title: 'Invalid Admission Date',
+      message: 'Backdating the Admission Date & Time is not allowed for new patients. Please select today or a future date.',
+      confirmText: 'OK'
+    });
   }
 }
 
@@ -598,7 +727,11 @@ const form = ref({
   address: '',
 
   physician: '',
+  chiefComplaint: '',
+  chiefComplaintDetails: '',
   condition: '',
+  comorbidities: '',
+  symptoms: '',
   height: null,
   weight: null,
   bloodType: '',
@@ -631,8 +764,10 @@ watch(() => props.patientToEdit, (newVal) => {
       address: newVal.address || '',
       physician: newVal.physician || '',
       chiefComplaint: newVal.chiefComplaint || '',
+      chiefComplaintDetails: newVal.chiefComplaintDetails || '',
       condition: newVal.condition || '',
       comorbidities: newVal.comorbidities || '',
+      symptoms: newVal.symptoms || '',
       height: newVal.height || null,
       weight: newVal.weight || null,
       bloodType: newVal.bloodType || '',
@@ -665,10 +800,33 @@ watch(() => form.value.dob, (newDob) => {
 async function handleSubmit() {
   if (!form.value.gender) return;
 
+  if (!props.patientToEdit) {
+    if (!String(form.value.chiefComplaint || '').trim()) {
+      await dialog.warning({
+        title: 'Required Field Missing',
+        message: 'Please select a Chief Complaint from the dropdown.',
+        confirmText: 'OK'
+      });
+      return;
+    }
+    if (!String(form.value.condition || '').trim()) {
+      await dialog.warning({
+        title: 'Required Field Missing',
+        message: 'Please select a Primary Admitting Diagnosis from the dropdown.',
+        confirmText: 'OK'
+      });
+      return;
+    }
+  }
+
   // Strict validation: disallow backdated admission dates for new patients
   if (!props.patientToEdit && form.value.admissionDate && minAdmissionDate.value && form.value.admissionDate < minAdmissionDate.value) {
     form.value.admissionDate = getNowDateTimeLocal();
-    alert('Dili pwedi ang backdate sa Admission Date & Time sa bag-ong pasyente. Palihug pagpili og petsa karon o sa umaabot.');
+    await dialog.warning({
+      title: 'Invalid Admission Date',
+      message: 'Backdating the Admission Date & Time is not allowed for new patients. Please select today or a future date.',
+      confirmText: 'OK'
+    });
     return;
   }
 
@@ -676,28 +834,65 @@ async function handleSubmit() {
 
   try {
     const fullName = [form.value.firstName, form.value.middleName, form.value.lastName].filter(Boolean).join(' ');
-    const patientData = {
-      ...form.value,
-      name: fullName,
-      ward: form.value.ward,
-      room_number: form.value.room_number || form.value.ward,
-      bed_number: form.value.bed_number || null,
-      allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
-      age: form.value.age || 0,
-      height: form.value.height || undefined,
-      weight: form.value.weight || undefined
-    };
 
     if (props.patientToEdit) {
-      await dataStore.updatePatient(props.patientToEdit.id, patientData);
-      emit('updated', { ...props.patientToEdit, ...patientData });
+      // Strictly exclude Room Information fields (admissionType, ward, room_number, bed_number, admissionDate)
+      // so general Edit Patient submissions can never overwrite room/admission assignments
+      const {
+        admissionType: _ignoredAdmissionType,
+        ward: _ignoredWard,
+        room_number: _ignoredRoomNumber,
+        bed_number: _ignoredBedNumber,
+        admissionDate: _ignoredAdmissionDate,
+        ...editableFields
+      } = form.value;
+
+      const editPayload = {
+        ...editableFields,
+        name: fullName,
+        allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
+        age: form.value.age || 0,
+        height: form.value.height || undefined,
+        weight: form.value.weight || undefined
+      };
+
+      const savedRecord = await dataStore.updatePatient(props.patientToEdit.id, editPayload);
+      const savedName = savedRecord?.name
+        || [savedRecord?.first_name, savedRecord?.middle_name, savedRecord?.last_name].filter(Boolean).join(' ')
+        || fullName
+        || 'Patient';
+      toast.success(
+        'Patient Information Updated Successfully',
+        `${savedName}'s patient information has been successfully updated.`
+      );
+      emit('updated', { ...props.patientToEdit, ...editPayload });
     } else {
+      const patientData = {
+        ...form.value,
+        name: fullName,
+        ward: form.value.ward,
+        room_number: form.value.room_number || form.value.ward,
+        bed_number: form.value.bed_number || null,
+        allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
+        age: form.value.age || 0,
+        height: form.value.height || undefined,
+        weight: form.value.weight || undefined
+      };
+
       const newPatient = {
         id: `P${String(dataStore.patients.length + 1).padStart(3, '0')}`,
         ...patientData,
         status: 'Active'
       };
-      await dataStore.addPatient(newPatient);
+      const createdRecord = await dataStore.addPatient(newPatient);
+      const savedName = createdRecord?.name
+        || [createdRecord?.first_name, createdRecord?.middle_name, createdRecord?.last_name].filter(Boolean).join(' ')
+        || fullName
+        || 'Patient';
+      toast.success(
+        'Patient Admitted Successfully',
+        `${savedName} has been successfully admitted and added to the patient registry.`
+      );
       emit('admitted', newPatient);
     }
 
@@ -705,6 +900,12 @@ async function handleSubmit() {
     emit('close');
   } catch (error) {
     console.error("Error saving patient:", error);
+    toast.error(
+      props.patientToEdit ? 'Patient Information Update Failed' : 'Patient Admission Failed',
+      props.patientToEdit
+        ? 'Unable to update the patient information. Please try again.'
+        : 'Unable to admit the patient. Please try again.'
+    );
   } finally {
     isSubmitting.value = false;
   }
@@ -723,8 +924,10 @@ function resetForm() {
     address: '',
     physician: '',
     chiefComplaint: '',
+    chiefComplaintDetails: '',
     condition: '',
     comorbidities: '',
+    symptoms: '',
     height: null,
     weight: null,
     bloodType: '',
@@ -750,19 +953,26 @@ const medicalSuccessMessage = ref('');
 
 const medicalForm = ref({
   chiefComplaint: '',
+  chiefComplaintDetails: '',
   condition: '',
   comorbidities: '',
+  symptoms: '',
   height: null,
   weight: null,
   bloodType: ''
 });
 
 function openMedicalModal() {
+  if (!dataStore.medicalTerms.diagnoses || dataStore.medicalTerms.diagnoses.length === 0) {
+    dataStore.fetchMedicalTerms();
+  }
   const p = props.patientToEdit;
   medicalForm.value = {
     chiefComplaint: form.value.chiefComplaint || (p && p.chiefComplaint) || '',
+    chiefComplaintDetails: form.value.chiefComplaintDetails || (p && p.chiefComplaintDetails) || '',
     condition: form.value.condition || (p && p.condition) || '',
     comorbidities: form.value.comorbidities || (p && p.comorbidities) || '',
+    symptoms: form.value.symptoms || (p && p.symptoms) || '',
     height: form.value.height !== null && form.value.height !== undefined ? form.value.height : (p && p.height !== null ? p.height : null),
     weight: form.value.weight !== null && form.value.weight !== undefined ? form.value.weight : (p && p.weight !== null ? p.weight : null),
     bloodType: form.value.bloodType || (p && p.bloodType) || ''
@@ -779,12 +989,20 @@ function closeMedicalModal() {
 async function handleSaveMedicalInfo() {
   if (!props.patientToEdit) return;
 
-  if (!medicalForm.value.chiefComplaint) {
-    alert('Please provide the Chief Complaint (Symptoms).');
+  if (!String(medicalForm.value.chiefComplaint || '').trim()) {
+    await dialog.warning({
+      title: 'Required Field Missing',
+      message: 'Please select a Chief Complaint.',
+      confirmText: 'OK'
+    });
     return;
   }
-  if (!medicalForm.value.condition) {
-    alert('Please provide the Primary Admitting Diagnosis.');
+  if (!String(medicalForm.value.condition || '').trim()) {
+    await dialog.warning({
+      title: 'Required Field Missing',
+      message: 'Please select a Primary Admitting Diagnosis.',
+      confirmText: 'OK'
+    });
     return;
   }
 
@@ -792,8 +1010,10 @@ async function handleSaveMedicalInfo() {
   try {
     const updates = {
       chiefComplaint: medicalForm.value.chiefComplaint,
+      chiefComplaintDetails: medicalForm.value.chiefComplaintDetails || null,
       condition: medicalForm.value.condition,
       comorbidities: medicalForm.value.comorbidities || null,
+      symptoms: medicalForm.value.symptoms || null,
       height: medicalForm.value.height ? parseFloat(medicalForm.value.height) : null,
       weight: medicalForm.value.weight ? parseFloat(medicalForm.value.weight) : null,
       bloodType: medicalForm.value.bloodType || null
@@ -803,8 +1023,10 @@ async function handleSaveMedicalInfo() {
 
     // Sync back to main registration form state
     form.value.chiefComplaint = updates.chiefComplaint;
+    form.value.chiefComplaintDetails = updates.chiefComplaintDetails || '';
     form.value.condition = updates.condition;
     form.value.comorbidities = updates.comorbidities || '';
+    form.value.symptoms = updates.symptoms || '';
     form.value.height = updates.height;
     form.value.weight = updates.weight;
     form.value.bloodType = updates.bloodType || '';
@@ -812,15 +1034,19 @@ async function handleSaveMedicalInfo() {
     // Update patientToEdit object properties
     Object.assign(props.patientToEdit, updates);
 
-    medicalSuccessMessage.value = 'Medical information updated successfully!';
+    const targetName = props.patientToEdit?.name || form.value.name || 'Patient';
+    toast.success(
+      'Medical Information Updated Successfully',
+      `${targetName}'s medical information has been successfully updated.`
+    );
     emit('updated', { ...props.patientToEdit, ...updates });
-
-    setTimeout(() => {
-      closeMedicalModal();
-    }, 1200);
+    closeMedicalModal();
   } catch (error) {
     console.error('Failed to update medical information:', error);
-    alert('Failed to update medical information. Please try again.');
+    toast.error(
+      'Medical Information Update Failed',
+      'Unable to update the medical information. Please try again.'
+    );
   } finally {
     isSavingMedical.value = false;
   }

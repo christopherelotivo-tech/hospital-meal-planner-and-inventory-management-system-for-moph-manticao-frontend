@@ -41,10 +41,10 @@
             <div class="text-sm text-gray-600">{{ wardData.patients.length }} active inpatient{{ wardData.patients.length !== 1 ? 's' : '' }}</div>
           </div>
           <button
-            :disabled="isWardServed(wardData.ward)"
+            :disabled="isUpdatingWard || isWardServed(wardData.ward)"
             @click="markHandheldServed(wardData.ward)"
             class="px-4 py-2 bg-teal-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm">
-            {{ isWardServed(wardData.ward) ? 'Served' : 'Mark Served' }}
+            {{ isWardServed(wardData.ward) ? 'Served' : (isUpdatingWard ? 'Updating...' : 'Mark Served') }}
           </button>
         </div>
       </div>
@@ -201,10 +201,15 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { QrCode, Smartphone, X, Info, CheckCircle2 } from 'lucide-vue-next';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
+import { useDialog } from '@/composables/useDialog';
+import { useToast } from '@/composables/useToast';
 import { Html5Qrcode } from 'html5-qrcode';
 
 const dataStore = useDataStore();
 const authStore = useAuthStore();
+const dialog = useDialog();
+const toast = useToast();
+const isUpdatingWard = ref(false);
 const cameraOpen = ref(false);
 const cameraError = ref('');
 const scannedWard = ref(null);
@@ -296,9 +301,14 @@ async function openCamera() {
   ).catch(err => {
     console.error("Failed to start scanner", err);
     cameraError.value = 'Unable to start camera. Check camera permissions/HTTPS, or use Simulate Scan below.';
-    alert('Unable to start camera.');
+    dialog.alert({
+      title: 'Camera Unavailable',
+      message: 'Unable to start camera.',
+      description: 'Check camera permissions/HTTPS, or use Simulate Scan below.',
+      variant: 'error',
+      confirmText: 'OK'
+    });
     return;
-    cameraOpen.value = false;
   });
 }
 
@@ -318,12 +328,17 @@ function processScan(decodedText) {
   wardPatients.sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
 
   if (wardPatients.length === 0) {
-    alert(`No pending meals found for ${selectedWard}.`);
-    // Need to temporarily pause and resume so it doesn't just infinitely spam the alert
+    // Pause scanner briefly so it does not repeatedly trigger while notice displays
     if (html5QrCode) {
-      html5QrCode.pause();
-      setTimeout(() => html5QrCode.resume(), 3000);
+      try { html5QrCode.pause(); } catch (_) {}
+      setTimeout(() => {
+        try { html5QrCode.resume(); } catch (_) {}
+      }, 2500);
     }
+    toast.info(
+      'No Pending Meals',
+      `No pending meals were found for ${selectedWard}.`
+    );
     return;
   }
 
@@ -368,8 +383,11 @@ function simulateScan() {
     const wards = Array.from(pendingWards);
     
     if (wards.length === 0) {
-      alert("No pending meals to scan for this shift.");
       closeCamera();
+      toast.info(
+        'No Pending Meals',
+        'No pending meals are available to scan for this shift.'
+      );
       return;
     }
     
@@ -409,14 +427,21 @@ function closeHandheld() {
 }
 
 async function markHandheldServed(ward) {
+  if (isUpdatingWard.value) return;
   const today = getLocalDateStr();
+  const shiftLabel = currentShift.value.charAt(0).toUpperCase() + currentShift.value.slice(1);
+  isUpdatingWard.value = true;
   
   // Call the bulk update endpoint instead of looping
   try {
     await dataStore.bulkUpdateWardStatus(ward, today, 'served', currentShift.value);
   } catch (e) {
     console.error(e);
-    alert(e.response?.data?.message || 'Failed to update ward serving status. Please check connection and try again.');
+    toast.error(
+      'Meal Service Confirmation Failed',
+      `Unable to confirm meal service for ${ward}. Please check your connection and try again.`
+    );
+    isUpdatingWard.value = false;
     return;
   }
 
@@ -429,22 +454,41 @@ async function markHandheldServed(ward) {
     }
   }
 
+  isUpdatingWard.value = false;
   if (allServed) {
-    alert('All meals recorded. Returning to menu.');
+    toast.success(
+      'Meal Distribution Recorded Successfully',
+      `All wards for ${shiftLabel} have been recorded as served.`
+    );
     closeHandheld();
+  } else {
+    toast.success(
+      'Meal Served Successfully',
+      `${ward} meals for ${shiftLabel} have been successfully recorded as served.`
+    );
   }
 }
 
 async function markAllServed() {
+  if (isUpdatingWard.value) return;
+  const servedWardName = scannedWard.value?.ward || 'Ward';
+  const shiftLabel = currentShift.value.charAt(0).toUpperCase() + currentShift.value.slice(1);
+
   if (scannedWard.value) {
     const today = getLocalDateStr();
+    isUpdatingWard.value = true;
     try {
       await dataStore.bulkUpdateWardStatus(scannedWard.value.ward, today, 'served', currentShift.value);
     } catch (e) {
       console.error(e);
-    alert(e.response?.data?.message || 'Failed to update ward serving status. Please check connection and try again.');
-    return;
+      toast.error(
+        'Meal Service Confirmation Failed',
+        'Unable to update ward serving status. Please check your connection and try again.'
+      );
+      isUpdatingWard.value = false;
+      return;
     }
+    isUpdatingWard.value = false;
   }
 
   scannedWard.value = null;
@@ -465,12 +509,17 @@ async function markAllServed() {
     });
 
     if (pendingWards.size > 0) {
-      setTimeout(() => {
-        openCamera();
-      }, 500);
+      toast.success(
+        'Meal Served Successfully',
+        `${servedWardName} meals for ${shiftLabel} have been successfully recorded as served.`
+      );
+      openCamera();
     } else {
-      alert("All wards have been served for this meal shift.");
       closeCamera();
+      toast.success(
+        'Meal Distribution Recorded Successfully',
+        `All wards have been served for ${shiftLabel}.`
+      );
     }
 }
 </script>

@@ -1,96 +1,186 @@
 <template>
-  <div class="space-y-6 max-w-full overflow-hidden pb-8">
-    <!-- Search and Filter -->
-    <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-      <div class="relative w-full md:max-w-md">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Search :size="18" class="text-gray-400" />
+  <div class="space-y-6 max-w-full pb-8">
+    <!-- Search and Filter Toolbar -->
+    <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-gray-100 space-y-3.5">
+      <!-- Toolbar Header: Filter Title, Matching Count & Admit New Patient CTA -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center flex-wrap gap-2.5">
+          <div class="inline-flex items-center gap-2 text-sm font-bold text-gray-800">
+            <div class="w-8 h-8 rounded-lg bg-[#e6f4f1] text-[#00a67e] flex items-center justify-center shrink-0">
+              <Filter :size="16" />
+            </div>
+            <span>Search &amp; Filter Patients</span>
+          </div>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">
+            {{ filteredPatients.length }} of {{ totalEligiblePatients }} patient{{ totalEligiblePatients === 1 ? '' : 's' }}
+          </span>
+          <span
+            v-if="activeFilterCount > 0"
+            class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#e6f4f1] text-[#007a5e] border border-[#b0dfd3]"
+          >
+            {{ activeFilterCount }} filter{{ activeFilterCount === 1 ? '' : 's' }} active
+          </span>
         </div>
-        <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
-          placeholder="Search by name, ward, or diagnosis..."
-          class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] transition-colors"
-        />
+
+        <button
+          type="button"
+          @click="showAdmitModal = true"
+          class="bg-[#00a67e] hover:bg-[#008a61] text-white px-4 py-2.5 rounded-xl flex items-center justify-center space-x-2 text-sm font-semibold transition-colors shadow-sm whitespace-nowrap w-full sm:w-auto cursor-pointer"
+        >
+          <UserPlus :size="17" />
+          <span>Admit New Patient</span>
+        </button>
       </div>
-      <button @click="showAdmitModal = true" class="bg-[#00a67e] hover:bg-[#008a61] text-white px-5 py-2.5 rounded-xl flex items-center justify-center space-x-2 text-sm font-medium transition-colors shadow-sm whitespace-nowrap w-full md:w-auto">
-        <UserPlus :size="18" />
-        <span>Admit New Patient</span>
-      </button>
+
+      <!-- Unified Responsive Search Bar + 3 Searchable Dropdown Filters + Reset Button -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(210px,1.5fr)_minmax(145px,1fr)_minmax(160px,1fr)_minmax(175px,1.15fr)_auto] gap-2.5 items-center">
+        <!-- Existing Search Bar -->
+        <div class="relative w-full sm:col-span-2 lg:col-span-1">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <Search :size="16" class="text-gray-400" />
+          </div>
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Search by name, ID, ward, physician, or diagnosis..."
+            class="w-full h-[42px] pl-9 pr-8 py-2 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] transition-colors bg-white text-gray-800 placeholder-gray-400"
+          />
+          <button
+            v-if="searchQuery"
+            type="button"
+            @click="searchQuery = ''"
+            class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+            aria-label="Clear search keyword"
+          >
+            <X :size="14" />
+          </button>
+        </div>
+
+        <!-- Ward Searchable Filter -->
+        <SearchableFilterDropdown
+          v-model="selectedWard"
+          :options="wardFilterOptions"
+          default-label="All Wards"
+          search-placeholder="Search wards..."
+          :icon="Bed"
+        />
+
+        <!-- Attending Physician Searchable Filter -->
+        <SearchableFilterDropdown
+          v-model="selectedPhysician"
+          :options="physicianFilterOptions"
+          default-label="All Physicians"
+          search-placeholder="Search physicians..."
+          :icon="Stethoscope"
+        />
+
+        <!-- Diagnosis Searchable Filter -->
+        <SearchableFilterDropdown
+          v-model="selectedDiagnosis"
+          :options="diagnosisFilterOptions"
+          default-label="All Diagnoses"
+          search-placeholder="Search diagnoses..."
+          :icon="Activity"
+        />
+
+        <!-- Reset Filters Button -->
+        <button
+          type="button"
+          @click="resetFilters"
+          :disabled="!hasAnyFilterOrSearch"
+          class="h-[42px] px-3.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all sm:col-span-2 lg:col-span-1"
+          :class="hasAnyFilterOrSearch
+            ? 'bg-gray-100 hover:bg-gray-200 border-gray-200 text-gray-700 cursor-pointer'
+            : 'bg-gray-50 border-gray-100 text-gray-300 cursor-not-allowed'"
+          title="Reset search and all filters to default"
+        >
+          <RotateCcw :size="14" />
+          <span>Reset Filters</span>
+        </button>
+      </div>
     </div>
 
     <!-- Patients Table -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-      <div class="p-6 border-b border-gray-50">
+      <div class="px-5 py-4 border-b border-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <h2 class="text-base font-medium text-gray-800">Admitted Patients List</h2>
+        <span class="text-xs text-gray-500">
+          Showing
+          <strong class="text-gray-800">{{ filteredPatients.length === 0 ? 0 : pageStartIndex + 1 }}–{{ Math.min(pageEndIndex, filteredPatients.length) }}</strong>
+          of
+          <strong class="text-gray-800">{{ filteredPatients.length }}</strong>
+          matching record{{ filteredPatients.length === 1 ? '' : 's' }}
+        </span>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse min-w-[900px]">
+      <div class="w-full">
+        <table class="w-full text-left border-collapse table-auto">
           <thead>
-            <tr class="bg-white border-b border-gray-100 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-              <th class="px-6 py-4">Patient Name</th>
-              <th class="px-6 py-4">Age</th>
-              <th class="px-6 py-4">Ward</th>
-              <th class="px-6 py-4">Attending Physician</th>
-              <th class="px-6 py-4">Diagnosis</th>
-              <th class="px-6 py-4">Admission Date & Time</th>
-              <th class="px-6 py-4">Status</th>
-              <th class="px-6 py-4">Action</th>
+            <tr class="bg-white border-b border-gray-100 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+              <th class="pl-5 pr-2.5 py-3.5">Patient Name</th>
+              <th class="px-2 py-3.5 text-center">Age</th>
+              <th class="px-2.5 py-3.5">Ward</th>
+              <th class="px-2.5 py-3.5">Attending Physician</th>
+              <th class="px-2.5 py-3.5">Diagnosis</th>
+              <th class="px-2.5 py-3.5">Admission Date & Time</th>
+              <th class="px-2.5 py-3.5">Status</th>
+              <th class="pl-2.5 pr-5 py-3.5 text-right">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-50">
             <tr 
-              v-for="patient in filteredPatients" 
+              v-for="patient in paginatedPatients" 
               :key="patient.id" 
               @click="viewPatientDetails(patient)"
               class="hover:bg-emerald-50/40 transition-colors cursor-pointer group"
               title="Click to view details, edit patient profile or medical information"
             >
-              <td class="px-6 py-4">
-                <div class="flex items-center space-x-2">
+              <td class="pl-5 pr-2.5 py-3.5">
+                <div class="flex flex-wrap items-center gap-1.5">
                   <button 
                     type="button"
                     @click.stop="viewPatientDetails(patient)" 
-                    class="font-bold text-[#00a67e] text-sm group-hover:underline text-left focus:outline-none cursor-pointer"
+                    class="font-bold text-[#00a67e] text-[13px] leading-snug group-hover:underline text-left focus:outline-none cursor-pointer"
                   >
                     {{ patient.name }}
                   </button>
                   <span
                     v-if="patient.admissionType === 'Outpatient'"
-                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                    class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
                     title="Outpatient: Visible only to Admissions Admin"
                   >
                     Outpatient
                   </span>
                   <span
                     v-else-if="patient.admissionType && patient.admissionType !== 'Inpatient'"
-                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600"
+                    class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600"
                   >
                     {{ patient.admissionType }}
                   </span>
                 </div>
               </td>
-              <td class="px-6 py-4 text-sm text-gray-600">
+              <td class="px-2 py-3.5 text-xs text-gray-600 text-center whitespace-nowrap">
                 {{ patient.age }}
               </td>
-              <td class="px-6 py-4">
+              <td class="px-2.5 py-3.5">
                 <span
-                  class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold"
+                  class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold leading-tight text-center"
                   :class="patient.ward === 'N/A' ? 'bg-gray-100 text-gray-500' : 'bg-[#e6f4f1] text-[#00a67e]'"
                 >
                   {{ patient.ward || patient.room || 'N/A' }}
                 </span>
               </td>
-              <td class="px-6 py-4 text-sm text-gray-600 font-medium">
+              <td class="px-2.5 py-3.5 text-xs text-gray-600 font-medium leading-snug">
                 {{ patient.physician }}
               </td>
-              <td class="px-6 py-4 text-base font-bold text-gray-900">
+              <td class="px-2.5 py-3.5 text-[13px] font-bold text-gray-900 leading-snug">
                 {{ patient.condition }}
               </td>
-              <td class="px-6 py-4 text-sm text-gray-600">
+              <td class="px-2.5 py-3.5 text-xs text-gray-600 leading-snug">
                 {{ formatDateTime(patient.admissionDate) }}
               </td>
-              <td class="px-6 py-4">
+              <td class="px-2.5 py-3.5 whitespace-nowrap">
                 <span
-                  class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
                   :class="{
                     'bg-[#e6f4f1] text-[#00a67e]': patient.status === 'Active',
                     'bg-yellow-50 text-yellow-600': patient.status === 'Pending',
@@ -105,27 +195,27 @@
                   {{ patient.status === 'Active' ? 'Admitted' : patient.status }}
                 </span>
               </td>
-              <td class="px-6 py-4" @click.stop>
-                <div class="flex items-center space-x-2">
+              <td class="pl-2.5 pr-5 py-3.5" @click.stop>
+                <div class="flex flex-wrap xl:flex-nowrap items-center justify-end gap-1.5">
                   <button
                     v-if="patient.status !== 'Discharged'"
                     type="button"
                     @click.stop="openReassignModal(patient)"
-                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs flex items-center space-x-1 whitespace-nowrap cursor-pointer hover:shadow"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shadow-xs flex items-center space-x-1 whitespace-nowrap cursor-pointer hover:shadow"
                     title="Reassign attending physician for this patient"
                   >
-                    <UserCheck :size="13" />
+                    <UserCheck :size="12" />
                     <span>Reassign (Doctor)</span>
                   </button>
                   <button
                     v-if="patient.status !== 'Discharged'"
                     type="button"
                     @click.stop="confirmDischarge(patient)"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs text-center leading-tight whitespace-nowrap cursor-pointer hover:shadow"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shadow-xs text-center leading-tight whitespace-nowrap cursor-pointer hover:shadow"
                   >
                     Discharge
                   </button>
-                  <span v-else class="text-gray-400 text-xs font-bold italic block text-center min-w-[100px]">
+                  <span v-else class="text-gray-400 text-xs font-bold italic block text-center">
                     Discharged
                   </span>
                 </div>
@@ -137,8 +227,64 @@
 
       <div v-if="filteredPatients.length === 0" class="p-12 text-center">
         <Users :size="48" class="mx-auto mb-4 text-gray-300" />
-        <h3 class="text-lg font-semibold text-gray-900 mb-2">No patients found</h3>
-        <p class="text-gray-600">Try adjusting your search</p>
+        <h3 class="text-base font-semibold text-gray-900 mb-1.5">
+          No matching patients found. Try adjusting your search or selected filters.
+        </h3>
+        <button
+          v-if="hasAnyFilterOrSearch"
+          type="button"
+          @click="resetFilters"
+          class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e6f4f1] hover:bg-[#d2ede6] text-[#007a5e] text-xs font-bold transition-colors cursor-pointer"
+        >
+          <RotateCcw :size="14" />
+          <span>Reset Filters</span>
+        </button>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div
+        v-if="filteredPatients.length > 0 && totalPages > 1"
+        class="px-5 py-3.5 border-t border-gray-100 bg-gray-50/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+      >
+        <p class="text-xs text-gray-500">
+          Page <strong class="text-gray-800">{{ currentPage }}</strong> of <strong class="text-gray-800">{{ totalPages }}</strong>
+        </p>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            @click="goToPage(currentPage - 1)"
+            :disabled="currentPage <= 1"
+            class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors flex items-center gap-1"
+            :class="currentPage <= 1 ? 'bg-white border-gray-100 text-gray-300 cursor-not-allowed' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-100 cursor-pointer'"
+          >
+            <ChevronLeft :size="14" />
+            <span>Prev</span>
+          </button>
+
+          <button
+            v-for="page in visiblePages"
+            :key="page"
+            type="button"
+            @click="goToPage(page)"
+            class="min-w-[32px] h-8 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+            :class="page === currentPage
+              ? 'bg-[#00a67e] text-white shadow-xs'
+              : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'"
+          >
+            {{ page }}
+          </button>
+
+          <button
+            type="button"
+            @click="goToPage(currentPage + 1)"
+            :disabled="currentPage >= totalPages"
+            class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors flex items-center gap-1"
+            :class="currentPage >= totalPages ? 'bg-white border-gray-100 text-gray-300 cursor-not-allowed' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-100 cursor-pointer'"
+          >
+            <span>Next</span>
+            <ChevronRight :size="14" />
+          </button>
+        </div>
       </div>
     </div>
 
@@ -157,6 +303,15 @@
       @close="showDetailsModal = false"
       @edit="openEditModal"
       @edit-medical="openMedicalEditModal"
+      @edit-room="openRoomInfoModal"
+    />
+
+    <EditRoomInfoModal
+      :show="showRoomInfoModal"
+      :patient="patientForRoomEdit"
+      @close="closeRoomInfoModal"
+      @saved="handleRoomInfoSaved"
+      @error="handleRoomInfoError"
     />
 
     <ConfirmDialog
@@ -165,8 +320,10 @@
       :message="`Are you sure you want to discharge patient '${patientToDischarge?.name}'?`"
       confirmText="Yes, Discharge"
       cancelText="No, Cancel"
+      loadingText="Discharging..."
+      :loading="isDischarging"
       variant="danger"
-      @cancel="showDischargeConfirm = false"
+      @cancel="cancelDischargeConfirm"
       @confirm="handleDischargeConfirm"
     />
 
@@ -503,30 +660,69 @@
         </div>
       </transition>
     </Teleport>
+
+    <!-- Reassignment Feedback Toast Notification -->
+    <ToastNotification
+      :show="toastState.show"
+      :toast-key="toastState.key"
+      :title="toastState.title"
+      :message="toastState.message"
+      :variant="toastState.variant"
+      :duration="5000"
+      @close="closeToast"
+    />
   </div>
 </template>
 
 <script setup>
 
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 
-import { Search, UserPlus, Users, UserCheck, Stethoscope, History, X, AlertCircle, ChevronDown, FileText } from 'lucide-vue-next';
+import {
+  Search,
+  UserPlus,
+  Users,
+  UserCheck,
+  Stethoscope,
+  History,
+  X,
+  AlertCircle,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Filter,
+  RotateCcw,
+  Bed,
+  Activity
+} from 'lucide-vue-next';
 import { formatDateTime } from '@/utils/dateFormatter';
 import PatientRegistration from './PatientRegistration.vue';
 import PatientDetailsModal from './PatientDetailsModal.vue';
+import EditRoomInfoModal from './EditRoomInfoModal.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import SearchableFilterDropdown from '@/components/common/SearchableFilterDropdown.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
 
 const dataStore = useDataStore();
 
 const searchQuery = ref('');
 const statusFilter = ref('all');
+const selectedWard = ref('');
+const selectedPhysician = ref('');
+const selectedDiagnosis = ref('');
+const currentPage = ref(1);
+const itemsPerPage = 10;
 const showAdmitModal = ref(false);
 const showDetailsModal = ref(false);
 const selectedPatient = ref(null);
 const selectedPatientToEdit = ref(null);
+const showRoomInfoModal = ref(false);
+const patientForRoomEdit = ref(null);
 const showDischargeConfirm = ref(false);
 const patientToDischarge = ref(null);
+const isDischarging = ref(false);
 
 // Reassign Doctor State
 const showReassignModal = ref(false);
@@ -540,6 +736,35 @@ const reassignHistoryLoading = ref(false);
 const patientDoctorHistory = ref([]);
 const expandedHistoryIds = ref({});
 
+// Toast Notification State
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
+
+function formatPhysicianTitle(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return 'the new attending physician';
+  return /^dr\.?\s+/i.test(clean) ? clean : `Dr. ${clean}`;
+}
+
 function toggleHistoryDropdown(id) {
   expandedHistoryIds.value = {
     ...expandedHistoryIds.value,
@@ -552,21 +777,102 @@ function selectPresetReason(preset) {
   reassignError.value = '';
 }
 
-const activeDoctors = computed(() => {
-  if (dataStore.users && dataStore.users.length > 0) {
-    return dataStore.users.filter(u => (u.role === 'Doctor' || u.role === 'doctor') && u.status === 'Active');
-  }
-  return [
-    { id: 101, name: 'Dr. Jane Smith' },
-    { id: 102, name: 'Dr. John Doe' },
-    { id: 103, name: 'Dr. Emily Johnson' },
-    { id: 104, name: 'Dr. Robert Davis' },
-  ];
+function normalizeText(value) {
+  return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function splitTerms(value) {
+  return String(value || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\s+/g, ' '))
+    .filter((s) => {
+      const n = s.toLowerCase();
+      return s !== '' && !['none', 'none reported', 'n/a', 'na', 'nil', 'null'].includes(n);
+    });
+}
+
+// Eligible dataset: active & pending patients only (discharged patients are always excluded)
+const eligiblePatients = computed(() => {
+  return (dataStore.patients || []).filter((p) => p && p.status !== 'Discharged');
 });
 
-onMounted(() => {
+const totalEligiblePatients = computed(() => eligiblePatients.value.length);
+
+// Dynamic database-driven Ward filter options (all DB wards + any ward on active/pending records, deduplicated)
+const wardFilterOptions = computed(() => {
+  const fromDb = (dataStore.wards || []).map((w) => w?.name).filter(Boolean);
+  const fromPatients = eligiblePatients.value
+    .map((p) => p.ward || p.room)
+    .filter((w) => w && w !== 'N/A');
+  return [...fromDb, ...fromPatients];
+});
+
+// Dynamic database-driven Attending Physician filter options (all DB Doctor accounts + assigned doctors, deduplicated)
+const physicianFilterOptions = computed(() => {
+  const fromUsers = (dataStore.users || [])
+    .filter((u) => (u.role || '').toLowerCase() === 'doctor')
+    .map((u) => u.name)
+    .filter(Boolean);
+  const fromPatients = eligiblePatients.value.map((p) => p.physician).filter(Boolean);
+  return [...fromUsers, ...fromPatients];
+});
+
+// Dynamic database-driven Diagnosis filter options (centralized Master Diagnosis DB + existing primary/additional diagnoses, deduplicated)
+const diagnosisFilterOptions = computed(() => {
+  const fromMaster = (dataStore.medicalTerms?.diagnoses || []).map((d) => d?.name).filter(Boolean);
+  const fromPatients = [];
+  for (const p of eligiblePatients.value) {
+    if (p.condition) {
+      fromPatients.push(p.condition);
+      fromPatients.push(...splitTerms(p.condition));
+    }
+    if (p.comorbidities) {
+      fromPatients.push(...splitTerms(p.comorbidities));
+    }
+  }
+  return [...fromMaster, ...fromPatients];
+});
+
+const activeFilterCount = computed(() => {
+  let count = 0;
+  if (selectedWard.value) count += 1;
+  if (selectedPhysician.value) count += 1;
+  if (selectedDiagnosis.value) count += 1;
+  return count;
+});
+
+const hasAnyFilterOrSearch = computed(() => {
+  return Boolean(searchQuery.value.trim() || selectedWard.value || selectedPhysician.value || selectedDiagnosis.value);
+});
+
+function resetFilters() {
+  searchQuery.value = '';
+  selectedWard.value = '';
+  selectedPhysician.value = '';
+  selectedDiagnosis.value = '';
+  currentPage.value = 1;
+}
+
+const activeDoctors = computed(() => {
+  return (dataStore.users || []).filter((u) => (u.role || '').toLowerCase() === 'doctor' && u.status === 'Active');
+});
+
+onMounted(async () => {
+  const fetches = [];
+  if (!dataStore.patients || dataStore.patients.length === 0) {
+    fetches.push(dataStore.fetchPatients());
+  }
+  if (!dataStore.wards || dataStore.wards.length === 0) {
+    fetches.push(dataStore.fetchWards());
+  }
   if (!dataStore.users || dataStore.users.length === 0) {
-    dataStore.fetchUsers();
+    fetches.push(dataStore.fetchUsers());
+  }
+  if (!dataStore.medicalTerms?.diagnoses || dataStore.medicalTerms.diagnoses.length === 0) {
+    fetches.push(dataStore.fetchMedicalTerms());
+  }
+  if (fetches.length > 0) {
+    await Promise.allSettled(fetches);
   }
 });
 
@@ -606,19 +912,36 @@ function closeReassignModal() {
 }
 
 async function handleReassignDoctor() {
+  if (isReassigning.value || !patientToReassign.value) return;
+
   if (!selectedNewDoctor.value) {
-    reassignError.value = 'Palihug pagpili og bag-ong attending physician.';
+    reassignError.value = 'Please select a new attending physician.';
+    showToast({
+      title: 'Patient Reassignment Failed',
+      message: 'Unable to reassign the patient. Please try again.',
+      variant: 'error'
+    });
     return;
   }
   if (patientToReassign.value?.physician && selectedNewDoctor.value === patientToReassign.value.physician) {
-    reassignError.value = 'Mao ra gihapon ang gipili nga doktor. Palihug pagpili og laing doktor.';
+    reassignError.value = 'That physician is already assigned. Please select a different physician.';
+    showToast({
+      title: 'Patient Reassignment Failed',
+      message: 'Unable to reassign the patient. Please try again.',
+      variant: 'error'
+    });
     return;
   }
 
   let finalReason = '';
   if (selectedReasonPreset.value === 'Other Reason') {
     if (!customOtherReason.value || !customOtherReason.value.trim()) {
-      reassignError.value = 'Palihug isulat ang specific reason sa Other Reason.';
+      reassignError.value = 'Please specify the reason under Other Reason.';
+      showToast({
+        title: 'Patient Reassignment Failed',
+        message: 'Unable to reassign the patient. Please try again.',
+        variant: 'error'
+      });
       return;
     }
     finalReason = customOtherReason.value.trim();
@@ -631,42 +954,101 @@ async function handleReassignDoctor() {
 
   isReassigning.value = true;
   reassignError.value = '';
+  const targetPatientId = patientToReassign.value.id;
+
   try {
-    await dataStore.reassignDoctor(
-      patientToReassign.value.id,
+    const savedResult = await dataStore.reassignDoctor(
+      targetPatientId,
       selectedNewDoctor.value,
       finalReason
     );
+
+    const savedPhysicianName =
+      savedResult?.history?.new_doctor ||
+      savedResult?.patient?.physician ||
+      selectedNewDoctor.value;
+
+    // Keep open/cached Patient Details synchronized with the freshly saved record
+    if (selectedPatient.value && String(selectedPatient.value.id) === String(targetPatientId)) {
+      const refreshed = (dataStore.patients || []).find((p) => String(p.id) === String(targetPatientId));
+      if (refreshed) {
+        selectedPatient.value = refreshed;
+      }
+    }
+
     closeReassignModal();
+
+    showToast({
+      title: 'Patient Reassigned Successfully',
+      message: `The patient has been successfully reassigned to ${formatPhysicianTitle(savedPhysicianName)}.`,
+      variant: 'success'
+    });
   } catch (err) {
     console.error('Failed to reassign doctor:', err);
-    reassignError.value = err?.response?.data?.message || 'Failed to reassign doctor. Please try again.';
+    reassignError.value = err?.response?.data?.message || 'Unable to reassign the patient. Please try again.';
+    showToast({
+      title: 'Patient Reassignment Failed',
+      message: 'Unable to reassign the patient. Please try again.',
+      variant: 'error'
+    });
   } finally {
     isReassigning.value = false;
   }
 }
 
 const filteredPatients = computed(() => {
-  // Only show active and pending patients — discharged are hidden from the list
-  let patients = (dataStore.patients || []).filter((p) => p && p.status !== 'Discharged');
+  // Only show active and pending patients — discharged are always excluded
+  let patients = [...eligiblePatients.value];
 
   if (statusFilter.value !== 'all') {
     patients = patients.filter((p) => p.status === statusFilter.value);
   }
 
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase();
-    patients = patients.filter((p) =>
-      (p.name && p.name.toLowerCase().includes(query)) ||
-      (p.firstName && p.firstName.toLowerCase().includes(query)) ||
-      (p.lastName && p.lastName.toLowerCase().includes(query)) ||
-      (p.middleName && p.middleName.toLowerCase().includes(query)) ||
-      String(p.id || '').toLowerCase().includes(query) ||
-      (p.ward || p.room || '').toLowerCase().includes(query) ||
-      (p.condition && p.condition.toLowerCase().includes(query)) ||
-      (p.physician && p.physician.toLowerCase().includes(query)) ||
-      (p.admissionType && p.admissionType.toLowerCase().includes(query))
-    );
+  // 1. Ward filter
+  if (selectedWard.value) {
+    const targetWard = normalizeText(selectedWard.value);
+    patients = patients.filter((p) => normalizeText(p.ward || p.room) === targetWard);
+  }
+
+  // 2. Attending Physician filter
+  if (selectedPhysician.value) {
+    const targetPhysician = normalizeText(selectedPhysician.value);
+    patients = patients.filter((p) => normalizeText(p.physician) === targetPhysician);
+  }
+
+  // 3. Diagnosis filter (matches Primary Admitting Diagnosis OR Additional Diagnosis / Co-morbidities)
+  if (selectedDiagnosis.value) {
+    const targetDiag = normalizeText(selectedDiagnosis.value);
+    patients = patients.filter((p) => {
+      if (normalizeText(p.condition) === targetDiag) return true;
+      const primaryParts = splitTerms(p.condition).map(normalizeText);
+      if (primaryParts.includes(targetDiag)) return true;
+      const additionalParts = splitTerms(p.comorbidities).map(normalizeText);
+      return additionalParts.includes(targetDiag);
+    });
+  }
+
+  // 4. Existing Search Bar (case-insensitive partial keyword matching)
+  const query = searchQuery.value.trim().toLowerCase();
+  if (query) {
+    patients = patients.filter((p) => {
+      const formattedId = p.id !== undefined && p.id !== null ? `pat-${String(p.id).padStart(4, '0')}` : '';
+      return (
+        (p.name && p.name.toLowerCase().includes(query)) ||
+        (p.firstName && p.firstName.toLowerCase().includes(query)) ||
+        (p.lastName && p.lastName.toLowerCase().includes(query)) ||
+        (p.middleName && p.middleName.toLowerCase().includes(query)) ||
+        String(p.id || '').toLowerCase().includes(query) ||
+        formattedId.includes(query) ||
+        (p.ward || p.room || '').toLowerCase().includes(query) ||
+        (p.condition && p.condition.toLowerCase().includes(query)) ||
+        (p.comorbidities && p.comorbidities.toLowerCase().includes(query)) ||
+        (p.chiefComplaint && p.chiefComplaint.toLowerCase().includes(query)) ||
+        (p.symptoms && p.symptoms.toLowerCase().includes(query)) ||
+        (p.physician && p.physician.toLowerCase().includes(query)) ||
+        (p.admissionType && p.admissionType.toLowerCase().includes(query))
+      );
+    });
   }
 
   return patients.sort((a, b) => {
@@ -676,18 +1058,111 @@ const filteredPatients = computed(() => {
   });
 });
 
+// Pagination applied strictly AFTER filtering the complete eligible dataset
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredPatients.value.length / itemsPerPage)));
+const pageStartIndex = computed(() => (currentPage.value - 1) * itemsPerPage);
+const pageEndIndex = computed(() => pageStartIndex.value + itemsPerPage);
+
+const paginatedPatients = computed(() => {
+  return filteredPatients.value.slice(pageStartIndex.value, pageEndIndex.value);
+});
+
+const visiblePages = computed(() => {
+  const total = totalPages.value;
+  const current = currentPage.value;
+  const maxVisible = 5;
+  let start = Math.max(1, current - Math.floor(maxVisible / 2));
+  let end = Math.min(total, start + maxVisible - 1);
+  if (end - start + 1 < maxVisible) {
+    start = Math.max(1, end - maxVisible + 1);
+  }
+  const pages = [];
+  for (let i = start; i <= end; i += 1) {
+    pages.push(i);
+  }
+  return pages;
+});
+
+function goToPage(page) {
+  if (page < 1 || page > totalPages.value) return;
+  currentPage.value = page;
+}
+
+// Automatically reset pagination to page 1 whenever search or filter criteria change
+watch([searchQuery, selectedWard, selectedPhysician, selectedDiagnosis], () => {
+  currentPage.value = 1;
+});
+
+// Clamp currentPage if totalPages decreases (e.g. after discharging the last patient on a page)
+watch(totalPages, (newTotal) => {
+  if (currentPage.value > newTotal) {
+    currentPage.value = newTotal;
+  }
+});
+
 
 function confirmDischarge(patient) {
+  if (isDischarging.value) return;
   patientToDischarge.value = patient;
   showDischargeConfirm.value = true;
 }
 
-function handleDischargeConfirm() {
-  if (patientToDischarge.value) {
-    dataStore.updatePatient(patientToDischarge.value.id, { status: 'Discharged' });
-    patientToDischarge.value = null;
-  }
+function cancelDischargeConfirm() {
+  if (isDischarging.value) return;
   showDischargeConfirm.value = false;
+  patientToDischarge.value = null;
+}
+
+function formatSavedPatientFullName(savedRecord, fallbackName = '') {
+  if (savedRecord && (savedRecord.first_name || savedRecord.last_name)) {
+    return [savedRecord.first_name, savedRecord.middle_name, savedRecord.last_name]
+      .filter((part) => Boolean(String(part || '').trim()))
+      .join(' ')
+      .trim();
+  }
+  return String(savedRecord?.name || fallbackName || 'Patient').trim();
+}
+
+async function handleDischargeConfirm() {
+  if (isDischarging.value || !patientToDischarge.value) return;
+
+  const targetPatient = patientToDischarge.value;
+  isDischarging.value = true;
+
+  try {
+    const savedPatient = await dataStore.updatePatient(targetPatient.id, { status: 'Discharged' });
+
+    if (!savedPatient || String(savedPatient.status || '').toLowerCase() !== 'discharged') {
+      throw new Error('Discharge confirmation was not returned by the server.');
+    }
+
+    const dischargedFullName = formatSavedPatientFullName(savedPatient, targetPatient.name);
+
+    // Close open details modal if viewing the patient who was just discharged
+    if (selectedPatient.value && String(selectedPatient.value.id) === String(targetPatient.id)) {
+      showDetailsModal.value = false;
+      selectedPatient.value = null;
+    }
+
+    showDischargeConfirm.value = false;
+    patientToDischarge.value = null;
+
+    showToast({
+      title: 'Patient Discharged Successfully',
+      message: `${dischargedFullName} has been successfully discharged from the hospital.`,
+      variant: 'success'
+    });
+  } catch (err) {
+    console.error('Failed to discharge patient:', err);
+    // Keep confirmation modal open so Admissions Admin can retry safely
+    showToast({
+      title: 'Patient Discharge Failed',
+      message: 'Unable to discharge the patient. Please try again.',
+      variant: 'error'
+    });
+  } finally {
+    isDischarging.value = false;
+  }
 }
 
 function handleAdmitted() {
@@ -695,7 +1170,13 @@ function handleAdmitted() {
   closeRegistration();
 }
 
-function handleUpdated() {
+function handleUpdated(updatedPatient) {
+  if (updatedPatient && selectedPatient.value && String(selectedPatient.value.id) === String(updatedPatient.id)) {
+    const refreshed = (dataStore.patients || []).find((p) => String(p.id) === String(updatedPatient.id));
+    if (refreshed) {
+      selectedPatient.value = refreshed;
+    }
+  }
   closeRegistration();
 }
 
@@ -718,6 +1199,56 @@ function openMedicalEditModal(patient) {
   selectedPatientToEdit.value = patient || selectedPatient.value;
   shouldOpenMedicalFirst.value = true;
   showAdmitModal.value = true;
+}
+
+function openRoomInfoModal(patient) {
+  showDetailsModal.value = false;
+  patientForRoomEdit.value = patient || selectedPatient.value;
+  showRoomInfoModal.value = true;
+}
+
+function closeRoomInfoModal() {
+  const targetPatient = patientForRoomEdit.value || selectedPatient.value;
+  showRoomInfoModal.value = false;
+  patientForRoomEdit.value = null;
+
+  if (targetPatient) {
+    const refreshed = (dataStore.patients || []).find(
+      (p) => String(p.id) === String(targetPatient.id)
+    );
+    selectedPatient.value = refreshed || targetPatient;
+    showDetailsModal.value = true;
+  }
+}
+
+function handleRoomInfoSaved({ patientId }) {
+  const fallbackPatient = patientForRoomEdit.value || selectedPatient.value;
+  const refreshed = (dataStore.patients || []).find(
+    (p) => String(p.id) === String(patientId)
+  );
+
+  showRoomInfoModal.value = false;
+  patientForRoomEdit.value = null;
+
+  if (refreshed || fallbackPatient) {
+    selectedPatient.value = refreshed || fallbackPatient;
+    showDetailsModal.value = true;
+  }
+
+  showToast({
+    title: 'Room Information Updated Successfully',
+    message: "The patient's room information has been successfully updated.",
+    variant: 'success'
+  });
+}
+
+function handleRoomInfoError() {
+  // Keep Edit Room Information modal open with entered selections intact
+  showToast({
+    title: 'Room Information Update Failed',
+    message: "Unable to update the patient's room information. Please try again.",
+    variant: 'error'
+  });
 }
 
 function closeRegistration() {

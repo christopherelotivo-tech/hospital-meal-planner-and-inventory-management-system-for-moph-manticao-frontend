@@ -211,6 +211,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useToast } from '@/composables/useToast';
 import {
   CalendarDays,
   ChevronLeft,
@@ -227,6 +228,9 @@ import {
 } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
+const toast = useToast();
+const isSavingMenu = ref(false);
+const removingEntryId = ref(null);
 
 onMounted(async () => {
   if (!dataStore.dishes || dataStore.dishes.length === 0) {
@@ -313,31 +317,66 @@ function resetAddForm() {
 }
 
 async function addDishToDay() {
-  if (!selectedDay.value || !addForm.value.dishId) return;
+  if (isSavingMenu.value || !selectedDay.value || !addForm.value.dishId) return;
 
   const dish = dataStore.dishes.find((d) => String(d.id) === String(addForm.value.dishId));
   if (!dish) return;
 
   const dateStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(selectedDay.value).padStart(2, '0')}`;
+  const selectedMealType = addForm.value.mealType;
 
   const newEntry = {
     date: dateStr,
     dishId: dish.id,
     dishName: dish.name,
-    mealType: addForm.value.mealType,
+    mealType: selectedMealType,
     dietCategory: (dish.dietCategories && dish.dietCategories.length > 0) ? dish.dietCategories[0] : 'Normal Diet (Regular Diet)',
     cost: dish.cost || 0,
     calories: dish.calories || 0
   };
 
-  await dataStore.addMenuCalendarEntry(newEntry);
-  addFormSuccess.value = true;
-  resetAddForm();
-  setTimeout(() => { addFormSuccess.value = false; }, 2000);
+  isSavingMenu.value = true;
+  try {
+    await dataStore.addMenuCalendarEntry(newEntry);
+    addFormSuccess.value = true;
+    resetAddForm();
+    toast.success(
+      'Menu Saved Successfully',
+      `${dish.name} has been scheduled for ${selectedMealType} on ${dateStr}.`
+    );
+    setTimeout(() => { addFormSuccess.value = false; }, 2000);
+  } catch (err) {
+    console.error('Failed to add menu calendar entry:', err);
+    toast.error(
+      'Menu Update Failed',
+      'Unable to schedule the dish on the Meal Calendar. Please try again.'
+    );
+  } finally {
+    isSavingMenu.value = false;
+  }
 }
 
 async function removeDishFromDay(id) {
-  await dataStore.deleteMenuCalendarEntry(id);
+  if (removingEntryId.value === id) return;
+  const entry = (dataStore.menuCalendar || []).find((m) => m && m.id === id);
+  const entryLabel = entry?.dishName || 'Menu item';
+
+  removingEntryId.value = id;
+  try {
+    await dataStore.deleteMenuCalendarEntry(id);
+    toast.success(
+      'Menu Removed Successfully',
+      `${entryLabel} has been removed from the Meal Calendar.`
+    );
+  } catch (err) {
+    console.error('Failed to remove menu calendar entry:', err);
+    toast.error(
+      'Menu Update Failed',
+      'Unable to remove the menu item. Please try again.'
+    );
+  } finally {
+    removingEntryId.value = null;
+  }
 }
 
 function getMealTypeIcon(type) {

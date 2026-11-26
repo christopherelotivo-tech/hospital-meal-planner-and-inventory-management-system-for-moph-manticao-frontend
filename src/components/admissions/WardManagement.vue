@@ -144,7 +144,7 @@
         </div>
         <div class="leading-relaxed">
           <span class="font-bold text-gray-800">Healthcare Audit Best Practice:</span>
-          Gamitin ang <strong>Deactivate</strong> toggle upang itago ang ward sa admission selection kapag sarado o hindi ginagamit. Pinoprotektahan nito ang lahat ng nakaraang medical records, patient assignments, at DOH statistical reports. Ang permanent deletion ay pinapayagan lamang kung bago at walang anumang historical records ang ward.
+          Use the <strong>Deactivate</strong> toggle to hide a ward from admission selection when closed or unused. This preserves all previous medical records, patient assignments, and DOH statistical reports. Permanent deletion is only allowed for empty, deactivated wards with no active admissions.
         </div>
       </div>
 
@@ -622,12 +622,39 @@
       </transition>
     </Teleport>
 
+    <!-- Confirm Dialog for Ward Activate / Deactivate / Delete -->
+    <ConfirmDialog
+      :show="confirmModal.show"
+      :title="confirmModal.title"
+      :message="confirmModal.message"
+      :confirmText="confirmModal.confirmText"
+      cancelText="No, Cancel"
+      :loadingText="confirmModal.loadingText"
+      :variant="confirmModal.variant"
+      :loading="confirmModal.loading"
+      @cancel="closeConfirmModal"
+      @confirm="executeConfirmAction"
+    />
+
+    <!-- Ward Deactivation Toast Notification -->
+    <ToastNotification
+      :show="toastState.show"
+      :toast-key="toastState.key"
+      :title="toastState.title"
+      :message="toastState.message"
+      :variant="toastState.variant"
+      :duration="5000"
+      @close="closeToast"
+    />
+
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
 import {
   DoorOpen,
   DoorClosed,
@@ -660,8 +687,67 @@ const showModal = ref(false);
 const isEditing = ref(false);
 const editingWardId = ref(null);
 const editingWardActivePatients = ref(0);
+const editingWardOriginalStatus = ref('Active');
 const isSubmitting = ref(false);
+const togglingWardId = ref(null);
 const modalError = ref('');
+
+// Confirmation Card State (Deactivate / Activate / Delete)
+const confirmModal = ref({
+  show: false,
+  action: null, // 'deactivate' | 'activate' | 'delete'
+  ward: null,
+  title: '',
+  message: '',
+  confirmText: 'Confirm',
+  loadingText: 'Processing...',
+  variant: 'warning',
+  loading: false
+});
+
+function closeConfirmModal() {
+  if (confirmModal.value.loading) return;
+  confirmModal.value = {
+    show: false,
+    action: null,
+    ward: null,
+    title: '',
+    message: '',
+    confirmText: 'Confirm',
+    loadingText: 'Processing...',
+    variant: 'warning',
+    loading: false
+  };
+}
+
+// Reusable Toast Notification State (consistent with Test Cases #10 and #11)
+const toastState = ref({
+  key: 0,
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success'
+});
+
+function showToast({ title, message, variant = 'success' }) {
+  toastState.value = {
+    key: toastState.value.key + 1,
+    show: true,
+    title,
+    message,
+    variant
+  };
+}
+
+function closeToast() {
+  toastState.value.show = false;
+}
+
+function isOccupiedDeactivationError(err) {
+  const status = err?.response?.status;
+  const msg = String(err?.response?.data?.message || '').toLowerCase();
+  return status === 422 && (msg.includes('admitted patient') || msg.includes('currently admitted'));
+}
 
 const selectedWardForPatients = ref(null);
 
@@ -755,6 +841,7 @@ function openAddModal() {
   isEditing.value = false;
   editingWardId.value = null;
   editingWardActivePatients.value = 0;
+  editingWardOriginalStatus.value = 'Active';
   modalError.value = '';
   wardForm.value = {
     name: '',
@@ -769,6 +856,7 @@ function openEditModal(ward) {
   isEditing.value = true;
   editingWardId.value = ward.id;
   editingWardActivePatients.value = ward.occupied_beds || (ward.active_patients ? ward.active_patients.length : 0);
+  editingWardOriginalStatus.value = ward.status || 'Active';
   modalError.value = '';
   wardForm.value = {
     name: ward.name,
@@ -806,65 +894,247 @@ async function saveWard() {
   }
 
   // Prevent setting to Inactive if ward currently has admitted patients
+  const isDeactivatingViaEdit =
+    isEditing.value && editingWardOriginalStatus.value === 'Active' && wardForm.value.status === 'Inactive';
+  const isActivatingViaEdit =
+    isEditing.value && editingWardOriginalStatus.value === 'Inactive' && wardForm.value.status === 'Active';
+
   if (isEditing.value && wardForm.value.status === 'Inactive' && editingWardActivePatients.value > 0) {
     modalError.value = `Cannot deactivate '${wardForm.value.name}'. There are currently ${editingWardActivePatients.value} admitted patient(s) in this ward or room. Please transfer or discharge patients first.`;
+    showToast({
+      title: 'Ward Cannot Be Deactivated',
+      message: 'This ward currently has admitted patients. Transfer or discharge all patients before deactivating the ward.',
+      variant: 'warning'
+    });
     return;
   }
+
+  const wasEditing = isEditing.value;
+  const submittedWardName = wardForm.value.name;
 
   isSubmitting.value = true;
   modalError.value = '';
 
   try {
-    if (isEditing.value && editingWardId.value) {
-      await dataStore.updateWard(editingWardId.value, wardForm.value);
+    let savedResult = null;
+    if (wasEditing && editingWardId.value) {
+      savedResult = await dataStore.updateWard(editingWardId.value, wardForm.value);
     } else {
-      await dataStore.addWard(wardForm.value);
+      savedResult = await dataStore.addWard(wardForm.value);
     }
     closeModal();
+
+    const savedWardName = savedResult?.ward?.name || submittedWardName;
+    if (isDeactivatingViaEdit && savedResult?.ward?.status === 'Inactive') {
+      showToast({
+        title: 'Ward Deactivated Successfully',
+        message: `${savedWardName} has been successfully deactivated and is no longer available for patient admissions.`,
+        variant: 'success'
+      });
+    } else if (isActivatingViaEdit && savedResult?.ward?.status === 'Active') {
+      showToast({
+        title: 'Ward Activated Successfully',
+        message: `${savedWardName} has been successfully activated and is now available for patient admissions.`,
+        variant: 'success'
+      });
+    } else if (wasEditing) {
+      showToast({
+        title: 'Ward Updated Successfully',
+        message: `${savedWardName} details have been successfully updated.`,
+        variant: 'success'
+      });
+    } else {
+      showToast({
+        title: 'Ward Created Successfully',
+        message: `${savedWardName} has been successfully added to Ward & Room Management.`,
+        variant: 'success'
+      });
+    }
   } catch (err) {
     console.error('Error saving ward:', err);
     modalError.value = err.response?.data?.message || err.message || 'Failed to save ward. Please check if ward name is unique.';
+    if (isDeactivatingViaEdit) {
+      if (isOccupiedDeactivationError(err)) {
+        dataStore.fetchWards();
+        showToast({
+          title: 'Ward Cannot Be Deactivated',
+          message: 'This ward currently has admitted patients. Transfer or discharge all patients before deactivating the ward.',
+          variant: 'warning'
+        });
+      } else {
+        showToast({
+          title: 'Ward Deactivation Failed',
+          message: 'Unable to deactivate the ward. Please try again.',
+          variant: 'error'
+        });
+      }
+    } else if (isActivatingViaEdit) {
+      showToast({
+        title: 'Ward Activation Failed',
+        message: 'Unable to activate the ward. Please try again.',
+        variant: 'error'
+      });
+    } else if (wasEditing) {
+      showToast({
+        title: 'Ward Update Failed',
+        message: 'Unable to update the ward details. Please try again.',
+        variant: 'error'
+      });
+    } else {
+      showToast({
+        title: 'Ward Creation Failed',
+        message: 'Unable to create the ward. Please try again.',
+        variant: 'error'
+      });
+    }
   } finally {
     isSubmitting.value = false;
   }
 }
 
-async function handleToggleStatus(ward) {
+function handleToggleStatus(ward) {
+  if (togglingWardId.value === ward.id || confirmModal.value.loading) return;
+
+  const isDeactivating = ward.status === 'Active';
+
   // If attempting to deactivate an active ward with patients, block the action
-  if (ward.status === 'Active' && hasActivePatients(ward)) {
-    alert(`Cannot deactivate '${ward.name}'.\n\nThere are currently ${ward.occupied_beds} active patient(s) admitted in this ward or room. Please transfer or discharge all patients before deactivating.`);
+  if (isDeactivating && hasActivePatients(ward)) {
+    showToast({
+      title: 'Ward Cannot Be Deactivated',
+      message: 'This ward currently has admitted patients. Transfer or discharge all patients before deactivating the ward.',
+      variant: 'warning'
+    });
     return;
   }
 
-  const actionText = ward.status === 'Active' ? 'deactivate' : 'activate';
-  if (!confirm(`Are you sure you want to ${actionText} '${ward.name}'?`)) return;
-
-  try {
-    await dataStore.toggleWardStatus(ward.id);
-  } catch (err) {
-    alert(err.response?.data?.message || `Failed to ${actionText} ward.`);
-  }
+  confirmModal.value = {
+    show: true,
+    action: isDeactivating ? 'deactivate' : 'activate',
+    ward,
+    title: isDeactivating ? 'Confirm Deactivation' : 'Confirm Activation',
+    message: `Are you sure you want to ${isDeactivating ? 'deactivate' : 'activate'} '${ward.name}'?`,
+    confirmText: isDeactivating ? 'Yes, Deactivate' : 'Yes, Activate',
+    loadingText: isDeactivating ? 'Deactivating...' : 'Activating...',
+    variant: isDeactivating ? 'warning' : 'primary',
+    loading: false
+  };
 }
 
-async function handleDeleteWard(ward) {
+function handleDeleteWard(ward) {
+  if (confirmModal.value.loading) return;
+
   // If ward has active patients, block deletion
   if (hasActivePatients(ward)) {
-    alert(`Cannot delete '${ward.name}'.\n\nThere are currently ${ward.occupied_beds} active patient(s) admitted in this ward or room. Wards with patients cannot be deleted.`);
+    showToast({
+      title: 'Ward Cannot Be Deleted',
+      message: `Cannot delete '${ward.name}'. There are currently ${ward.occupied_beds} active patient(s) admitted in this ward.`,
+      variant: 'warning'
+    });
     return;
   }
 
   // Must be deactivated (Inactive) first before it can be deleted
   if (ward.status === 'Active') {
-    alert(`Cannot delete '${ward.name}'.\n\nKinahanglan una nimo i-deactivate ang ward/room bago kini pwede ma-delete.`);
+    showToast({
+      title: 'Deactivate Ward First',
+      message: `Cannot delete '${ward.name}'. Please deactivate the ward first before deleting it.`,
+      variant: 'warning'
+    });
     return;
   }
 
-  if (!confirm(`Are you sure you want to permanently delete the deactivated ward '${ward.name}'?`)) return;
+  confirmModal.value = {
+    show: true,
+    action: 'delete',
+    ward,
+    title: 'Confirm Delete Ward',
+    message: `Are you sure you want to permanently delete the deactivated ward '${ward.name}'?`,
+    confirmText: 'Yes, Delete',
+    loadingText: 'Deleting...',
+    variant: 'danger',
+    loading: false
+  };
+}
 
-  try {
-    await dataStore.deleteWard(ward.id);
-  } catch (err) {
-    alert(err.response?.data?.message || 'Failed to delete ward.');
+async function executeConfirmAction() {
+  const { action, ward, loading } = confirmModal.value;
+  if (loading || !ward || !action) return;
+
+  confirmModal.value.loading = true;
+
+  if (action === 'deactivate' || action === 'activate') {
+    const isDeactivating = action === 'deactivate';
+    togglingWardId.value = ward.id;
+    try {
+      const result = await dataStore.toggleWardStatus(ward.id);
+      confirmModal.value.loading = false;
+      closeConfirmModal();
+
+      if (isDeactivating && result?.ward?.status === 'Inactive') {
+        const deactivatedWardName = result.ward.name || ward.name;
+        showToast({
+          title: 'Ward Deactivated Successfully',
+          message: `${deactivatedWardName} has been successfully deactivated and is no longer available for patient admissions.`,
+          variant: 'success'
+        });
+      } else if (!isDeactivating && result?.ward?.status === 'Active') {
+        const activatedWardName = result.ward.name || ward.name;
+        showToast({
+          title: 'Ward Activated Successfully',
+          message: `${activatedWardName} has been successfully activated and is now available for patient admissions.`,
+          variant: 'success'
+        });
+      }
+    } catch (err) {
+      confirmModal.value.loading = false;
+      closeConfirmModal();
+
+      if (isDeactivating) {
+        if (isOccupiedDeactivationError(err)) {
+          dataStore.fetchWards();
+          showToast({
+            title: 'Ward Cannot Be Deactivated',
+            message: 'This ward currently has admitted patients. Transfer or discharge all patients before deactivating the ward.',
+            variant: 'warning'
+          });
+        } else {
+          showToast({
+            title: 'Ward Deactivation Failed',
+            message: 'Unable to deactivate the ward. Please try again.',
+            variant: 'error'
+          });
+        }
+      } else {
+        showToast({
+          title: 'Ward Activation Failed',
+          message: 'Unable to activate the ward. Please try again.',
+          variant: 'error'
+        });
+      }
+    } finally {
+      togglingWardId.value = null;
+    }
+  } else if (action === 'delete') {
+    try {
+      await dataStore.deleteWard(ward.id);
+      confirmModal.value.loading = false;
+      closeConfirmModal();
+
+      showToast({
+        title: 'Ward Deleted Successfully',
+        message: `${ward.name} has been permanently deleted.`,
+        variant: 'success'
+      });
+    } catch (err) {
+      confirmModal.value.loading = false;
+      closeConfirmModal();
+
+      showToast({
+        title: 'Ward Deletion Failed',
+        message: err.response?.data?.message || 'Unable to delete the ward. Please try again.',
+        variant: 'error'
+      });
+    }
   }
 }
 </script>

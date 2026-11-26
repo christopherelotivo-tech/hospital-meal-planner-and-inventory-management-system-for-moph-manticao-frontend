@@ -15,18 +15,48 @@
       <div class="px-10 pt-12 pb-6 text-center relative">
         <div class="w-20 h-20 bg-gradient-to-br from-emerald-100 to-teal-50 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-inner border border-white relative group">
           <div class="absolute inset-0 bg-[#00a67e] rounded-[2rem] opacity-0 group-hover:opacity-10 transition-opacity duration-500"></div>
-          <ShieldCheck :size="36" class="text-[#00a67e] drop-shadow-sm" />
-          <div class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white animate-pulse"></div>
+          <CheckCircle2 v-if="passwordChanged" :size="38" class="text-[#00a67e] drop-shadow-sm" />
+          <ShieldCheck v-else :size="36" class="text-[#00a67e] drop-shadow-sm" />
+          <div v-if="!passwordChanged" class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white animate-pulse"></div>
         </div>
-        <h3 class="text-[28px] font-black text-gray-800 tracking-tight mb-3 leading-tight font-caprasimo">Secure Your Account</h3>
-        <p class="text-[15px] text-gray-500 font-medium leading-relaxed max-w-[300px] mx-auto">
-          Welcome! Before you access the hospital system, please set a private password.
+        <h3 class="text-[28px] font-black text-gray-800 tracking-tight mb-3 leading-tight font-caprasimo">
+          {{ passwordChanged ? 'Password Changed!' : 'Secure Your Account' }}
+        </h3>
+        <p class="text-[15px] text-gray-500 font-medium leading-relaxed max-w-[340px] mx-auto">
+          <template v-if="passwordChanged">
+            Your password has been changed successfully. For your security, you are being signed out so you can log in with your new password.
+          </template>
+          <template v-else>
+            Welcome! Before you access the hospital system, please set a private password. You will be signed out afterward to log in with your new password.
+          </template>
         </p>
       </div>
 
       <!-- Main Content -->
       <div class="px-10 pb-10">
-        <form @submit.prevent="handleSubmit" class="space-y-6">
+        <!-- Password Changed Confirmation State -->
+        <div v-if="passwordChanged" class="space-y-5">
+          <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3.5 rounded-2xl flex items-start gap-3 text-sm">
+            <CheckCircle2 :size="20" class="shrink-0 text-[#00a67e] mt-0.5" />
+            <div>
+              <p class="font-bold">Your password was updated.</p>
+              <p class="text-xs text-emerald-700 mt-1">
+                Redirecting to the login page in <span class="font-bold">{{ countdown }}</span> second{{ countdown === 1 ? '' : 's' }}...
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            @click="completeLogoutToLogin"
+            class="w-full bg-[#00a67e] hover:bg-[#008a61] text-white py-4 rounded-2xl font-bold text-[15px] shadow-[0_8px_20px_-6px_rgba(0,166,126,0.5)] hover:shadow-[0_12px_25px_-6px_rgba(0,166,126,0.6)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <LogOut :size="18" />
+            <span>Log In with New Password</span>
+          </button>
+        </div>
+
+        <form v-else @submit.prevent="handleSubmit" class="space-y-6">
           <div class="space-y-4">
             <!-- Password Input -->
             <div class="relative group">
@@ -69,7 +99,7 @@
 
           <!-- Error Message -->
           <transition enter-active-class="transition duration-300 ease-out" enter-from-class="transform -translate-y-2 opacity-0" enter-to-class="transform translate-y-0 opacity-100" leave-active-class="transition duration-200 ease-in" leave-from-class="transform translate-y-0 opacity-100" leave-to-class="transform -translate-y-2 opacity-0">
-            <div v-if="errorMessage" class="bg-red-50 border border-red-100 text-red-600 px-4 py-3 rounded-xl items-center gap-3 text-sm shadow-sm w-full">
+            <div v-if="errorMessage" class="bg-red-50 border border-red-100 text-red-600 px-4 py-3 rounded-xl flex items-center gap-3 text-sm shadow-sm w-full">
               <AlertCircle :size="18" class="shrink-0" />
               <span class="font-bold">{{ errorMessage }}</span>
             </div>
@@ -80,11 +110,11 @@
             <button
               type="submit"
               :disabled="loading || !password || !confirmPassword"
-              class="w-full bg-[#00a67e] hover:bg-[#008a61] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white py-4 rounded-2xl font-bold text-[15px] shadow-[0_8px_20px_-6px_rgba(0,166,126,0.5)] hover:shadow-[0_12px_25px_-6px_rgba(0,166,126,0.6)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2"
+              class="w-full bg-[#00a67e] hover:bg-[#008a61] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white py-4 rounded-2xl font-bold text-[15px] shadow-[0_8px_20px_-6px_rgba(0,166,126,0.5)] hover:shadow-[0_12px_25px_-6px_rgba(0,166,126,0.6)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
             >
               <Save v-if="!loading" :size="18" />
               <Loader2 v-else :size="18" class="animate-spin" />
-              <span>{{ loading ? 'Securing Account...' : 'Save & Continue' }}</span>
+              <span>{{ loading ? 'Updating Password...' : 'Save New Password' }}</span>
             </button>
           </div>
         </form>
@@ -94,27 +124,54 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onUnmounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { 
-  ShieldAlert, 
   Lock, 
   Eye, 
   EyeOff, 
   ShieldCheck, 
+  CheckCircle2,
+  LogOut,
   Save, 
   Loader2,
   AlertCircle
 } from 'lucide-vue-next';
 
+const router = useRouter();
 const authStore = useAuthStore();
 const password = ref('');
 const confirmPassword = ref('');
 const showPassword = ref(false);
 const loading = ref(false);
 const errorMessage = ref('');
+const passwordChanged = ref(false);
+const successNotice = ref('');
+const countdown = ref(3);
+let redirectTimer = null;
 
 const emit = defineEmits(['password-updated']);
+
+function clearRedirectTimer() {
+  if (redirectTimer) {
+    clearInterval(redirectTimer);
+    redirectTimer = null;
+  }
+}
+
+function completeLogoutToLogin() {
+  clearRedirectTimer();
+  const message =
+    successNotice.value ||
+    'Your password has been changed successfully. Please log in again using your new password.';
+  authStore.clearLocalSession({
+    preserveRole: true,
+    notice: message,
+    noticeType: 'success'
+  });
+  router.replace('/login');
+}
 
 async function handleSubmit() {
   errorMessage.value = '';
@@ -133,7 +190,22 @@ async function handleSubmit() {
   try {
     const result = await authStore.updateOwnPassword(password.value);
     if (result.success) {
+      successNotice.value =
+        result.message ||
+        'Your password has been changed successfully. Please log in again using your new password.';
+      // Persist notice immediately in case the user reloads during the countdown
+      authStore.setAuthNotice(successNotice.value, 'success');
+      passwordChanged.value = true;
+      countdown.value = 3;
       emit('password-updated');
+
+      clearRedirectTimer();
+      redirectTimer = setInterval(() => {
+        countdown.value -= 1;
+        if (countdown.value <= 0) {
+          completeLogoutToLogin();
+        }
+      }, 1000);
     } else {
       errorMessage.value = result.message || 'Failed to update password.';
     }
@@ -143,6 +215,10 @@ async function handleSubmit() {
     loading.value = false;
   }
 }
+
+onUnmounted(() => {
+  clearRedirectTimer();
+});
 </script>
 
 <style scoped>

@@ -208,7 +208,7 @@
                   </button>
                   <button
                     type="button"
-                    @click="deleteDish(dish.id)"
+                    @click="openDeleteConfirm(dish)"
                     class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 border border-red-200 transition-colors cursor-pointer"
                     title="Delete Dish"
                   >
@@ -354,7 +354,7 @@
                   >
                     <div class="flex items-center space-x-2">
                       <Receipt :size="15" class="text-amber-600" />
-                      <span class="text-sm font-bold text-gray-700">Recipe Ingredients</span>
+                      <span class="text-sm font-bold text-gray-700">Recipe Ingredients <span class="text-red-500">*</span></span>
                       <span class="text-xs text-gray-400 font-normal">(Bill of Materials — per 1 serving)</span>
                       <span class="px-2 py-0.5 text-[10px] font-bold rounded-full" :class="form.ingredients.length > 0 ? 'bg-amber-200 text-amber-800' : 'bg-gray-200 text-gray-500'">
                         {{ form.ingredients.length }} items
@@ -428,23 +428,33 @@
                           </button>
                         </div>
 
-                        <!-- Optional Dietary Restriction & Allergen Mapping for this Ingredient -->
-                        <div v-if="ing.name && ing.name.trim()" class="flex items-center justify-between pt-1 border-t border-gray-200/50 text-[11px]">
-                          <div class="flex items-center space-x-1.5">
-                            <span class="text-gray-500 font-medium">Restrictions:</span>
+                        <!-- Mandatory Dietary Restriction & Allergen Mapping Status for this Ingredient -->
+                        <div v-if="ing.name && ing.name.trim()" class="flex items-center justify-between gap-2 pt-1 border-t border-gray-200/50 text-[11px]">
+                          <div class="flex items-center flex-wrap gap-1.5 min-w-0">
+                            <span class="text-gray-500 font-medium shrink-0">Restrictions:</span>
                             <span
                               :class="getIngredientMappingSummary(ing.name).badgeClass"
-                              class="px-2 py-0.5 rounded-md font-semibold border inline-flex items-center gap-1"
+                              class="px-2 py-0.5 rounded-md font-semibold border inline-flex items-center gap-1 shrink-0"
                             >
-                              {{ getIngredientMappingSummary(ing.name).label }}
+                              <CheckCircle2 v-if="getIngredientMappingSummary(ing.name).iconType === 'check'" :size="12" class="shrink-0" />
+                              <AlertTriangle v-else-if="getIngredientMappingSummary(ing.name).iconType === 'warning'" :size="12" class="shrink-0" />
+                              <AlertCircle v-else-if="getIngredientMappingSummary(ing.name).iconType === 'error'" :size="12" class="shrink-0" />
+                              <span>{{ getIngredientMappingSummary(ing.name).label }}</span>
+                            </span>
+                            <span
+                              v-if="getIngredientMappingSummary(ing.name).status === 'mapped_verified' && getIngredientMappingSummary(ing.name).categories.length > 0"
+                              class="text-[10px] text-gray-600 font-medium truncate max-w-[220px]"
+                              :title="getIngredientMappingSummary(ing.name).categories.join(', ')"
+                            >
+                              ({{ getIngredientMappingSummary(ing.name).categories.join(', ') }})
                             </span>
                           </div>
                           <button
                             type="button"
                             @click="openMappingModal(ing.name)"
-                            class="text-orange-600 hover:text-orange-800 font-bold hover:underline cursor-pointer"
+                            class="text-orange-600 hover:text-orange-800 font-bold hover:underline cursor-pointer shrink-0"
                           >
-                            {{ getIngredientMappingSummary(ing.name).isMapped ? 'Edit Mapping' : '+ Map / Verify' }}
+                            {{ getIngredientMappingSummary(ing.name).isVerified ? 'Edit Mapping' : '+ Map / Verify' }}
                           </button>
                         </div>
                       </div>
@@ -469,61 +479,10 @@
                 <textarea v-model="form.description" @input="form.description = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" rows="2" placeholder="Brief description of the dish..." class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 outline-none text-sm resize-none transition-all"></textarea>
               </div>
 
-              <!-- Allergens & Dietary Restrictions -->
-              <div class="col-span-2">
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Allergens & Dietary Restrictions</label>
-                <select
-                  v-model="allergenInput"
-                  @change="allergenInput !== 'Others' && addAllergen()"
-                  class="w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none transition-all text-sm bg-white"
-                >
-                  <option value="" disabled>Select an allergen or dietary restriction to add</option>
-                  <optgroup label="Food Allergens">
-                    <option value="Crustaceans">Crustaceans</option>
-                    <option value="Dairy">Dairy / Milk</option>
-                    <option value="Eggs">Eggs</option>
-                    <option value="Fish">Fish</option>
-                    <option value="Gluten">Gluten</option>
-                    <option value="Peanuts">Peanuts</option>
-                    <option value="Seafood">Seafood</option>
-                    <option value="Shellfish">Shellfish</option>
-                    <option value="Soy">Soy</option>
-                    <option value="Tree Nuts">Tree Nuts</option>
-                    <option value="Wheat">Wheat</option>
-                  </optgroup>
-                  <optgroup label="Dietary Restrictions">
-                    <option value="Pork">Pork</option>
-                    <option value="Beef">Beef</option>
-                    <option value="Poultry">Poultry</option>
-                    <option value="Non-Halal">Non-Halal</option>
-                    <option value="Vegetarian">Vegetarian</option>
-                    <option value="Vegan">Vegan</option>
-                  </optgroup>
-                  <option value="Others">Others (specify below)</option>
-                </select>
-
-                <!-- Custom allergy input shown when 'Others' is selected -->
-                <div v-if="allergenInput === 'Others'" class="mt-2.5 flex gap-2">
-                  <input
-                    v-model="customAllergenInput"
-                    @input="customAllergenInput = customAllergenInput.charAt(0).toUpperCase() + customAllergenInput.slice(1)"
-                    type="text"
-                    @keydown.enter.prevent="addCustomAllergen"
-                    class="flex-1 px-4 py-2 border-2 border-orange-300 rounded-xl focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none transition-all text-sm"
-                    placeholder="e.g. Mangoes, Durian, Chicken, Beef..."
-                    autofocus
-                  />
-                  <button
-                    type="button"
-                    @click="addCustomAllergen"
-                    class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-xl transition-colors shadow-sm"
-                  >
-                    Add
-                  </button>
-                </div>
-
+              <!-- Auto-Detected Ingredient Allergen & Restriction Notices -->
+              <div v-if="allergenAnalysis.hasSuggested || recipeMappingSummary.hasBlockingIngredients || form.allergens.length > 0" class="col-span-2">
                 <!-- Suggested Allergen / Restriction Mappings Banner -->
-                <div v-if="allergenAnalysis.hasSuggested" class="p-3 mt-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 space-y-2">
+                <div v-if="allergenAnalysis.hasSuggested" class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 space-y-2">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center space-x-1.5">
                       <Sparkles :size="15" class="text-blue-600 shrink-0" />
@@ -545,7 +504,7 @@
                         type="button"
                         @click="approveMapping(sug)"
                         :disabled="isApprovingMapping"
-                        class="ml-1 px-2 py-0.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-[11px] transition-colors shadow-2xs"
+                        class="ml-1 px-2 py-0.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-[11px] transition-colors shadow-2xs cursor-pointer disabled:opacity-45"
                         title="Approve and save mapping permanently"
                       >
                         ✓ Approve
@@ -553,7 +512,7 @@
                       <button
                         type="button"
                         @click="openMappingModal(sug.ingredient, sug.category, sug.type)"
-                        class="px-1.5 py-0.5 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded text-[11px]"
+                        class="px-1.5 py-0.5 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded text-[11px] cursor-pointer"
                         title="Edit or customize mapping"
                       >
                         ✎ Edit
@@ -562,33 +521,61 @@
                   </div>
                 </div>
 
-                <!-- Missing / Unverified Allergen Information Warning Banner -->
-                <div v-if="allergenAnalysis.hasUnverified" class="flex flex-col p-3 mt-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-2">
+                <!-- Blocking Mandatory Ingredient Mapping Validation Warning -->
+                <div
+                  v-if="recipeMappingSummary.hasBlockingIngredients"
+                  class="flex flex-col p-3.5 mt-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 space-y-2.5"
+                  role="alert"
+                >
                   <div class="flex items-start space-x-2.5">
-                    <AlertTriangle :size="16" class="text-amber-600 shrink-0 mt-0.5" />
-                    <div class="flex-1">
-                      <p class="font-semibold text-amber-900">Some ingredients have missing or unverified allergen information. Please review before saving.</p>
-                      <p class="text-[11px] text-amber-700 mt-0.5">
-                        Unverified: <span class="font-medium">{{ allergenAnalysis.unverifiedList.join(', ') }}</span>
+                    <AlertCircle :size="17" class="text-red-600 shrink-0 mt-0.5" />
+                    <div class="flex-1 space-y-1">
+                      <p class="font-bold text-red-900 text-xs">Ingredient Mapping Required</p>
+                      <p class="text-[11px] text-red-800 leading-relaxed">
+                        This dish cannot be saved because one or more recipe ingredients have missing or unverified allergen and dietary restriction information. Please complete the required ingredient mappings before proceeding.
                       </p>
                     </div>
                   </div>
-                  <!-- Quick action buttons to map each unverified ingredient -->
-                  <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-200/60 pl-6">
-                    <span class="text-[11px] font-semibold text-amber-800">Add missing mapping:</span>
+
+                  <!-- Dynamic Recipe Verification Counters -->
+                  <div class="flex flex-wrap items-center gap-2 pl-6">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-red-200 text-[11px] font-semibold text-gray-700">
+                      Total Recipe Ingredients: <strong class="ml-1 text-gray-900">{{ recipeMappingSummary.totalIngredients }}</strong>
+                    </span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
+                      Mapped &amp; Verified: <strong class="ml-1">{{ recipeMappingSummary.verifiedCount }}</strong>
+                    </span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-red-100 border border-red-300 text-[11px] font-semibold text-red-800">
+                      Unmapped / Unverified: <strong class="ml-1">{{ recipeMappingSummary.unverifiedOrUnmappedCount }}</strong>
+                    </span>
+                  </div>
+
+                  <!-- Dynamic List of Ingredients Requiring Mapping or Verification -->
+                  <div class="pl-6 text-[11px] text-red-800">
+                    <span class="font-semibold">Requires Mapping / Verification: </span>
+                    <span class="font-bold">{{ recipeMappingSummary.blockingNames.join(', ') }}</span>
+                  </div>
+
+                  <!-- Quick Action Buttons to Map / Verify Directly -->
+                  <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-red-200/70 pl-6">
+                    <span class="text-[11px] font-semibold text-red-900">Add Missing Mapping:</span>
                     <button
-                      v-for="unv in allergenAnalysis.unverifiedList"
-                      :key="unv"
+                      v-for="item in recipeMappingSummary.blockingItems"
+                      :key="item.name"
                       type="button"
-                      @click="openMappingModal(unv)"
-                      class="inline-flex items-center space-x-1 px-2.5 py-1 bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                      @click="openMappingModal(item.name)"
+                      :class="item.status === 'unverified'
+                        ? 'bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900'
+                        : 'bg-white hover:bg-red-100 border-red-300 text-red-800'"
+                      class="inline-flex items-center space-x-1.5 px-2.5 py-1 border rounded-lg text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
                     >
-                      <span>+ Map "{{ unv }}"</span>
+                      <span>+ Map / Verify "{{ item.name }}"</span>
+                      <span class="text-[10px] font-medium opacity-75">({{ item.label }})</span>
                     </button>
                   </div>
                 </div>
 
-                <!-- Selected & Detected Allergens Tags -->
+                <!-- Auto-Detected Allergens & Restrictions Tags -->
                 <div v-if="form.allergens.length > 0" class="flex flex-wrap gap-2 mt-3">
                   <span
                     v-for="allergy in form.allergens"
@@ -611,7 +598,7 @@
                       type="button"
                       @click="removeAllergen(allergy)"
                       class="hover:text-red-900 transition-colors ml-1 p-0.5 rounded-full hover:bg-red-100"
-                      title="Remove manual allergen"
+                      title="Remove allergen"
                     >
                       <X :size="12" />
                     </button>
@@ -624,7 +611,6 @@
                     </span>
                   </span>
                 </div>
-                <p v-else class="text-xs text-gray-400 italic mt-2">No allergens selected for this dish.</p>
               </div>
             </div>
 
@@ -637,9 +623,17 @@
             </div>
 
             <div class="flex justify-end space-x-3 pt-2 border-t border-gray-100">
-              <button @click="closeModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm">Cancel</button>
-              <button @click="handleSubmit" class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors">
-                <Save :size="16" /><span>{{ editingDish ? 'Update' : 'Add' }} Dish</span>
+              <button @click="closeModal" type="button" :disabled="isSavingDish" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Cancel</button>
+              <button
+                @click="handleSubmit"
+                type="button"
+                :disabled="isSaveButtonDisabled"
+                :title="recipeMappingSummary.hasBlockingIngredients ? 'Please map and verify all recipe ingredients before saving this dish.' : ''"
+                class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-orange-500"
+              >
+                <Loader2 v-if="isSavingDish" :size="16" class="animate-spin" />
+                <Save v-else :size="16" />
+                <span>{{ isSavingDish ? (editingDish ? 'Updating...' : 'Adding...') : (editingDish ? 'Update Dish' : 'Add Dish') }}</span>
               </button>
             </div>
           </div>
@@ -735,7 +729,7 @@
     <!-- Create / Edit Allergen & Restriction Mapping Modal -->
     <!-- ═══════════════════════════════════════════════════════ -->
     <transition name="fade">
-      <div v-if="isMappingModalOpen" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4" @click="isMappingModalOpen = false">
+      <div v-if="isMappingModalOpen" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4" @mousedown.self="isMappingModalOpen = false">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-gray-100 flex flex-col max-h-[90vh]" @click.stop>
           
           <!-- Modal Header -->
@@ -756,37 +750,58 @@
           <div class="p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
             
             <!-- Ingredient Info Banner -->
-            <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 flex items-center justify-between">
+            <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 flex items-center justify-between gap-3">
               <div>
                 <span class="text-[10px] text-gray-500 font-bold uppercase tracking-wider block">Ingredient Under Review</span>
                 <p class="text-base font-extrabold text-gray-900 mt-0.5">{{ mappingForm.ingredient_name }}</p>
               </div>
               <div class="text-right">
-                <span :class="getIngredientMappingSummary(mappingForm.ingredient_name).badgeClass" class="text-xs font-bold px-2.5 py-1 rounded-lg border shadow-2xs inline-block">
-                  {{ getIngredientMappingSummary(mappingForm.ingredient_name).label }}
+                <span :class="getIngredientMappingSummary(mappingForm.ingredient_name).badgeClass" class="text-xs font-bold px-2.5 py-1 rounded-lg border shadow-2xs inline-flex items-center gap-1.5">
+                  <CheckCircle2 v-if="getIngredientMappingSummary(mappingForm.ingredient_name).iconType === 'check'" :size="13" />
+                  <AlertTriangle v-else-if="getIngredientMappingSummary(mappingForm.ingredient_name).iconType === 'warning'" :size="13" />
+                  <AlertCircle v-else-if="getIngredientMappingSummary(mappingForm.ingredient_name).iconType === 'error'" :size="13" />
+                  <span>{{ getIngredientMappingSummary(mappingForm.ingredient_name).label }}</span>
                 </span>
               </div>
             </div>
 
-            <!-- Quick Action: Verified Safe (No Restrictions) -->
-            <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center justify-between gap-3">
-              <div class="flex items-center space-x-2.5">
-                <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                  <Check :size="16" />
+            <!-- Inline Mapping Error Message -->
+            <div v-if="mappingModalError" class="flex items-start space-x-2 px-3 py-2 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 font-medium">
+              <AlertCircle :size="14" class="text-red-600 shrink-0 mt-0.5" />
+              <span>{{ mappingModalError }}</span>
+            </div>
+
+            <!-- Quick Action: Verified Safe (No Recorded Restrictions) -->
+            <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center space-x-2.5">
+                  <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Check :size="16" />
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-emerald-900">Verified Safe (No Recorded Restrictions)</p>
+                    <p class="text-[11px] text-emerald-700 mt-0.2">Explicitly confirm after reviewing that this ingredient has no known food allergens or dietary restrictions.</p>
+                  </div>
                 </div>
-                <div>
-                  <p class="text-xs font-bold text-emerald-900">Verified Safe (No Dietary Restrictions / Allergens)</p>
-                  <p class="text-[11px] text-emerald-700 mt-0.2">Mark this ingredient as clean and safe for all patient meal types.</p>
-                </div>
+                <button
+                  type="button"
+                  @click="handleVerifySafe"
+                  :disabled="isSavingMapping || !confirmNoRestrictionsReview"
+                  class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shrink-0 transition-colors shadow-2xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-emerald-600"
+                >
+                  {{ isSavingMapping ? 'Saving...' : '✓ Mark Verified Safe' }}
+                </button>
               </div>
-              <button
-                type="button"
-                @click="handleVerifySafe"
-                :disabled="isSavingMapping"
-                class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shrink-0 transition-colors shadow-2xs cursor-pointer"
-              >
-                {{ isSavingMapping ? 'Saving...' : '✓ Mark Verified Safe' }}
-              </button>
+              <label class="flex items-start space-x-2 pt-1.5 border-t border-emerald-200/70 cursor-pointer select-none">
+                <input
+                  v-model="confirmNoRestrictionsReview"
+                  type="checkbox"
+                  class="mt-0.5 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span class="text-[11px] text-emerald-900 font-medium leading-snug">
+                  I have reviewed this ingredient's composition and explicitly confirm it has no known food allergens or dietary restrictions.
+                </span>
+              </label>
             </div>
 
             <!-- Concurrent Selection Instructions -->
@@ -1004,9 +1019,13 @@
           </div>
 
           <!-- Modal Footer -->
-          <div class="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between shrink-0">
-            <p class="text-[11px] text-gray-500">Changes persist for all dishes using this ingredient</p>
-            <div class="flex space-x-2">
+          <div class="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3 shrink-0">
+            <p class="text-[11px] text-gray-500">
+              {{ (selectedAllergens.length + selectedRestrictions.length) > 0
+                ? 'Changes persist permanently for all dishes using this ingredient'
+                : 'Select at least one allergen/restriction above, or explicitly confirm Verified Safe' }}
+            </p>
+            <div class="flex space-x-2 shrink-0">
               <button
                 type="button"
                 @click="isMappingModalOpen = false"
@@ -1017,12 +1036,12 @@
               <button
                 type="button"
                 @click="handleSaveMapping"
-                :disabled="isSavingMapping"
-                class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-40 cursor-pointer flex items-center space-x-1.5"
+                :disabled="isSavingMapping || (selectedAllergens.length + selectedRestrictions.length) === 0"
+                class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-orange-500 cursor-pointer flex items-center space-x-1.5"
               >
                 <Save :size="14" v-if="!isSavingMapping" />
                 <span>
-                  {{ isSavingMapping ? 'Saving...' : ((selectedAllergens.length + selectedRestrictions.length) > 0 ? `Save ${selectedAllergens.length + selectedRestrictions.length} Restriction(s)` : 'Save / Confirm') }}
+                  {{ isSavingMapping ? 'Saving...' : ((selectedAllergens.length + selectedRestrictions.length) > 0 ? `Confirm & Save ${selectedAllergens.length + selectedRestrictions.length} Mapping(s)` : 'Select Restrictions to Save') }}
                 </span>
               </button>
             </div>
@@ -1032,21 +1051,135 @@
       </div>
     </transition>
 
+    <!-- Custom Card-Style Delete Dish Confirmation Modal -->
+    <ConfirmDialog
+      :show="showDeleteConfirm"
+      title="Delete Dish?"
+      :message="`Are you sure you want to delete “${dishToDelete?.name || 'this dish'}” from the Dish Menu?`"
+      confirmText="Delete Dish"
+      cancelText="Cancel"
+      loadingText="Deleting..."
+      variant="danger"
+      maxWidth="max-w-md"
+      :showClose="true"
+      :showConfirmIcon="true"
+      :loading="isDeletingDish"
+      @cancel="closeDeleteConfirm"
+      @confirm="handleConfirmDeleteDish"
+    >
+      <template #details>
+        <div class="space-y-3 text-left">
+          <p class="text-xs text-gray-500 leading-relaxed text-center">
+            This action will remove the dish from the Dish Menu and its availability for future meal planning.
+          </p>
+
+          <!-- Dynamic Dish Verification Details -->
+          <div v-if="dishToDelete" class="rounded-xl bg-gray-50 border border-gray-200/80 p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-semibold text-gray-500 shrink-0">Dish Name</span>
+              <span class="font-bold text-gray-800 text-right truncate">{{ dishToDelete.name || 'N/A' }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 border-t border-gray-200/60 pt-2">
+              <span class="font-semibold text-gray-500 shrink-0">Meal Type</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border" :class="getMealTypeBadge(dishToDelete.mealType)">
+                <component :is="getMealTypeIcon(dishToDelete.mealType)" :size="11" />
+                <span>{{ dishToDelete.mealType || 'N/A' }}</span>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-3 border-t border-gray-200/60 pt-2">
+              <span class="font-semibold text-gray-500 shrink-0">Component Type</span>
+              <span class="font-semibold text-indigo-700 text-right truncate">{{ dishToDelete.componentType || 'N/A' }}</span>
+            </div>
+            <div class="flex items-start justify-between gap-3 border-t border-gray-200/60 pt-2">
+              <span class="font-semibold text-gray-500 shrink-0">Diet Category</span>
+              <span class="font-semibold text-gray-700 text-right leading-snug">
+                {{ Array.isArray(dishToDelete.dietCategories) && dishToDelete.dietCategories.length > 0 ? dishToDelete.dietCategories.join(', ') : 'N/A' }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-3 border-t border-gray-200/60 pt-2">
+              <span class="font-semibold text-gray-500 shrink-0">Cost per Serving</span>
+              <span class="font-bold text-green-700 text-right">₱{{ Number(dishToDelete.cost || 0).toFixed(2) }}</span>
+            </div>
+          </div>
+
+          <!-- Deletion Strategy & Consequence Warning -->
+          <div class="flex items-start gap-2 p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
+            <AlertTriangle :size="15" class="text-amber-600 shrink-0 mt-0.5" />
+            <span>
+              Deleting this dish permanently removes it from the Dish Menu. Dishes referenced by existing meal assignments, menu calendar schedules, or meal service history cannot be deleted to preserve dietary records.
+            </span>
+          </div>
+
+          <!-- Inline Feedback on Restricted or Failed Deletion -->
+          <div
+            v-if="deleteDishError"
+            class="p-3 rounded-xl border text-xs font-medium leading-relaxed"
+            :class="deleteDishErrorVariant === 'warning'
+              ? 'bg-amber-50 border-amber-300 text-amber-900'
+              : 'bg-red-50 border-red-200 text-red-700'"
+          >
+            {{ deleteDishError }}
+          </div>
+        </div>
+      </template>
+    </ConfirmDialog>
+
+    <!-- System-Wide Unified Toast Notification -->
+    <ToastNotification
+      :show="toast.show"
+      :title="toast.title"
+      :message="toast.message"
+      :variant="toast.variant"
+      :duration="5000"
+      :toast-key="toast.key"
+      @close="toast.show = false"
+    />
+
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useDialog } from '@/composables/useDialog';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import ToastNotification from '@/components/common/ToastNotification.vue';
+import {
+  evaluateIngredientMapping,
+  evaluateRecipeMappingSummary,
+  canSubmitDishForm,
+  extractIngredientNameVariants,
+  normalizeIngredientName,
+  isCleanCategory
+} from '@/utils/ingredientMappingValidation';
 import {
   ChefHat, Plus, Search, Utensils, Sun, Coffee, Moon, Sunrise,
-  Pencil, Trash2, X, Save, CheckCircle, BookOpen, Receipt, Package, ChevronDown,
-  AlertTriangle, Sparkles, Info, Check
+  Pencil, Trash2, X, Save, CheckCircle, CheckCircle2, BookOpen, Receipt, Package, ChevronDown,
+  AlertTriangle, AlertCircle, Sparkles, Info, Check, Loader2
 } from 'lucide-vue-next';
 
 const dataStore = useDataStore();
 const dishes = computed(() => dataStore.dishes || []);
 const inventoryItems = computed(() => dataStore.inventory || []);
+
+// ── Unified Toast Notification State ───────────────────────────────────────
+const toast = ref({
+  show: false,
+  title: '',
+  message: '',
+  variant: 'success',
+  key: 0
+});
+
+function showToast(title, message, variant = 'success') {
+  toast.value = {
+    show: true,
+    title,
+    message,
+    variant,
+    key: toast.value.key + 1
+  };
+}
 
 const allergenOptions = [
   'Crustacean', 'Shellfish', 'Peanut', 'Fish', 'Egg', 'Milk', 'Wheat', 'Gluten', 'Soy', 'Tree Nuts', 'Sesame',
@@ -1103,6 +1236,9 @@ const isMappingModalOpen = ref(false);
 const isSavingMapping = ref(false);
 const isDeletingMapping = ref(false);
 const isApprovingMapping = ref(false);
+const isSavingDish = ref(false);
+const confirmNoRestrictionsReview = ref(false);
+const mappingModalError = ref('');
 
 const mappingForm = ref({
   ingredient_name: '',
@@ -1166,10 +1302,11 @@ const availableRestrictionPresets = computed(() => {
 });
 
 const activeIngredientMappings = computed(() => {
-  const ingName = (mappingForm.value?.ingredient_name || '').toLowerCase().trim();
+  const ingName = (mappingForm.value?.ingredient_name || '').trim();
   if (!ingName) return [];
+  const variants = extractIngredientNameVariants(ingName);
   const mappings = dataStore.ingredientMappings || [];
-  return mappings.filter(m => (m.ingredient_name || '').toLowerCase().trim() === ingName);
+  return mappings.filter(m => variants.includes(normalizeIngredientName(m.ingredient_name)));
 });
 
 function toggleAllergen(name) {
@@ -1222,24 +1359,25 @@ function removeSelectedRestriction(name) {
 
 function openMappingModal(ingName, prefillCat = '', prefillType = 'allergen') {
   mappingForm.value = {
-    ingredient_name: ingName,
+    ingredient_name: String(ingName || '').trim(),
     composition: ''
   };
   selectedAllergens.value = [];
   selectedRestrictions.value = [];
   customAllergenModalInput.value = '';
   customRestrictionModalInput.value = '';
+  confirmNoRestrictionsReview.value = false;
+  mappingModalError.value = '';
 
-  const norm = (ingName || '').toLowerCase().trim();
-  const variants = extractVariants(norm);
+  const variants = extractIngredientNameVariants(ingName);
 
   // 1. Existing mappings in dataStore
   const existing = (dataStore.ingredientMappings || []).filter(m =>
-    variants.includes((m.ingredient_name || '').toLowerCase().trim())
+    variants.includes(normalizeIngredientName(m.ingredient_name))
   );
   existing.forEach(m => {
     const cName = (m.category_name || '').trim();
-    if (!cName || ['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(cName.toLowerCase())) return;
+    if (!cName || isCleanCategory(cName, m.category_type)) return;
     if (m.category_type === 'dietary_restriction') {
       if (!selectedRestrictions.value.some(r => r.toLowerCase() === cName.toLowerCase())) {
         selectedRestrictions.value.push(cName);
@@ -1254,15 +1392,15 @@ function openMappingModal(ingName, prefillCat = '', prefillType = 'allergen') {
   // 2. Inventory item allergens & composition
   const inv = (inventoryItems.value || []).find(i => {
     if (!i || !i.name) return false;
-    const invVars = extractVariants(i.name);
-    return variants.some(v => invVars.includes(v) || i.name.toLowerCase() === v);
+    const invVars = extractIngredientNameVariants(i.name);
+    return variants.some(v => invVars.includes(v));
   });
   if (inv) {
     mappingForm.value.composition = inv.product_composition || inv.productComposition || '';
     if (Array.isArray(inv.allergens)) {
       inv.allergens.forEach(al => {
         const aClean = String(al).trim();
-        if (!aClean || ['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(aClean.toLowerCase())) return;
+        if (!aClean || isCleanCategory(aClean, '')) return;
         const isDietary = ['pork', 'beef', 'poultry', 'non-halal', 'vegetarian', 'vegan'].includes(aClean.toLowerCase());
         if (isDietary) {
           if (!selectedRestrictions.value.some(r => r.toLowerCase() === aClean.toLowerCase())) {
@@ -1301,8 +1439,10 @@ function openMappingModal(ingName, prefillCat = '', prefillType = 'allergen') {
 }
 
 async function handleSaveMapping() {
-  if (!mappingForm.value.ingredient_name) return;
+  const ingName = String(mappingForm.value.ingredient_name || '').trim();
+  if (!ingName || isSavingMapping.value) return;
 
+  mappingModalError.value = '';
   const categories = [];
   selectedAllergens.value.forEach(a => {
     categories.push({ name: a, type: 'allergen' });
@@ -1311,79 +1451,139 @@ async function handleSaveMapping() {
     categories.push({ name: r, type: 'dietary_restriction' });
   });
 
+  if (categories.length === 0) {
+    mappingModalError.value = 'Please select at least one applicable allergen or dietary restriction, or explicitly confirm Verified Safe (No Recorded Restrictions) after reviewing the ingredient.';
+    return;
+  }
+
   isSavingMapping.value = true;
   try {
-    if (categories.length === 0) {
-      // If none selected, mark safe
-      await handleVerifySafe();
-      return;
-    }
-
     await dataStore.saveIngredientMapping({
-      ingredient_name: mappingForm.value.ingredient_name,
+      ingredient_name: ingName,
       categories,
       composition: mappingForm.value.composition || null,
       sync_existing: true
     });
     isMappingModalOpen.value = false;
+    formError.value = '';
+    showToast(
+      'Ingredient Mapping Saved Successfully',
+      `${ingName} has been successfully mapped and verified.`,
+      'success'
+    );
   } catch (e) {
-    alert('Failed to save mappings: ' + (e.response?.data?.message || e.message));
+    mappingModalError.value = e.response?.data?.message || 'Unable to save the ingredient mapping. Please review the information and try again.';
+    showToast(
+      'Ingredient Mapping Failed',
+      'Unable to save the ingredient mapping. Please review the information and try again.',
+      'error'
+    );
   } finally {
     isSavingMapping.value = false;
   }
 }
 
 async function handleVerifySafe() {
-  if (!mappingForm.value.ingredient_name) return;
+  const ingName = String(mappingForm.value.ingredient_name || '').trim();
+  if (!ingName || isSavingMapping.value) return;
+
+  mappingModalError.value = '';
+  if (!confirmNoRestrictionsReview.value) {
+    mappingModalError.value = 'Please check the review confirmation box before marking this ingredient as having no recorded restrictions.';
+    return;
+  }
+
   isSavingMapping.value = true;
   try {
     selectedAllergens.value = [];
     selectedRestrictions.value = [];
     await dataStore.saveIngredientMapping({
-      ingredient_name: mappingForm.value.ingredient_name,
+      ingredient_name: ingName,
       categories: [{ name: 'No Restrictions', type: 'none' }],
-      composition: mappingForm.value.composition || 'Dietitian verified: No restrictions',
+      composition: mappingForm.value.composition || 'Dietitian verified: No recorded restrictions',
       sync_existing: true
     });
-    const inv = (inventoryItems.value || []).find(i => (i.name || '').toLowerCase().trim() === mappingForm.value.ingredient_name.toLowerCase().trim());
-    if (inv?.id) {
-      await dataStore.verifyIngredient(inv.id);
-    }
     isMappingModalOpen.value = false;
+    formError.value = '';
+    showToast(
+      'Ingredient Mapping Saved Successfully',
+      `${ingName} has been successfully mapped and verified.`,
+      'success'
+    );
   } catch (e) {
-    alert('Failed to mark verified safe: ' + (e.response?.data?.message || e.message));
+    mappingModalError.value = e.response?.data?.message || 'Unable to save the ingredient mapping. Please review the information and try again.';
+    showToast(
+      'Ingredient Mapping Failed',
+      'Unable to save the ingredient mapping. Please review the information and try again.',
+      'error'
+    );
   } finally {
     isSavingMapping.value = false;
   }
 }
 
 async function handleDeleteMapping(mappingId) {
-  if (!confirm('Are you sure you want to remove this restriction mapping?')) return;
+  const targetMap = (dataStore.ingredientMappings || []).find(m => m.id === mappingId);
+  const confirmed = await useDialog().confirm({
+    title: 'Delete Ingredient Mapping?',
+    message: `Are you sure you want to remove the "${targetMap?.category_name || 'selected'}" restriction mapping for "${mappingForm.value?.ingredient_name || 'this ingredient'}"?`,
+    description: 'Removing this mapping may require re-verifying the ingredient before saving dishes that use it.',
+    confirmText: 'Remove Mapping',
+    cancelText: 'Cancel',
+    variant: 'danger',
+    showConfirmIcon: true
+  });
+  if (!confirmed) return;
   isDeletingMapping.value = true;
+  mappingModalError.value = '';
   try {
-    const targetMap = (dataStore.ingredientMappings || []).find(m => m.id === mappingId);
     if (targetMap?.category_name) {
       const c = targetMap.category_name.toLowerCase();
       selectedAllergens.value = selectedAllergens.value.filter(a => a.toLowerCase() !== c);
       selectedRestrictions.value = selectedRestrictions.value.filter(r => r.toLowerCase() !== c);
     }
     await dataStore.deleteIngredientMapping(mappingId);
+    showToast(
+      'Ingredient Mapping Removed',
+      'The selected mapping record has been removed. Re-verify the ingredient before saving dishes.',
+      'info'
+    );
   } catch (e) {
-    alert('Failed to delete mapping: ' + (e.response?.data?.message || e.message));
+    mappingModalError.value = e.response?.data?.message || 'Unable to remove the ingredient mapping. Please try again.';
+    showToast(
+      'Ingredient Mapping Failed',
+      'Unable to save the ingredient mapping. Please review the information and try again.',
+      'error'
+    );
   } finally {
     isDeletingMapping.value = false;
   }
 }
 
 async function approveMapping(sug) {
+  if (!sug || isApprovingMapping.value) return;
   isApprovingMapping.value = true;
   try {
-    await dataStore.approveIngredientMapping({
+    const payload = {
       ingredient_name: sug.ingredient,
       category_name: sug.category
-    });
+    };
+    if (sug.mapping_id) {
+      payload.mapping_id = sug.mapping_id;
+    }
+    await dataStore.approveIngredientMapping(payload);
+    formError.value = '';
+    showToast(
+      'Ingredient Mapping Saved Successfully',
+      `${sug.ingredient} has been successfully mapped and verified.`,
+      'success'
+    );
   } catch (e) {
-    alert('Failed to approve mapping: ' + (e.response?.data?.message || e.message));
+    showToast(
+      'Ingredient Mapping Failed',
+      'Unable to save the ingredient mapping. Please review the information and try again.',
+      'error'
+    );
   } finally {
     isApprovingMapping.value = false;
   }
@@ -1411,80 +1611,29 @@ const restrictionRoots = {
 };
 
 function extractVariants(name) {
-  const norm = (name || '').toLowerCase().trim();
-  const variants = [norm];
-  const m = norm.match(/^(.*?)\s*\((.*?)\)$/);
-  if (m) {
-    if (m[1].trim() && !variants.includes(m[1].trim())) variants.push(m[1].trim());
-    if (m[2].trim() && !variants.includes(m[2].trim())) variants.push(m[2].trim());
-  }
-  return variants;
+  return extractIngredientNameVariants(name);
 }
 
 function getIngredientMappingSummary(name) {
-  if (!name || !name.trim()) {
-    return { label: 'Unspecified', badgeClass: 'bg-gray-100 text-gray-500 border-gray-200', isMapped: false };
-  }
-  const norm = name.toLowerCase().trim();
-  const variants = extractVariants(norm);
-
-  const inv = (inventoryItems.value || []).find(i => {
-    if (!i?.name) return false;
-    const invVars = extractVariants(i.name);
-    return variants.some(v => invVars.includes(v) || i.name.toLowerCase() === v);
-  });
-  const isInvVerified = inv ? !!(inv.isAllergenVerified || inv.is_allergen_verified) : false;
-
-  const mappings = (dataStore.ingredientMappings || []).filter(m =>
-    variants.includes((m.ingredient_name || '').toLowerCase().trim())
-  );
-
-  const confirmedMappings = mappings.filter(m => m.status === 'confirmed');
-
-  if (confirmedMappings.length > 0) {
-    const nonClean = confirmedMappings.filter(m =>
-      !['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes((m.category_name || '').toLowerCase().trim()) &&
-      m.category_type !== 'none'
-    );
-    if (nonClean.length > 0) {
-      const cats = nonClean.map(m => m.category_name).join(', ');
-      return {
-        label: `Mapped: ${cats}`,
-        badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
-        isMapped: true
-      };
-    }
-    return {
-      label: '✓ Verified Safe (No Restrictions)',
-      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      isMapped: true
-    };
-  }
-
-  if (isInvVerified) {
-    if (Array.isArray(inv.allergens) && inv.allergens.length > 0) {
-      const realAllergens = inv.allergens.filter(a => !['none', 'no restrictions', 'unrestricted', 'safe'].includes(a.toLowerCase()));
-      if (realAllergens.length > 0) {
-        return {
-          label: `Allergens: ${realAllergens.join(', ')}`,
-          badgeClass: 'bg-red-100 text-red-800 border-red-200',
-          isMapped: true
-        };
-      }
-    }
-    return {
-      label: '✓ Verified Safe',
-      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      isMapped: true
-    };
-  }
-
-  return {
-    label: 'None Recorded (Unrestricted)',
-    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-    isMapped: false
-  };
+  return evaluateIngredientMapping(name, inventoryItems.value, dataStore.ingredientMappings);
 }
+
+// ── Reactive Mandatory Recipe Mapping Summary & Save Button Guard ──────────
+const recipeMappingSummary = computed(() =>
+  evaluateRecipeMappingSummary(
+    form.value?.ingredients || [],
+    inventoryItems.value,
+    dataStore.ingredientMappings
+  )
+);
+
+const isDishFormReady = computed(() =>
+  canSubmitDishForm(form.value, inventoryItems.value, dataStore.ingredientMappings)
+);
+
+const isSaveButtonDisabled = computed(() =>
+  isSavingDish.value || recipeMappingSummary.value.hasBlockingIngredients || !isDishFormReady.value
+);
 
 // ── Smart Multi-Layered Allergen & Restriction Detection ───────────────────
 const allergenAnalysis = computed(() => {
@@ -1499,24 +1648,29 @@ const allergenAnalysis = computed(() => {
     const rawName = (ing.name || '').trim();
     if (!rawName) return;
 
-    const variants = extractVariants(rawName);
+    const variants = extractIngredientNameVariants(rawName);
     const primary = variants[0];
-    let matchedInMapping = false;
-    let matchedInInventory = false;
-    let isInvVerified = false;
+    const evalResult = evaluateIngredientMapping(rawName, invList, mappingsList);
+
+    if (!evalResult.isVerified && !unverifiedList.includes(rawName)) {
+      unverifiedList.push(rawName);
+    }
 
     // 1. Check persistent database mappings
-    const foundMappings = mappingsList.filter(m =>
-      variants.includes((m.ingredient_name || '').toLowerCase().trim())
-    );
+    const foundMappings = mappingsList.filter(m => {
+      const mName = normalizeIngredientName(m.ingredient_name);
+      if (mName && variants.includes(mName)) return true;
+      if (evalResult.matchedInventory?.id && m.ingredient_id && Number(m.ingredient_id) === Number(evalResult.matchedInventory.id)) {
+        return true;
+      }
+      return false;
+    });
 
     if (foundMappings.length > 0) {
       foundMappings.forEach(m => {
         if (m.status === 'confirmed') {
-          matchedInMapping = true;
           const cName = m.category_name;
-          const isCleanCat = ['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(cName.toLowerCase().trim()) || m.category_type === 'none';
-          if (!isCleanCat) {
+          if (!isCleanCategory(cName, m.category_type)) {
             if (!detectedMap[cName]) {
               detectedMap[cName] = {
                 name: cName,
@@ -1528,10 +1682,13 @@ const allergenAnalysis = computed(() => {
               detectedMap[cName].sources.push(rawName);
             }
           }
-        } else if (m.status === 'suggested') {
-          const exists = suggestedList.some(s => s.ingredient === rawName && s.category === m.category_name);
+        } else if (m.status === 'suggested' || m.status === 'needs_review') {
+          const exists = suggestedList.some(
+            s => s.ingredient.toLowerCase() === rawName.toLowerCase() && s.category.toLowerCase() === (m.category_name || '').toLowerCase()
+          );
           if (!exists) {
             suggestedList.push({
+              mapping_id: m.id,
               ingredient: rawName,
               category: m.category_name,
               type: m.category_type || 'allergen',
@@ -1542,56 +1699,40 @@ const allergenAnalysis = computed(() => {
       });
     }
 
-    // 2. Check inventory database items
-    const invItem = invList.find(i => {
-      if (!i || !i.name) return false;
-      const invVariants = extractVariants(i.name);
-      return variants.some(v => invVariants.includes(v) || i.name.toLowerCase() === v);
-    });
-
-    if (invItem) {
-      matchedInInventory = true;
-      isInvVerified = !!(invItem.isAllergenVerified || invItem.is_allergen_verified);
-      if (isInvVerified) {
-        if (Array.isArray(invItem.allergens) && invItem.allergens.length > 0) {
-          invItem.allergens.forEach(allergen => {
-            const aClean = allergen.trim();
-            if (!aClean || ['none', 'no restrictions', 'unrestricted', 'safe', 'clean'].includes(aClean.toLowerCase())) return;
-            const isRestriction = ['pork', 'beef', 'poultry'].includes(aClean.toLowerCase());
-            if (!detectedMap[aClean]) {
-              detectedMap[aClean] = {
-                name: aClean,
-                type: isRestriction ? 'dietary_restriction' : 'allergen',
-                sources: []
-              };
-            }
-            if (!detectedMap[aClean].sources.includes(invItem.name)) {
-              detectedMap[aClean].sources.push(invItem.name);
-            }
-          });
-        }
-        // If invItem is verified and allergens is empty, it is a confirmed clean item (e.g. Sitaw, Sayote, Rice)
-      } else {
-        // Not verified yet and no approved mapping
-        if (!matchedInMapping) {
-          if (!unverifiedList.includes(rawName)) {
-            unverifiedList.push(rawName);
+    // 2. Check verified inventory database items
+    const invItem = evalResult.matchedInventory;
+    if (invItem && (invItem.isAllergenVerified || invItem.is_allergen_verified)) {
+      if (Array.isArray(invItem.allergens) && invItem.allergens.length > 0) {
+        invItem.allergens.forEach(allergen => {
+          const aClean = String(allergen || '').trim();
+          if (!aClean || isCleanCategory(aClean, '')) return;
+          const isRestriction = ['pork', 'beef', 'poultry', 'non-halal', 'vegetarian', 'vegan'].includes(aClean.toLowerCase());
+          if (!detectedMap[aClean]) {
+            detectedMap[aClean] = {
+              name: aClean,
+              type: isRestriction ? 'dietary_restriction' : 'allergen',
+              sources: []
+            };
           }
-        }
+          if (!detectedMap[aClean].sources.includes(invItem.name)) {
+            detectedMap[aClean].sources.push(invItem.name);
+          }
+        });
       }
     }
 
-    // 3. Smart Root Word recognition (fallback if no confirmed mapping yet)
-    if (!matchedInMapping && !isInvVerified) {
+    // 3. Smart Root Word suggestion hints for unmapped/unverified ingredients (never auto-confirms!)
+    if (!evalResult.isVerified && primary) {
       let rootMatched = false;
 
-      // Check allergen roots
       for (const [cat, stems] of Object.entries(allergenRoots)) {
         for (const stem of stems) {
           const reg = new RegExp('\\b' + stem + '\\b', 'i');
           if (reg.test(primary)) {
             rootMatched = true;
-            const exists = suggestedList.some(s => s.ingredient === rawName && s.category === cat);
+            const exists = suggestedList.some(
+              s => s.ingredient.toLowerCase() === rawName.toLowerCase() && s.category.toLowerCase() === cat.toLowerCase()
+            );
             if (!exists) {
               suggestedList.push({
                 ingredient: rawName,
@@ -1606,14 +1747,15 @@ const allergenAnalysis = computed(() => {
         if (rootMatched) break;
       }
 
-      // Check restriction roots
       if (!rootMatched) {
         for (const [cat, stems] of Object.entries(restrictionRoots)) {
           for (const stem of stems) {
             const reg = new RegExp('\\b' + stem + '\\b', 'i');
             if (reg.test(primary)) {
               rootMatched = true;
-              const exists = suggestedList.some(s => s.ingredient === rawName && s.category === cat);
+              const exists = suggestedList.some(
+                s => s.ingredient.toLowerCase() === rawName.toLowerCase() && s.category.toLowerCase() === cat.toLowerCase()
+              );
               if (!exists) {
                 suggestedList.push({
                   ingredient: rawName,
@@ -1626,13 +1768,6 @@ const allergenAnalysis = computed(() => {
             }
           }
           if (rootMatched) break;
-        }
-      }
-
-      // If neither mapping, inventory, nor root matched
-      if (!rootMatched && !matchedInInventory) {
-        if (!unverifiedList.includes(rawName)) {
-          unverifiedList.push(rawName);
         }
       }
     }
@@ -2060,17 +2195,19 @@ function openEditModal(dish) {
   editingDish.value = dish;
   const ings = dish.ingredients ? dish.ingredients.map(i => ({ ...i })) : [];
 
-  // Determine which existing allergens are manual vs detected from ingredients
+  // Determine which existing allergens are manual vs detected from verified ingredient mappings
   const detectedFromIngs = [];
   ings.forEach(ing => {
-    const invItem = inventoryItems.value.find(i => i.name.toLowerCase() === (ing.name || '').trim().toLowerCase());
+    const evalResult = evaluateIngredientMapping(ing.name, inventoryItems.value, dataStore.ingredientMappings);
+    evalResult.categories.forEach(c => detectedFromIngs.push(c.toLowerCase()));
+    const invItem = evalResult.matchedInventory;
     if (invItem && Array.isArray(invItem.allergens)) {
-      invItem.allergens.forEach(a => detectedFromIngs.push(a.toLowerCase()));
+      invItem.allergens.forEach(a => detectedFromIngs.push(String(a).toLowerCase()));
     }
   });
 
   const dishAllergens = Array.isArray(dish.allergens) ? dish.allergens : [];
-  manualAllergens.value = dishAllergens.filter(a => !detectedFromIngs.includes(a.toLowerCase()));
+  manualAllergens.value = dishAllergens.filter(a => !detectedFromIngs.includes(String(a).toLowerCase()));
 
   form.value = {
     ...dish,
@@ -2086,13 +2223,28 @@ function openEditModal(dish) {
 }
 
 function closeModal() {
+  if (isSavingDish.value) return;
   isModalOpen.value = false;
   formError.value = '';
   setTimeout(() => { editingDish.value = null; }, 200);
 }
 
 async function handleSubmit() {
+  if (isSavingDish.value) return;
   formError.value = '';
+
+  // 1. Strict frontend guard: block whenever any recipe ingredient is unmapped or unverified
+  if (recipeMappingSummary.value.hasBlockingIngredients) {
+    bomOpen.value = true;
+    formError.value = 'Please map and verify all recipe ingredients before saving this dish.';
+    showToast(
+      'Ingredient Mapping Required',
+      'Please map and verify all recipe ingredients before saving this dish.',
+      'warning'
+    );
+    return;
+  }
+
   const missing = [];
   if (!form.value.name || !form.value.name.trim()) missing.push('Dish Name');
   if (!form.value.mealType) missing.push('Meal Type');
@@ -2100,32 +2252,181 @@ async function handleSubmit() {
   if (form.value.cost === '' || form.value.cost === null || isNaN(Number(form.value.cost)) || Number(form.value.cost) < 0) missing.push('Valid non-negative Cost');
   if (!form.value.dietCategories || form.value.dietCategories.length === 0) missing.push('at least one Diet Category');
 
+  const namedIngredients = (form.value.ingredients || []).filter(
+    (ing) => ing && String(ing.name || '').trim() !== ''
+  );
+  const validIngredients = namedIngredients.filter((ing) => Number(ing.qty) > 0);
+  if (namedIngredients.length === 0 || validIngredients.length !== namedIngredients.length) {
+    missing.push('at least one Recipe Ingredient (with name and quantity greater than 0)');
+    bomOpen.value = true;
+  }
+
   if (missing.length > 0) {
     formError.value = `Please fill in the required fields: ${missing.join(', ')}.`;
     return;
   }
 
+  const cleanPayload = {
+    ...form.value,
+    name: form.value.name.trim(),
+    ingredients: validIngredients.map((ing) => ({
+      ...ing,
+      name: String(ing.name).trim(),
+      qty: Number(ing.qty)
+    }))
+  };
+
+  const isUpdate = Boolean(editingDish.value);
+  const fallbackDishName = cleanPayload.name;
+
+  isSavingDish.value = true;
   try {
-    if (editingDish.value) {
-      await dataStore.updateDish(editingDish.value.id, form.value);
+    if (isUpdate) {
+      const updatedRecord = await dataStore.updateDish(editingDish.value.id, cleanPayload);
+      const savedDishName = updatedRecord?.name || fallbackDishName;
+      isSavingDish.value = false;
+      closeModal();
+      showToast(
+        'Dish Updated Successfully',
+        `${savedDishName} has been successfully updated and saved.`,
+        'success'
+      );
     } else {
-      await dataStore.addDish({ id: `D${String(dishes.value.length + 1).padStart(3, '0')}`, ...form.value });
+      const createdRecord = await dataStore.addDish({ id: `D${String(dishes.value.length + 1).padStart(3, '0')}`, ...cleanPayload });
+      const savedDishName = createdRecord?.name || fallbackDishName;
+      isSavingDish.value = false;
+      closeModal();
+      showToast(
+        'Dish Added Successfully',
+        `${savedDishName} has been successfully added and all recipe ingredient mappings have been verified.`,
+        'success'
+      );
     }
-    formSuccess.value = true;
-    setTimeout(() => { formSuccess.value = false; closeModal(); }, 1200);
   } catch (e) {
-    formError.value = e.response?.data?.message || 'Failed to save dish. Please check all required fields and try again.';
+    const errData = e.response?.data || {};
+    const isMappingBlock =
+      e.response?.status === 422 &&
+      (errData.code === 'INGREDIENT_MAPPING_REQUIRED' ||
+        (Array.isArray(errData.blocking_ingredients) && errData.blocking_ingredients.length > 0) ||
+        (Array.isArray(errData.unmapped_ingredients) && errData.unmapped_ingredients.length > 0) ||
+        (Array.isArray(errData.unverified_ingredients) && errData.unverified_ingredients.length > 0));
+
+    if (isMappingBlock) {
+      bomOpen.value = true;
+      formError.value = 'Please map and verify all recipe ingredients before saving this dish.';
+      showToast(
+        'Ingredient Mapping Required',
+        'Please map and verify all recipe ingredients before saving this dish.',
+        'warning'
+      );
+      // Sync latest backend verification status without discarding form entries
+      Promise.allSettled([
+        dataStore.fetchIngredients(),
+        dataStore.fetchIngredientMappings()
+      ]);
+    } else if (isUpdate) {
+      formError.value = errData.message || 'Unable to update the dish. Please try again.';
+      showToast(
+        'Dish Update Failed',
+        'Unable to update the dish. Please try again.',
+        'error'
+      );
+    } else {
+      const msg = errData.message || 'Failed to save dish. Please check all required fields and try again.';
+      formError.value = msg;
+      showToast(
+        'Dish Creation Failed',
+        msg,
+        'error'
+      );
+    }
+  } finally {
+    isSavingDish.value = false;
   }
 }
 
-async function deleteDish(id) {
-  const dish = dishes.value.find(d => d.id === id);
-  const label = dish ? `"${dish.name}"` : 'this dish';
-  if (!window.confirm(`Are you sure you want to delete ${label} from the Dish Menu?`)) return;
+// ── Custom Delete Dish Confirmation Modal State & Handlers ─────────────────
+const showDeleteConfirm = ref(false);
+const dishToDelete = ref(null);
+const isDeletingDish = ref(false);
+const deleteDishError = ref('');
+const deleteDishErrorVariant = ref('error');
+
+function openDeleteConfirm(dish) {
+  if (isDeletingDish.value || !dish) return;
+  dishToDelete.value = dish;
+  deleteDishError.value = '';
+  deleteDishErrorVariant.value = 'error';
+  showDeleteConfirm.value = true;
+}
+
+function closeDeleteConfirm() {
+  if (isDeletingDish.value) return;
+  showDeleteConfirm.value = false;
+  dishToDelete.value = null;
+  deleteDishError.value = '';
+  deleteDishErrorVariant.value = 'error';
+}
+
+async function handleConfirmDeleteDish() {
+  if (isDeletingDish.value || !dishToDelete.value) return;
+
+  const targetDish = dishToDelete.value;
+  isDeletingDish.value = true;
+  deleteDishError.value = '';
+  deleteDishErrorVariant.value = 'error';
+
   try {
-    await dataStore.deleteDish(id);
+    const result = await dataStore.deleteDish(targetDish.id);
+    const deletedDishName = result?.deleted_dish?.name || targetDish.name || 'Dish';
+
+    showDeleteConfirm.value = false;
+    dishToDelete.value = null;
+    deleteDishError.value = '';
+
+    showToast(
+      'Dish Deleted Successfully',
+      `${deletedDishName} has been successfully removed from the Dish Menu.`,
+      'success'
+    );
   } catch (e) {
-    alert(e.response?.data?.message || 'Failed to delete dish.');
+    const status = e.response?.status;
+    const errData = e.response?.data || {};
+    const errMessage = errData.message || '';
+    const errDetail = errData.detail || '';
+
+    const isDependencyRestricted =
+      status === 422 &&
+      (errData.code === 'DISH_HAS_DEPENDENCIES' ||
+        (Array.isArray(errData.dependencies) && errData.dependencies.length > 0) ||
+        errMessage.toLowerCase().includes('associated with existing') ||
+        errMessage.toLowerCase().includes('referenced in'));
+
+    if (isDependencyRestricted) {
+      deleteDishErrorVariant.value = 'warning';
+      deleteDishError.value = errDetail
+        ? `This dish is currently associated with existing meal records and cannot be deleted. ${errDetail}`
+        : (errMessage || 'This dish is currently associated with existing meal records and cannot be deleted.');
+
+      showToast(
+        'Dish Cannot Be Deleted',
+        errDetail
+          ? `This dish is currently associated with existing meal records and cannot be deleted. ${errDetail}`
+          : 'This dish is currently associated with existing meal records and cannot be deleted.',
+        'warning'
+      );
+    } else {
+      deleteDishErrorVariant.value = 'error';
+      deleteDishError.value = errMessage || 'Unable to delete the dish. Please try again.';
+
+      showToast(
+        'Dish Deletion Failed',
+        'Unable to delete the dish. Please try again.',
+        'error'
+      );
+    }
+  } finally {
+    isDeletingDish.value = false;
   }
 }
 

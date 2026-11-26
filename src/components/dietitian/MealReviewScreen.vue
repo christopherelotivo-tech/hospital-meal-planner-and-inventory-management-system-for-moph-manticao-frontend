@@ -36,14 +36,6 @@
         </button>
         <button
           type="button"
-          @click="printReviewRoster"
-          class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-all shadow-sm"
-        >
-          <Printer :size="14" class="text-gray-500" />
-          <span>Print Audit Sheet</span>
-        </button>
-        <button
-          type="button"
           @click="refreshData"
           :disabled="isRefreshing"
           class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-50"
@@ -230,17 +222,7 @@
           <span>Proceed All ({{ eligibleToProceedCount }})</span>
         </button>
 
-        <!-- Print Audit Sheet & Refresh -->
-        <button
-          type="button"
-          @click="printReviewRoster"
-          class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-all shadow-sm shrink-0 cursor-pointer"
-          title="Print official patient audit roster"
-        >
-          <Printer :size="13" class="text-gray-500" />
-          <span>Print</span>
-        </button>
-
+        <!-- Refresh -->
         <button
           type="button"
           @click="refreshData"
@@ -792,7 +774,7 @@
       <div
         v-if="editingRow"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto"
-        @click.self="closeQuickEdit"
+        @mousedown.self="closeQuickEdit"
       >
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-gray-200 my-6">
           <!-- Modal Header -->
@@ -1147,6 +1129,11 @@
 import { ref, computed, onMounted, onActivated, watch } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
+import { useDialog } from '@/composables/useDialog';
+import { useToast } from '@/composables/useToast';
+
+const dialog = useDialog();
+const toast = useToast();
 import api from '@/utils/api';
 import {
   evaluateDishConflicts,
@@ -1493,9 +1480,7 @@ async function refreshData() {
   } catch (err) {
     console.error('Failed refreshing review data:', err);
   } finally {
-    setTimeout(() => {
-      isRefreshing.value = false;
-    }, 400);
+    isRefreshing.value = false;
   }
 }
 
@@ -1522,13 +1507,26 @@ async function handleProceed(row) {
     proceededKeys.value.add(key);
     saveProceededState();
 
-    proceedToast.value = `Tray for ${row.patient.name} approved & proceeded! Editing is now locked.`;
-    setTimeout(() => {
-      proceedToast.value = '';
-    }, 3000);
+    toast.success(
+      'Production Dispatched Successfully',
+      `Meal tray for ${row.patient.name} has been approved and dispatched to kitchen production.`
+    );
   } catch (err) {
     console.error('Failed to proceed meal:', err);
-    alert(err.response?.data?.message || `Failed to proceed meal tray for ${row.patient.name}. Please resolve any issues and try again.`);
+    if (err.response?.status === 422 && err.response?.data?.message) {
+      await dialog.warning({
+        title: 'Unable to Proceed Meal Tray',
+        message: err.response.data.message,
+        variant: 'danger',
+        confirmText: 'OK',
+        blocking: true
+      });
+    } else {
+      toast.error(
+        'Production Dispatch Failed',
+        'Unable to dispatch the meal tray to kitchen production. Please try again.'
+      );
+    }
   } finally {
     isProceeding.value = false;
   }
@@ -1538,9 +1536,17 @@ async function handleProceed(row) {
 // Clinical Conflict Detection — checks BOTH allergies AND dietary restrictions
 // Uses evaluateDishConflicts from conflictChecker.js
 // ─────────────────────────────────────────────────────────────────────────
+const dishesByName = computed(() => {
+  const map = new Map();
+  for (const d of (dataStore.dishes || [])) {
+    if (d && d.name) map.set(d.name, d);
+  }
+  return map;
+});
+
 function getDishConflictResult(dishName, patientAllergies, patientRestrictions) {
   if (!dishName) return null;
-  const dish = dataStore.dishes.find(d => d.name === dishName);
+  const dish = dishesByName.value.get(dishName);
   if (!dish) return null;
   const inventory = dataStore.inventory || [];
   const mappings = dataStore.ingredientMappings || [];
@@ -1933,16 +1939,29 @@ async function executeProceedAll() {
     });
     saveProceededState();
 
-    proceedToast.value = `All ${count} ready meal trays approved & proceeded! Modifications are now locked.`;
-    setTimeout(() => {
-      proceedToast.value = '';
-    }, 3500);
+    toast.success(
+      'Production Dispatched Successfully',
+      `All ${count} ready meal tray(s) have been approved and dispatched to kitchen production.`
+    );
 
     closeProceedAllModal();
   } catch (err) {
     console.error('Failed to proceed all meals:', err);
-    alert(err.response?.data?.message || 'Failed to proceed meals to kitchen production. Please check for safety conflicts or incomplete trays.');
     closeProceedAllModal();
+    if (err.response?.status === 422 && err.response?.data?.message) {
+      await dialog.warning({
+        title: 'Unable to Proceed Meals',
+        message: err.response.data.message,
+        variant: 'danger',
+        confirmText: 'OK',
+        blocking: true
+      });
+    } else {
+      toast.error(
+        'Production Dispatch Failed',
+        'Unable to dispatch the production records. Please try again.'
+      );
+    }
   } finally {
     isProceedingAll.value = false;
   }
@@ -1982,17 +2001,23 @@ async function executeSaveQuickEdit() {
 
   try {
     await dataStore.addMealAssignment(assignmentPayload);
-    modalSuccess.value = true;
-    proceedToast.value = `Meal tray for ${assignmentPayload.patientName} saved successfully!`;
-    setTimeout(() => {
-      closeQuickEdit();
-    }, 800);
-    setTimeout(() => {
-      proceedToast.value = '';
-    }, 3500);
+    closeQuickEdit();
+    toast.success(
+      'Meals Updated Successfully',
+      "The patient's meal assignment has been successfully updated."
+    );
   } catch (err) {
     console.error('Failed to quick edit meal:', err);
-    modalError.value = err.response?.data?.message || 'Failed to update meal assignment.';
+    if (err?.isTimeout) {
+      modalError.value = 'The request timed out before a confirmation was received. Checking current assignment status — please verify before retrying.';
+      dataStore.fetchMealAssignments(selectedDate.value);
+    } else {
+      modalError.value = err.response?.data?.message || 'Unable to update the meal assignment. Please try again.';
+    }
+    toast.error(
+      'Meal Update Failed',
+      'Unable to update the meal assignment. Please try again.'
+    );
   }
 }
 
@@ -2030,9 +2055,10 @@ function getMealOptions(mealType, compKey) {
 }
 
 function calcSingleMealCost(carbName, proteinName, sideName, portion = 1.0) {
-  const c = dataStore.dishes.find(d => d.name === carbName)?.cost || 0;
-  const p = dataStore.dishes.find(d => d.name === proteinName)?.cost || 0;
-  const s = dataStore.dishes.find(d => d.name === sideName)?.cost || 0;
+  const map = dishesByName.value;
+  const c = map.get(carbName)?.cost || 0;
+  const p = map.get(proteinName)?.cost || 0;
+  const s = map.get(sideName)?.cost || 0;
   return (c + p + s) * portion;
 }
 
@@ -2068,11 +2094,19 @@ async function loadReviewData() {
       proceedToast.value = '';
     }, 4500);
   }
-  await Promise.all([
-    dataStore.fetchDishes(),
-    dataStore.fetchPatients(),
-    dataStore.fetchMealAssignments(selectedDate.value)
-  ]);
+  const fetches = [];
+  if (!dataStore.dishes || dataStore.dishes.length === 0) {
+    fetches.push(dataStore.fetchDishes());
+  }
+  if (!dataStore.patients || dataStore.patients.length === 0) {
+    fetches.push(dataStore.fetchPatients());
+  }
+  if (dataStore.activeMealDate !== selectedDate.value || !dataStore.mealAssignments || dataStore.mealAssignments.length === 0) {
+    fetches.push(dataStore.fetchMealAssignments(selectedDate.value));
+  }
+  if (fetches.length > 0) {
+    await Promise.all(fetches);
+  }
 }
 
 onMounted(async () => {
