@@ -2,17 +2,17 @@
   <div class="space-y-6">
     <!-- Header Summary cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex items-center space-x-4">
-        <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
+      <div class="bg-emerald-50/35 rounded-2xl p-5 border border-emerald-200/70 shadow-sm flex items-center space-x-4">
+        <div class="w-10 h-10 rounded-lg bg-white/90 border border-emerald-100 flex items-center justify-center text-emerald-600">
           <Users :size="20" />
         </div>
         <div>
-          <h3 class="text-2xl font-bold text-green-700 leading-none mb-1">{{ totalPatients }}</h3>
+          <h3 class="text-2xl font-bold text-emerald-700 leading-none mb-1">{{ totalPatients }}</h3>
           <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Active Patient Profiles</p>
         </div>
       </div>
-      <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex items-center space-x-4">
-        <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+      <div class="bg-blue-50/35 rounded-2xl p-5 border border-blue-200/70 shadow-sm flex items-center space-x-4">
+        <div class="w-10 h-10 rounded-lg bg-white/90 border border-blue-100 flex items-center justify-center text-blue-600">
           <User :size="20" />
         </div>
         <div>
@@ -20,8 +20,8 @@
           <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Male Patients</p>
         </div>
       </div>
-      <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex items-center space-x-4">
-        <div class="w-10 h-10 rounded-lg bg-pink-50 flex items-center justify-center text-pink-600">
+      <div class="bg-pink-50/35 rounded-2xl p-5 border border-pink-200/70 shadow-sm flex items-center space-x-4">
+        <div class="w-10 h-10 rounded-lg bg-white/90 border border-pink-100 flex items-center justify-center text-pink-600">
           <User :size="20" />
         </div>
         <div>
@@ -105,7 +105,7 @@
 
               <!-- Ward -->
               <td class="px-6 py-4 align-top text-left">
-                <span class="text-xs font-medium text-gray-700 leading-snug block text-left">
+                <span class="text-xs font-semibold text-gray-800 leading-snug block text-left">
                   {{ p.ward || p.room || 'N/A' }}
                 </span>
               </td>
@@ -118,17 +118,18 @@
               <!-- Diet Prescription & Allergies -->
               <td class="px-6 py-4 align-top">
                 <div v-if="getPatientPrescription(p.id)" class="space-y-1">
-                  <div class="inline-flex items-center text-xs font-semibold text-gray-800">
+                  <div class="flex items-center text-xs font-semibold text-gray-800">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
                     <span>{{ getPatientPrescription(p.id).dietType }}</span>
                   </div>
-                  <div v-if="getPatientPrescription(p.id).allergies?.length" class="flex flex-wrap gap-1 mt-1">
-                    <span 
-                      v-for="a in getPatientPrescription(p.id).allergies" 
-                      :key="a" 
-                      class="text-[10px] bg-red-50 text-red-700 px-1.5 py-0.5 rounded font-semibold border border-red-200"
-                    >
-                      🚫 {{ a }}
+                  <div
+                    v-if="getPatientPrescription(p.id).allergies?.length"
+                    class="flex items-center text-[11px] font-medium text-red-600 max-w-[210px]"
+                    :title="'Allergies: ' + getPatientPrescription(p.id).allergies.join(', ')"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-red-500 mr-1.5 shrink-0"></span>
+                    <span class="truncate">
+                      {{ getPatientPrescription(p.id).allergies.slice(0, 2).join(', ') }}<span v-if="getPatientPrescription(p.id).allergies.length > 2" class="text-red-500 font-semibold"> +{{ getPatientPrescription(p.id).allergies.length - 2 }} more</span>
                     </span>
                   </div>
                 </div>
@@ -173,53 +174,51 @@
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col" @click.stop>
           
           <!-- Modal Header -->
-          <div class="px-6 md:px-8 py-5 border-b border-gray-150 flex justify-between items-center bg-gray-50 shrink-0">
+          <div class="px-6 md:px-8 py-5 border-b border-gray-200/80 flex justify-between items-center bg-white shrink-0">
             <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+              <div class="w-10 h-10 rounded-full bg-[#f3faf5] text-[#3b8c66] border border-[#cfe8d7] flex items-center justify-center font-bold">
                 <User :size="20" />
               </div>
               <div>
-                <div class="flex items-center space-x-2">
-                  <h2 class="text-xl font-bold text-gray-900">
+                <div class="flex items-center space-x-2.5">
+                  <h2 class="text-lg font-bold text-gray-900">
                     Patient Medical Profile
                   </h2>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                    <Lock :size="10" class="mr-1" /> Read-Only
+                  <span class="inline-flex items-center text-xs font-semibold text-blue-600">
+                    <Lock :size="12" class="mr-1" /> Read-Only
                   </span>
                 </div>
-                <p class="text-xs text-gray-500 mt-0.5 font-semibold">
+                <p class="text-xs text-gray-500 mt-0.5 font-medium">
                   {{ selectedPatient?.name }} • ID: {{ selectedPatient?.id }} • {{ selectedPatient?.ward || selectedPatient?.room }}
                 </p>
               </div>
             </div>
             <button @click="closeModal" class="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100">
-              <X :size="22" />
+              <X :size="20" />
             </button>
           </div>
 
-          <!-- Modal Body (Prominent Doctor's Orders + Clinical Data) -->
-          <div class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-gray-50/40 space-y-6">
+          <!-- Modal Body (Minimalist Clinical Profile) -->
+          <div class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-slate-50/60 space-y-5">
             
-            <!-- SECTION 1: PROMINENT DOCTOR'S DIET PRESCRIPTION & CLINICAL ORDERS -->
-            <section class="bg-white rounded-2xl p-5 border-2 border-emerald-400/80 shadow-xs space-y-4">
-              <div class="flex items-center justify-between pb-3 border-b border-gray-150">
-                <div class="flex items-center space-x-2">
-                  <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <Stethoscope :size="16" />
-                  </div>
-                  <div>
-                    <h3 class="text-xs font-black text-gray-900 uppercase tracking-wider">
-                      Doctor's Dietary Prescription & Orders
-                    </h3>
-                    <p class="text-[10px] text-gray-500 font-medium">Licensed Physician Clinical Directives (Read-Only Access)</p>
-                  </div>
+            <!-- SECTION 1: DOCTOR'S DIET PRESCRIPTION & CLINICAL ORDERS -->
+            <section class="bg-white rounded-2xl p-5 border border-gray-200/90 shadow-xs space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                <div>
+                  <h3 class="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center">
+                    <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-2 shrink-0"></span>
+                    Doctor's Dietary Prescription & Orders
+                  </h3>
+                  <p class="text-[11px] text-gray-500 mt-0.5 pl-4">Licensed Physician Clinical Directives (Read-Only Access)</p>
                 </div>
                 <div class="flex items-center space-x-2">
-                  <span v-if="selectedPrescription" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                    ✓ Active Physician Order
+                  <span v-if="selectedPrescription" class="inline-flex items-center text-xs font-semibold text-gray-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
+                    Active Physician Order
                   </span>
-                  <span v-else class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                    ⚠ Pending Doctor Prescription
+                  <span v-else class="inline-flex items-center text-xs font-semibold text-amber-700">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>
+                    Pending Prescription
                   </span>
                 </div>
               </div>
@@ -227,79 +226,83 @@
               <!-- Case A: Active Prescription Exists -->
               <div v-if="selectedPrescription" class="space-y-4">
                 
-                <!-- Primary Diet Order Card -->
-                <div class="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl">
-                  <div class="flex items-center justify-between">
+                <!-- Primary Diet Order Card (Single Soft Mint Accent) -->
+                <div class="p-4 bg-[#f3faf5] border border-[#cfe8d7] rounded-xl">
+                  <div class="flex items-center justify-between gap-4">
                     <div>
-                      <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wide">Primary Diet Prescription</span>
-                      <h4 class="text-lg font-black text-emerald-950 mt-0.5">
+                      <span class="text-[10px] font-bold text-[#2f7353] uppercase tracking-wider">Primary Diet Prescription</span>
+                      <h4 class="text-lg font-bold text-gray-900 mt-0.5">
                         {{ selectedPrescription.dietType }}
                       </h4>
                     </div>
                     <div class="text-right">
-                      <span class="text-[10px] font-semibold text-gray-500 block">Attending Physician</span>
-                      <span class="text-xs font-bold text-gray-800">{{ selectedPrescription.doctorName || selectedPatient?.physician }}</span>
+                      <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block">Attending Physician</span>
+                      <span class="text-xs font-semibold text-gray-900">{{ selectedPrescription.doctorName || selectedPatient?.physician }}</span>
                     </div>
                   </div>
-                  <div class="mt-2 pt-2 border-t border-emerald-100 flex items-center justify-between text-[11px] text-emerald-800">
-                    <span>Prescribed on: <strong>{{ formatDateTime(selectedPrescription.createdAt) }}</strong></span>
-                    <span class="font-semibold text-emerald-700 flex items-center">
-                      <Lock :size="11" class="mr-1" /> Read-Only Clinical Order
+                  <div class="mt-2.5 pt-2.5 border-t border-[#d9eee0] flex items-center justify-between text-[11px] text-gray-600">
+                    <span>Prescribed on: <strong class="text-gray-800">{{ formatDateTime(selectedPrescription.createdAt) }}</strong></span>
+                    <span class="font-semibold text-blue-600 inline-flex items-center">
+                      <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5 shrink-0"></span>
+                      Read-Only Clinical Order
                     </span>
                   </div>
                 </div>
 
-                <!-- Patient Allergies (Hard Block Alert) -->
-                <div class="p-4 bg-red-50 border-2 border-red-200 rounded-xl">
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-red-800 flex items-center">
-                      <AlertTriangle :size="14" class="mr-1.5 text-red-600" />
-                      Patient Allergies (Dishes Strictly Blocked):
-                    </span>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-800">
-                      {{ selectedPrescription.allergies?.length || 0 }} Reported
-                    </span>
+                <!-- Allergies & Restrictions (Clean Minimalist Side-by-Side Cards with Colored Dots) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <!-- Patient Allergies -->
+                  <div class="p-4 bg-white border border-gray-200 rounded-xl">
+                    <div class="flex items-center justify-between mb-2.5">
+                      <span class="text-[11px] font-bold text-red-600 uppercase tracking-wider">
+                        Patient Allergies
+                      </span>
+                      <span class="text-[11px] font-medium text-gray-400">
+                        {{ selectedPrescription.allergies?.length || 0 }} reported
+                      </span>
+                    </div>
+                    <div v-if="selectedPrescription.allergies?.length > 0" class="flex flex-wrap gap-x-4 gap-y-1.5">
+                      <span 
+                        v-for="allergy in selectedPrescription.allergies" 
+                        :key="allergy" 
+                        class="inline-flex items-center text-xs font-semibold text-red-700"
+                      >
+                        <span class="w-2 h-2 rounded-full bg-red-500 mr-1.5 shrink-0"></span>
+                        {{ allergy }}
+                      </span>
+                    </div>
+                    <p v-else class="text-xs text-gray-400 italic">No specific food allergies reported.</p>
                   </div>
-                  <div v-if="selectedPrescription.allergies?.length > 0" class="flex flex-wrap gap-2">
-                    <span 
-                      v-for="allergy in selectedPrescription.allergies" 
-                      :key="allergy" 
-                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-800 border border-red-300 shadow-2xs"
-                    >
-                      🚫 {{ allergy }}
-                    </span>
-                  </div>
-                  <p v-else class="text-xs text-gray-500 italic">No specific food allergies reported by physician.</p>
-                </div>
 
-                <!-- Dietary Restrictions -->
-                <div class="p-4 bg-amber-50/80 border border-amber-200 rounded-xl">
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-amber-900 flex items-center">
-                      <AlertCircle :size="14" class="mr-1.5 text-amber-600" />
-                      Dietary Restrictions:
-                    </span>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
-                      {{ selectedPrescription.restrictions?.length || 0 }} Active
-                    </span>
+                  <!-- Dietary Restrictions -->
+                  <div class="p-4 bg-white border border-gray-200 rounded-xl">
+                    <div class="flex items-center justify-between mb-2.5">
+                      <span class="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
+                        Dietary Restrictions
+                      </span>
+                      <span class="text-[11px] font-medium text-gray-400">
+                        {{ selectedPrescription.restrictions?.length || 0 }} active
+                      </span>
+                    </div>
+                    <div v-if="selectedPrescription.restrictions?.length > 0" class="flex flex-wrap gap-x-4 gap-y-1.5">
+                      <span 
+                        v-for="restriction in selectedPrescription.restrictions" 
+                        :key="restriction" 
+                        class="inline-flex items-center text-xs font-semibold text-gray-800"
+                      >
+                        <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>
+                        {{ restriction }}
+                      </span>
+                    </div>
+                    <p v-else class="text-xs text-gray-400 italic">No dietary restrictions specified.</p>
                   </div>
-                  <div v-if="selectedPrescription.restrictions?.length > 0" class="flex flex-wrap gap-2">
-                    <span 
-                      v-for="restriction in selectedPrescription.restrictions" 
-                      :key="restriction" 
-                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300"
-                    >
-                      ⚠️ {{ restriction }}
-                    </span>
-                  </div>
-                  <p v-else class="text-xs text-gray-500 italic">No dietary restrictions specified.</p>
                 </div>
 
                 <!-- Physician Medical Orders & Feeding Instructions Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <!-- Medical Orders -->
-                  <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
-                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1.5">
+                  <div class="p-4 bg-slate-50/70 border border-gray-200/80 rounded-xl">
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
                       Physician's Medical Orders
                     </span>
                     <ul
@@ -311,23 +314,23 @@
                         :key="`profile-order-${oIdx}`"
                         class="flex items-start gap-1.5 leading-relaxed"
                       >
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#3b8c66] mt-1.5 shrink-0"></span>
                         <span>
                           <strong class="font-semibold text-gray-900">{{ order.name }}</strong>
                           <span v-if="order.details" class="text-gray-700"> — {{ order.details }}</span>
                         </span>
                       </li>
                     </ul>
-                    <p v-else class="text-xs font-medium text-gray-800 leading-relaxed italic">
+                    <p v-else class="text-xs font-medium text-gray-700 leading-relaxed">
                       {{ selectedPrescription.medicalOrders || 'No special medical orders recorded.' }}
                     </p>
                   </div>
                   <!-- Feeding Instructions -->
-                  <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
-                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">
+                  <div class="p-4 bg-slate-50/70 border border-gray-200/80 rounded-xl">
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">
                       Feeding & Texture Instructions
                     </span>
-                    <p class="text-xs font-medium text-gray-800 leading-relaxed italic">
+                    <p class="text-xs font-medium text-gray-700 leading-relaxed">
                       {{ selectedPrescription.feedingInstructions || 'Standard portion sizes and textures.' }}
                     </p>
                   </div>
@@ -336,15 +339,15 @@
               </div>
 
               <!-- Case B: No Prescription Yet -->
-              <div v-else class="p-4 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 space-y-2">
-                <div class="flex items-start space-x-2">
-                  <AlertTriangle :size="18" class="text-amber-600 shrink-0 mt-0.5" />
+              <div v-else class="p-4 bg-slate-50 border border-gray-200 rounded-xl text-gray-700 space-y-1.5">
+                <div class="flex items-start space-x-2.5">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
                   <div>
-                    <h4 class="text-sm font-bold">No Active Diet Prescription Found</h4>
-                    <p class="text-xs mt-1 text-amber-800 leading-relaxed">
-                      The attending physician (<strong>{{ selectedPatient?.physician || 'Doctor' }}</strong>) has not yet submitted an official diet order for this patient.
+                    <h4 class="text-xs font-bold text-gray-900">No Active Diet Prescription Found</h4>
+                    <p class="text-xs mt-1 text-gray-600 leading-relaxed">
+                      The attending physician (<strong class="text-gray-800">{{ selectedPatient?.physician || 'Doctor' }}</strong>) has not yet submitted an official diet order for this patient.
                     </p>
-                    <p class="text-[11px] mt-1 text-amber-700 italic">
+                    <p class="text-[11px] mt-1 text-gray-500">
                       Dietary staff have read-only access and cannot author prescriptions. Meals will default to Normal/Regular Diet until ordered by the doctor.
                     </p>
                   </div>
@@ -353,67 +356,67 @@
             </section>
 
             <!-- SECTION 2: CLINICAL & ANTHROPOMETRIC DETAILS -->
-            <section class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
-              <h3 class="text-xs font-black text-gray-800 uppercase tracking-wider flex items-center">
-                <span class="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
+            <section class="bg-white rounded-2xl p-5 border border-gray-200/90 shadow-xs space-y-4">
+              <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center">
+                <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-2"></span>
                 Clinical & Anthropometric Data
               </h3>
               
-              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                 <!-- Attending Doctor -->
-                <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div class="sm:col-span-2 p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
                   <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Attending Physician</span>
-                  <p class="font-bold text-gray-900 mt-0.5">{{ selectedPatient?.physician || 'Not assigned' }}</p>
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">{{ selectedPatient?.physician || 'Not assigned' }}</p>
                 </div>
 
                 <!-- Chief Complaint -->
-                <div class="sm:col-span-2 p-3 bg-amber-50/70 rounded-xl border border-amber-200">
-                  <span class="block text-[10px] font-bold text-amber-700 uppercase tracking-wide">Chief Complaint *</span>
-                  <p class="font-bold text-amber-950 mt-0.5">{{ selectedPatient?.chiefComplaint || 'None Reported' }}</p>
-                  <p v-if="selectedPatient?.chiefComplaintDetails" class="text-xs text-amber-800 mt-0.5">Details: {{ selectedPatient.chiefComplaintDetails }}</p>
+                <div class="sm:col-span-2 p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
+                  <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Chief Complaint *</span>
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">{{ selectedPatient?.chiefComplaint || 'None Reported' }}</p>
+                  <p v-if="selectedPatient?.chiefComplaintDetails" class="text-[11px] text-gray-600 mt-0.5">Details: {{ selectedPatient.chiefComplaintDetails }}</p>
                 </div>
 
                 <!-- Primary Admitting Diagnosis -->
-                <div class="sm:col-span-2 p-3 bg-emerald-50/70 rounded-xl border border-emerald-200">
-                  <span class="block text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Primary Admitting Diagnosis *</span>
-                  <p class="font-bold text-emerald-950 mt-0.5">{{ selectedPatient?.condition || 'Under observation' }}</p>
+                <div class="sm:col-span-2 p-3 bg-[#f3faf5] rounded-xl border border-[#cfe8d7]">
+                  <span class="block text-[10px] font-bold text-[#2f7353] uppercase tracking-wide">Primary Admitting Diagnosis *</span>
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">{{ selectedPatient?.condition || 'Under observation' }}</p>
                 </div>
 
                 <!-- Additional Diagnosis -->
-                <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
-                  <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Additional Diagnosis (Co-morbidities)</span>
-                  <p class="font-bold text-gray-900 mt-0.5">{{ selectedPatient?.comorbidities || 'None' }}</p>
+                <div class="sm:col-span-2 p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Additional Diagnosis (Co-morbidities)</span>
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">{{ selectedPatient?.comorbidities || 'None' }}</p>
                 </div>
 
                 <!-- Symptoms -->
-                <div class="sm:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
-                  <span class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Symptoms</span>
-                  <p class="font-bold text-gray-900 mt-0.5">{{ selectedPatient?.symptoms || 'None Reported' }}</p>
+                <div class="sm:col-span-2 p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
+                  <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Symptoms</span>
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">{{ selectedPatient?.symptoms || 'None Reported' }}</p>
                 </div>
 
                 <!-- Height -->
-                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div class="p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
                   <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Height</span>
-                  <p class="font-bold text-gray-800 mt-0.5">
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">
                     {{ selectedPatient?.height ? selectedPatient.height + ' cm' : 'Not recorded' }}
                   </p>
                 </div>
 
                 <!-- Weight -->
-                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div class="p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
                   <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Weight</span>
-                  <p class="font-bold text-gray-800 mt-0.5">
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">
                     {{ selectedPatient?.weight ? selectedPatient.weight + ' kg' : 'Not recorded' }}
                   </p>
                 </div>
 
                 <!-- Calculated BMI -->
-                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div class="p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
                   <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Calculated BMI</span>
                   <div v-if="calculateBMI(selectedPatient?.height, selectedPatient?.weight)" class="flex items-center space-x-1.5 mt-0.5">
-                    <span class="font-black text-gray-900">{{ calculateBMI(selectedPatient?.height, selectedPatient?.weight).value }}</span>
+                    <span class="font-bold text-gray-900 text-xs">{{ calculateBMI(selectedPatient?.height, selectedPatient?.weight).value }}</span>
                     <span 
-                      class="text-[10px] font-bold px-1.5 py-0.2 rounded"
+                      class="text-[10px] font-semibold px-1.5 py-0.5 rounded"
                       :class="calculateBMI(selectedPatient?.height, selectedPatient?.weight).colorClass"
                     >
                       {{ calculateBMI(selectedPatient?.height, selectedPatient?.weight).label }}
@@ -423,29 +426,29 @@
                 </div>
 
                 <!-- Blood Type -->
-                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div class="p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
                   <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Blood Type</span>
-                  <p class="font-bold text-red-700 mt-0.5">{{ selectedPatient?.bloodType || 'N/A' }}</p>
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">{{ selectedPatient?.bloodType || 'N/A' }}</p>
                 </div>
               </div>
             </section>
 
             <!-- SECTION 3: WARD & ADMISSION DETAILS -->
-            <section class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm space-y-4">
-              <h3 class="text-xs font-black text-gray-800 uppercase tracking-wider flex items-center">
-                <span class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
+            <section class="bg-white rounded-2xl p-5 border border-gray-200/90 shadow-xs space-y-4">
+              <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center">
+                <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-2"></span>
                 Ward & Admission Record
               </h3>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                <div class="p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
                   <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Ward / Room Location</span>
-                  <p class="font-bold text-green-700 mt-0.5">{{ selectedPatient?.ward || selectedPatient?.room || 'N/A' }}</p>
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">{{ selectedPatient?.ward || selectedPatient?.room || 'N/A' }}</p>
                 </div>
-                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div class="p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
                   <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Date & Time Admitted</span>
-                  <p class="font-bold text-gray-800 mt-0.5">{{ selectedPatient ? formatDateTime(selectedPatient.admissionDate) : '' }}</p>
+                  <p class="font-semibold text-gray-900 mt-0.5 text-xs">{{ selectedPatient ? formatDateTime(selectedPatient.admissionDate) : '' }}</p>
                 </div>
-                <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div class="p-3 bg-slate-50/70 rounded-xl border border-gray-200/70">
                   <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Admission Type & Status</span>
                   <p class="font-semibold text-gray-800 mt-0.5">
                     {{ selectedPatient?.admissionType || 'Regular' }} ({{ selectedPatient?.status }})

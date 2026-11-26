@@ -20,22 +20,22 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
       
       <!-- Card 1: Tray Delivery Tracker -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-violet-500">
+      <div class="bg-violet-50/35 rounded-xl shadow-sm border border-violet-200/70 p-5 flex flex-col justify-center">
         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Tray Delivery Tracker ({{ selectedTab.charAt(0).toUpperCase() + selectedTab.slice(1) }})</p>
         <h3 class="text-2xl font-bold text-slate-800 mb-3">Served: {{ servedCount }} / {{ totalMeals }} Meals ({{ completionPercentage }}%)</h3>
-        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+        <div class="w-full bg-white/80 h-2 rounded-full overflow-hidden border border-violet-100">
           <div class="bg-violet-500 h-full rounded-full transition-all duration-500" :style="`width: ${completionPercentage}%`"></div>
         </div>
       </div>
 
       <!-- Card 2: Pending Distribution -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-violet-50/35 rounded-xl shadow-sm border border-violet-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Pending Distribution ({{ selectedTab.charAt(0).toUpperCase() + selectedTab.slice(1) }})</p>
             <h3 class="text-3xl font-bold text-slate-800">{{ currentPendingCount > 0 ? currentPendingCount : 0 }}</h3>
           </div>
-          <div class="w-12 h-12 rounded-full bg-violet-50 flex items-center justify-center text-violet-600">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-violet-100 flex items-center justify-center text-violet-600">
             <Utensils :size="24" />
           </div>
         </div>

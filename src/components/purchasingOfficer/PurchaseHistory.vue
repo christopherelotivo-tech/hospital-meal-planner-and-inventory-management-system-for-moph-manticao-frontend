@@ -18,12 +18,12 @@
 
     <!-- KPI Cards (Preserves unfiltered current-month total across all eligible purchases) -->
     <div class="grid grid-cols-1">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex items-center justify-between">
+      <div class="bg-emerald-50/35 rounded-xl shadow-sm border border-emerald-200/70 p-5 flex items-center justify-between">
         <div>
           <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Spent (Month)</p>
           <h3 class="text-2xl font-bold text-emerald-600">{{ monthlyTotalFormatted }}</h3>
         </div>
-        <div class="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500">
+        <div class="w-12 h-12 rounded-full bg-white/90 border border-emerald-100 flex items-center justify-center text-emerald-500">
           <TrendingUp :size="22" />
         </div>
       </div>

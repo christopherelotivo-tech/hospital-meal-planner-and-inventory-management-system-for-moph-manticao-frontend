@@ -3,31 +3,31 @@
   <BasePortalLayout ref="layoutRef">
     <!-- Sidebar Header (Gradient Box) -->
     <template #sidebar-header="{ desktopSidebarOpen }">
-      <div class="p-6 flex items-center space-x-3 whitespace-nowrap overflow-hidden transition-all duration-300" style="background: linear-gradient(135deg, #007a5e 0%, #00c49a 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.08), 0 4px 16px rgba(0,150,120,0.3); border-bottom: 1px solid rgba(255,255,255,0.18);">
+      <div class="h-[76px] px-5 shrink-0 flex items-center gap-3 whitespace-nowrap overflow-hidden transition-all duration-300" style="background: linear-gradient(135deg, #007a5e 0%, #00c49a 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); border-bottom: 1px solid rgba(0,0,0,0.08);">
         <img src="@/assets/hospital-seal.png" alt="Seal" class="w-10 h-10 object-contain shrink-0 transition-all duration-300" :class="{'mx-auto': !desktopSidebarOpen}" style="filter: drop-shadow(0 1px 3px rgba(0,0,0,0.25));" />
-        <div class="transition-opacity duration-300" :class="{'opacity-0 w-0 hidden': !desktopSidebarOpen}">
-          <h2 class="font-candal text-white text-sm leading-tight" style="text-shadow: 0 1px 3px rgba(0,0,0,0.2);">MOPH - Manticao</h2>
-          <p class="font-dm-mono text-xs" style="color: rgba(255,255,255,0.8);">Admissions Portal</p>
+        <div class="min-w-0 transition-opacity duration-300" :class="{'opacity-0 w-0 hidden': !desktopSidebarOpen}">
+          <h2 class="font-candal text-white text-sm leading-tight truncate" style="text-shadow: 0 1px 3px rgba(0,0,0,0.2);">MOPH - Manticao</h2>
+          <p class="font-dm-mono text-xs truncate" style="color: rgba(255,255,255,0.85);">Admissions Portal</p>
         </div>
       </div>
     </template>
 
     <!-- Sidebar Navigation -->
     <template #sidebar-nav="{ desktopSidebarOpen, closeMobile }">
-      <nav class="flex-1 px-3 py-6 space-y-1.5">
+      <nav class="flex-1 px-3 py-5 space-y-1">
         <button
           v-for="item in menuItems"
           :key="item.id"
           @click="selectModule(item.id); closeMobile && closeMobile()"
-          class="w-full flex items-center text-left px-3.5 py-3 rounded-xl transition-all duration-200 text-sm font-medium"
+          class="w-full flex items-center text-left rounded-xl transition-all duration-200 cursor-pointer"
           :class="[
             currentModule === item.id ? 'bg-[#00a67e] text-white shadow-sm shadow-emerald-700/20' : 'text-gray-600 hover:bg-emerald-50 hover:text-[#007a5e]',
-            desktopSidebarOpen ? 'space-x-3' : 'justify-center'
+            desktopSidebarOpen ? 'gap-3 px-3.5 py-2.5' : 'justify-center px-0 py-2.5'
           ]"
           :title="!desktopSidebarOpen ? item.label : ''"
         >
           <component :is="item.icon" :size="18" class="shrink-0" />
-          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] text-left whitespace-nowrap leading-tight tracking-wide">{{ item.label }}</span>
+          <span v-if="desktopSidebarOpen" class="font-semibold text-[13px] text-left leading-snug min-w-0 flex-1">{{ item.label }}</span>
         </button>
         <!-- Mobile only logout -->
         <button

@@ -20,19 +20,19 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
       
       <!-- Card 1: Meal Production Headcount -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-orange-500">
+      <div class="bg-orange-50/35 rounded-xl shadow-sm border border-orange-200/70 p-5 flex flex-col justify-center">
         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Meal Production Headcount</p>
         <div class="flex items-center space-x-2 md:space-x-4 mt-2">
           <div class="text-center">
             <p class="text-xs text-slate-500 mb-1">Breakfast</p>
             <h3 class="text-xl font-bold text-slate-800">{{ breakfastCount }}</h3>
           </div>
-          <div class="h-8 w-px bg-slate-200"></div>
+          <div class="h-8 w-px bg-orange-200/70"></div>
           <div class="text-center">
             <p class="text-xs text-slate-500 mb-1">Lunch</p>
             <h3 class="text-xl font-bold text-slate-800">{{ lunchCount }}</h3>
           </div>
-          <div class="h-8 w-px bg-slate-200"></div>
+          <div class="h-8 w-px bg-orange-200/70"></div>
           <div class="text-center">
             <p class="text-xs text-slate-500 mb-1">Dinner</p>
             <h3 class="text-xl font-bold text-slate-800">{{ dinnerCount }}</h3>
@@ -41,28 +41,28 @@
       </div>
 
       <!-- Card 2: In Progress -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-amber-50/35 rounded-xl shadow-sm border border-amber-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">In Progress</p>
             <h3 class="text-3xl font-bold text-amber-600">{{ inProgressCount }}</h3>
             <p class="text-xs text-slate-400 mt-1">Meals being prepped</p>
           </div>
-          <div class="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-amber-100 flex items-center justify-center text-amber-500">
             <Clock :size="24" />
           </div>
         </div>
       </div>
 
       <!-- Card 3: Completed -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-emerald-50/35 rounded-xl shadow-sm border border-emerald-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Completed</p>
-            <h3 class="text-3xl font-bold text-green-600">{{ completedCount }}</h3>
+            <h3 class="text-3xl font-bold text-emerald-600">{{ completedCount }}</h3>
             <p class="text-xs text-slate-400 mt-1">Ready for dispatch</p>
           </div>
-          <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-500">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-emerald-100 flex items-center justify-center text-emerald-500">
             <CheckCircle :size="24" />
           </div>
         </div>

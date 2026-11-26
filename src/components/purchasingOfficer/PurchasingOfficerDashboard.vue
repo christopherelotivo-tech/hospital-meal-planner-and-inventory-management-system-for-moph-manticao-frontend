@@ -22,39 +22,39 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
       
       <!-- Card 1: Total Items to Buy -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-purple-500">
+      <div class="bg-purple-50/35 rounded-xl shadow-sm border border-purple-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Total Items to Buy Today</p>
             <h3 class="text-3xl font-bold text-purple-900">{{ totalItems }}</h3>
           </div>
-          <div class="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center text-purple-600">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-purple-100 flex items-center justify-center text-purple-600">
             <ShoppingCart :size="24" />
           </div>
         </div>
       </div>
 
       <!-- Card 2: Items Purchased -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-emerald-500">
+      <div class="bg-emerald-50/35 rounded-xl shadow-sm border border-emerald-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Items Purchased</p>
             <h3 class="text-3xl font-bold text-emerald-600">{{ purchasedItems }}</h3>
           </div>
-          <div class="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-emerald-100 flex items-center justify-center text-emerald-500">
             <CheckCircle :size="24" />
           </div>
         </div>
       </div>
 
       <!-- Card 3: Items Pending -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-amber-500">
+      <div class="bg-amber-50/40 rounded-xl shadow-sm border border-amber-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Items Pending</p>
             <h3 class="text-3xl font-bold text-amber-600">{{ pendingItems }}</h3>
           </div>
-          <div class="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-amber-100 flex items-center justify-center text-amber-500">
             <Clock :size="24" />
           </div>
         </div>

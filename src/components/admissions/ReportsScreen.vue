@@ -23,19 +23,19 @@
     <div>
       <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Patient Census</h3>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 border-l-4 border-l-[#00a67e]">
+        <div class="bg-emerald-50/35 rounded-xl shadow-sm border border-emerald-200/70 p-5">
           <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Active</p>
           <h3 class="text-3xl font-bold text-[#00a67e]">{{ activePatients }}</h3>
           <p class="text-xs text-slate-400 mt-1">Currently admitted</p>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 border-l-4 border-l-slate-400">
+        <div class="bg-slate-50/70 rounded-xl shadow-sm border border-slate-200/80 p-5">
           <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Discharged</p>
-          <h3 class="text-3xl font-bold text-slate-500">{{ dischargedPatients }}</h3>
+          <h3 class="text-3xl font-bold text-slate-600">{{ dischargedPatients }}</h3>
           <p class="text-xs text-slate-400 mt-1">Total discharged</p>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 border-l-4 border-l-blue-400">
+        <div class="bg-blue-50/35 rounded-xl shadow-sm border border-blue-200/70 p-5">
           <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Records</p>
-          <h3 class="text-3xl font-bold text-blue-500">{{ totalPatients }}</h3>
+          <h3 class="text-3xl font-bold text-blue-600">{{ totalPatients }}</h3>
           <p class="text-xs text-slate-400 mt-1">All time patients</p>
         </div>
       </div>

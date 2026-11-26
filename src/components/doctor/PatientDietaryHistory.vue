@@ -79,7 +79,7 @@
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-gray-50/50 border-b border-gray-100 text-xs font-bold text-gray-700">
+            <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
               <th class="px-6 py-4">Patient Name</th>
               <th class="px-6 py-4">Room & Bed</th>
               <th class="px-6 py-4">Diagnosis</th>
@@ -93,19 +93,26 @@
               :key="item.patient.id"
               class="hover:bg-gray-50/50 transition-colors"
             >
-              <td class="px-6 py-4 text-sm font-medium text-gray-900">
+              <td class="px-6 py-4 text-sm font-semibold text-gray-900">
                 {{ item.patient.name }}
               </td>
-              <td class="px-6 py-4">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">
+              <td class="px-6 py-4 text-left">
+                <span class="text-xs font-semibold text-gray-800 leading-snug block text-left">
                   {{ item.patient.ward || item.patient.room || 'N/A' }}
                 </span>
               </td>
               <td class="px-6 py-4 text-sm text-gray-600">
                 {{ item.patient.condition }}
               </td>
-              <td class="px-6 py-4 text-sm text-gray-500">
-                {{ item.prescription?.dietType || 'Not prescribed' }}
+              <td class="px-6 py-4 text-xs">
+                <span v-if="item.prescription?.dietType" class="inline-flex items-center font-semibold text-gray-800">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
+                  {{ item.prescription.dietType }}
+                </span>
+                <span v-else class="inline-flex items-center font-medium text-amber-700">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>
+                  Not Prescribed
+                </span>
               </td>
               <td class="px-6 py-4">
                 <button 

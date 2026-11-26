@@ -2,31 +2,31 @@
   <BasePortalLayout ref="layoutRef" contentPaddingClass="p-6">
     <!-- Sidebar Header -->
     <template #sidebar-header="{ desktopSidebarOpen }">
-      <div class="p-6 flex items-center space-x-3 whitespace-nowrap overflow-hidden transition-all duration-300" style="background: linear-gradient(135deg, #5a8f1c 0%, #a8d534 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -1px 0 rgba(0,0,0,0.07), 0 4px 16px rgba(100,160,30,0.3); border-bottom: 1px solid rgba(255,255,255,0.22);">
+      <div class="h-[76px] px-5 shrink-0 flex items-center gap-3 whitespace-nowrap overflow-hidden transition-all duration-300" style="background: linear-gradient(135deg, #3b8c66 0%, #86c78d 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); border-bottom: 1px solid rgba(0,0,0,0.08);">
         <img src="@/assets/hospital-seal.png" alt="Seal" class="w-10 h-10 object-contain shrink-0 transition-all duration-300" :class="{'mx-auto': !desktopSidebarOpen}" style="filter: drop-shadow(0 1px 3px rgba(0,0,0,0.2));" />
-        <div class="transition-opacity duration-300" :class="{'opacity-0 w-0 hidden': !desktopSidebarOpen}">
-          <h2 class="font-candal text-white text-sm leading-tight" style="text-shadow: 0 1px 3px rgba(0,0,0,0.25);">MOPH - Manticao</h2>
-          <p class="font-dm-mono text-xs" style="color: rgba(255,255,255,0.85);">Dietitian Portal</p>
+        <div class="min-w-0 transition-opacity duration-300" :class="{'opacity-0 w-0 hidden': !desktopSidebarOpen}">
+          <h2 class="font-candal text-white text-sm leading-tight truncate" style="text-shadow: 0 1px 3px rgba(0,0,0,0.2);">MOPH - Manticao</h2>
+          <p class="font-dm-mono text-xs truncate" style="color: rgba(255,255,255,0.9);">Dietitian Portal</p>
         </div>
       </div>
     </template>
 
     <!-- Sidebar Navigation -->
     <template #sidebar-nav="{ desktopSidebarOpen, closeMobile }">
-      <nav class="flex-1 px-3 py-6 space-y-1.5">
+      <nav class="flex-1 px-3 py-5 space-y-1">
         <button
           v-for="item in menuItems"
           :key="item.id"
           @click="selectModule(item.id); closeMobile && closeMobile()"
-          class="w-full flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-sm font-medium whitespace-normal text-left cursor-pointer"
+          class="w-full flex items-center text-left rounded-xl transition-all duration-200 cursor-pointer"
           :class="[
-            currentModule === item.id ? 'bg-[#5a8f1c] text-white shadow-sm shadow-lime-900/20' : 'text-gray-600 hover:bg-lime-50 hover:text-[#5a8f1c]',
-            desktopSidebarOpen ? 'space-x-3' : 'justify-center'
+            currentModule === item.id ? 'bg-[#3b8c66] text-white shadow-sm' : 'text-gray-600 hover:bg-[#f3faf5] hover:text-[#2f7353]',
+            desktopSidebarOpen ? 'gap-3 px-3.5 py-2.5' : 'justify-center px-0 py-2.5'
           ]"
           :title="!desktopSidebarOpen ? item.label : ''"
         >
           <component :is="item.icon" :size="18" class="shrink-0" />
-          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] text-left flex-1 whitespace-normal leading-tight tracking-wide">{{ item.label }}</span>
+          <span v-if="desktopSidebarOpen" class="font-semibold text-[13px] text-left leading-snug min-w-0 flex-1">{{ item.label }}</span>
         </button>
       </nav>
     </template>
@@ -59,7 +59,7 @@
 
     <!-- Top Bar Right -->
     <template #topbar-right>
-      <NotificationBell role="Dietitian" color="lime" class="hidden md:block" />
+      <NotificationBell role="Dietitian" color="green" class="hidden md:block" />
       <div class="relative profile-dropdown-container hidden md:block">
         <button @click="profileMenuOpen = !profileMenuOpen" class="flex items-center space-x-4 focus:outline-none hover:bg-gray-50 p-1.5 rounded-lg transition-colors">
           <div class="text-right hidden sm:block">
@@ -67,7 +67,7 @@
             <p class="font-dm-mono text-xs text-gray-500">Dietitian</p>
           </div>
           <div class="flex items-center space-x-2">
-            <div class="w-10 h-10 rounded-full bg-lime-100 text-[#5a8f1c] flex items-center justify-center border-2 border-white shadow-sm overflow-hidden flex-shrink-0 font-bold" :class="{ 'ring-2 ring-[#5a8f1c]': profileMenuOpen }">
+            <div class="w-10 h-10 rounded-full bg-[#e6f5eb] text-[#3b8c66] flex items-center justify-center border-2 border-white shadow-sm overflow-hidden flex-shrink-0 font-bold" :class="{ 'ring-2 ring-[#3b8c66]': profileMenuOpen }">
               <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
               <span v-else>{{ getInitials(authStore.currentUser?.name) }}</span>
             </div>
@@ -85,7 +85,7 @@
         >
           <div v-if="profileMenuOpen" class="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-gray-100 z-50 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-50 flex items-center space-x-3">
-              <div class="w-12 h-12 rounded-full bg-lime-50 text-[#5a8f1c] flex items-center justify-center font-bold text-xl flex-shrink-0 overflow-hidden">
+              <div class="w-12 h-12 rounded-full bg-[#f3faf5] text-[#3b8c66] flex items-center justify-center font-bold text-xl flex-shrink-0 overflow-hidden">
                 <img v-if="authStore.currentUser?.photo" :src="authStore.currentUser.photo" alt="Avatar" class="w-full h-full object-cover" />
                 <span v-else>{{ getInitials(authStore.currentUser?.name) }}</span>
               </div>
@@ -111,7 +111,7 @@
 
     <!-- Mobile Topbar Right -->
     <template #mobile-topbar-right>
-      <NotificationBell role="Dietitian" color="lime" />
+      <NotificationBell role="Dietitian" color="green" />
     </template>
 
     <!-- Main Content -->
@@ -121,7 +121,7 @@
       <p class="text-sm text-red-600 mb-4">A temporary error occurred while rendering this section.</p>
       <button 
         @click="componentError = null; currentModule = 'dashboard'" 
-        class="px-5 py-2.5 bg-[#5a8f1c] hover:bg-[#4d7c0f] text-white rounded-xl text-sm font-semibold transition-colors shadow-sm"
+        class="px-5 py-2.5 bg-[#3b8c66] hover:bg-[#2f7353] text-white rounded-xl text-sm font-semibold transition-colors shadow-sm"
       >
         Return to Dashboard
       </button>

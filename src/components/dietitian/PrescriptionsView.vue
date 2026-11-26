@@ -8,7 +8,7 @@
         </div>
         <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
           placeholder="Search prescriptions by patient, diet, or doctor..."
-          class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-purple-500 outline-none text-sm bg-white transition-all"
+          class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:border-[#3b8c66] outline-none text-sm bg-white transition-all"
         />
       </div>
 
@@ -16,7 +16,7 @@
         <!-- Complete Diet Types Filter Dropdown -->
         <select
           v-model="dietTypeFilter"
-          class="px-4 py-2.5 border border-gray-200 rounded-xl focus:border-purple-500 outline-none text-sm bg-white transition-all font-semibold text-gray-700 min-w-[220px]"
+          class="px-4 py-2.5 border border-gray-200 rounded-xl focus:border-[#3b8c66] outline-none text-sm bg-white transition-all font-semibold text-gray-700 min-w-[220px]"
         >
           <option value="all">All Diet Types ({{ activePrescriptionsCount }})</option>
           <option
@@ -32,7 +32,7 @@
         <button
           v-if="dietTypeFilter !== 'all' || searchQuery"
           @click="resetFilters"
-          class="px-3.5 py-2.5 text-xs font-bold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 rounded-xl transition-colors whitespace-nowrap"
+          class="px-3.5 py-2.5 text-xs font-bold text-[#2f7353] hover:text-[#1f523a] bg-[#f3faf5] hover:bg-[#e3f3e8] rounded-xl transition-colors whitespace-nowrap"
           title="Reset to all diet types"
         >
           Reset Filter
@@ -41,13 +41,13 @@
     </div>
 
     <!-- Active Filter Indicator Badge -->
-    <div v-if="dietTypeFilter !== 'all'" class="flex items-center justify-between px-4 py-2.5 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-900 shadow-2xs">
+    <div v-if="dietTypeFilter !== 'all'" class="flex items-center justify-between px-4 py-2.5 bg-[#f3faf5] border border-[#cfe8d7] rounded-xl text-xs text-[#1f523a] shadow-2xs">
       <div class="flex items-center space-x-2">
         <span class="font-bold">Filtering by:</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-purple-600 text-white font-bold">{{ dietTypeFilter }}</span>
-        <span class="text-purple-700 font-medium">({{ filteredPrescriptions.length }} patient{{ filteredPrescriptions.length !== 1 ? 's' : '' }} found)</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-[#3b8c66] text-white font-bold">{{ dietTypeFilter }}</span>
+        <span class="text-[#2f7353] font-medium">({{ filteredPrescriptions.length }} patient{{ filteredPrescriptions.length !== 1 ? 's' : '' }} found)</span>
       </div>
-      <button @click="dietTypeFilter = 'all'" class="text-purple-600 hover:text-purple-900 font-bold underline text-[11px]">
+      <button @click="dietTypeFilter = 'all'" class="text-[#2f7353] hover:text-[#1f523a] font-bold underline text-[11px]">
         Show All Diets
       </button>
     </div>
@@ -58,29 +58,29 @@
         v-for="prescription in filteredPrescriptions"
         :key="prescription.id"
         class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden transition-all duration-300"
-        :class="{ 'ring-2 ring-purple-500 border-transparent shadow-md': expandedId === prescription.id }"
+        :class="{ 'ring-2 ring-[#3b8c66]/70 border-transparent shadow-md': expandedId === prescription.id }"
       >
         <!-- Card Header (Clickable Dropdown Trigger) -->
         <button
           @click="toggleExpand(prescription.id)"
-          class="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none hover:bg-gray-50/50 transition-colors"
+          class="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none hover:bg-[#f8fcf9] transition-colors"
         >
           <div class="flex items-center space-x-4">
             <div 
               class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-colors"
-              :class="expandedId === prescription.id ? 'bg-purple-600 text-white shadow-sm' : 'bg-purple-100 text-purple-700'"
+              :class="expandedId === prescription.id ? 'bg-[#3b8c66] text-white shadow-sm' : 'bg-[#eaf6ee] text-[#3b8c66]'"
             >
               <User :size="20" />
             </div>
             <div>
               <div class="flex items-center space-x-2.5">
                 <h3 class="font-bold text-gray-900 text-base">{{ prescription.patientName }}</h3>
-                <span class="text-[10px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded font-bold shrink-0">
+                <span class="text-[10px] bg-[#f3faf5] text-[#2c6b4d] border border-[#cfe8d7] px-2 py-0.5 rounded font-bold shrink-0">
                   {{ prescription.patientId }}
                 </span>
               </div>
               <p class="text-xs text-gray-500 font-semibold mt-1 flex items-center space-x-1.5">
-                <span class="text-purple-700 font-bold">{{ prescription.dietType }}</span>
+                <span class="text-[#3b8c66] font-bold">{{ prescription.dietType }}</span>
                 <span>•</span>
                 <span class="text-gray-400">Active Status</span>
               </p>
@@ -88,13 +88,14 @@
           </div>
           
           <div class="flex items-center space-x-4">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-green-800 border border-green-200">
+            <span class="inline-flex items-center text-xs font-semibold text-gray-700">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
               Active
             </span>
             <ChevronDown 
               :size="18" 
               class="text-gray-400 transition-transform duration-300"
-              :class="{ 'rotate-180 text-purple-600': expandedId === prescription.id }"
+              :class="{ 'rotate-180 text-[#3b8c66]': expandedId === prescription.id }"
             />
           </div>
         </button>
@@ -105,34 +106,34 @@
             <!-- Patient Medical Information -->
             <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-2xs">
               <h4 class="text-xs font-bold text-gray-700 uppercase tracking-wider mb-3 flex items-center">
-                <span class="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
+                <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-2"></span>
                 Patient Medical Information
               </h4>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <span class="block text-[10px] font-bold text-amber-700 uppercase">Chief Complaint *</span>
-                  <p class="font-bold text-amber-950 bg-amber-50 p-2.5 rounded-xl border border-amber-200 mt-1">
+                  <span class="block text-[10px] font-bold text-[#4a7043] uppercase">Chief Complaint *</span>
+                  <p class="font-bold text-slate-900 bg-[#f4f8f2] p-2.5 rounded-xl border border-[#d3e3cc] mt-1">
                     {{ getPatient(prescription.patientId)?.chiefComplaint || 'None Reported' }}
-                    <span v-if="getPatient(prescription.patientId)?.chiefComplaintDetails" class="block text-[11px] font-normal text-amber-800 mt-0.5">
+                    <span v-if="getPatient(prescription.patientId)?.chiefComplaintDetails" class="block text-[11px] font-normal text-slate-600 mt-0.5">
                       Details: {{ getPatient(prescription.patientId).chiefComplaintDetails }}
                     </span>
                   </p>
                 </div>
                 <div>
-                  <span class="block text-[10px] font-bold text-blue-700 uppercase">Primary Admitting Diagnosis *</span>
-                  <p class="font-bold text-blue-950 bg-blue-50 p-2.5 rounded-xl border border-blue-200 mt-1">
+                  <span class="block text-[10px] font-bold text-[#2c6b4d] uppercase">Primary Admitting Diagnosis *</span>
+                  <p class="font-bold text-slate-900 bg-[#ecf7f0] p-2.5 rounded-xl border border-[#b7dfc5] mt-1">
                     {{ getPatient(prescription.patientId)?.condition || 'None Specified' }}
                   </p>
                 </div>
                 <div>
-                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Additional Diagnosis (Co-morbidities)</span>
-                  <p class="font-bold text-gray-800 bg-gray-50 p-2.5 rounded-xl border border-gray-200 mt-1">
+                  <span class="block text-[10px] font-bold text-slate-500 uppercase">Additional Diagnosis (Co-morbidities)</span>
+                  <p class="font-bold text-slate-800 bg-slate-50 p-2.5 rounded-xl border border-slate-200 mt-1">
                     {{ getPatient(prescription.patientId)?.comorbidities || 'None' }}
                   </p>
                 </div>
                 <div>
-                  <span class="block text-[10px] font-bold text-gray-500 uppercase">Symptoms</span>
-                  <p class="font-bold text-gray-800 bg-gray-50 p-2.5 rounded-xl border border-gray-200 mt-1">
+                  <span class="block text-[10px] font-bold text-stone-500 uppercase">Symptoms</span>
+                  <p class="font-bold text-slate-800 bg-stone-50 p-2.5 rounded-xl border border-stone-200 mt-1">
                     {{ getPatient(prescription.patientId)?.symptoms || 'None Reported' }}
                   </p>
                 </div>
@@ -189,7 +190,7 @@
                   :key="`${prescription.id}-order-${oIdx}`"
                   class="flex items-start gap-2 leading-relaxed"
                 >
-                  <span class="w-1.5 h-1.5 rounded-full bg-purple-500 mt-2 shrink-0"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#3b8c66] mt-2 shrink-0"></span>
                   <span>
                     <strong class="font-semibold text-gray-900">{{ order.name }}</strong>
                     <span v-if="order.details" class="text-gray-700"> — {{ order.details }}</span>
@@ -234,7 +235,7 @@
       </p>
       <button 
         @click="resetFilters" 
-        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm"
+        class="px-4 py-2 bg-[#3b8c66] hover:bg-[#2f7353] text-white text-xs font-bold rounded-xl transition-colors shadow-sm"
       >
         View All Prescriptions
       </button>

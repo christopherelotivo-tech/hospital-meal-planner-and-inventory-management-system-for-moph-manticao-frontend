@@ -64,9 +64,10 @@
         </div>
 
         <!-- Right: Filter Status and Count -->
-        <div class="flex items-center space-x-2 text-xs text-gray-500 self-end md:self-center shrink-0">
+        <div class="flex items-center space-x-3 text-xs text-gray-500 self-end md:self-center shrink-0">
           <span>Showing <strong class="text-gray-800">{{ filteredUsers.length }}</strong> user{{ filteredUsers.length !== 1 ? 's' : '' }}</span>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#e6f4f1] text-[#00a67e] border border-[#b0dfd3]">
+          <span class="inline-flex items-center text-xs font-medium text-gray-600">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
             Sorted: Date Modified (Desc)
           </span>
         </div>
@@ -93,14 +94,16 @@
               {{ getInitials(user.name) }}
             </div>
             <div>
-              <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                <h3 class="text-[15px] font-bold text-gray-800">{{ user.name }}</h3>
-                <span v-if="user.username" class="text-xs font-normal text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">@{{ user.username }}</span>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold" :class="getRoleBadgeClass(user.role)">
+              <div class="flex items-center gap-x-2.5 flex-wrap gap-y-1">
+                <h3 class="text-[15px] font-bold text-gray-900">{{ user.name }}</h3>
+                <span class="inline-flex items-center text-xs font-semibold text-gray-700">
+                  <span class="w-2 h-2 rounded-full mr-1.5 shrink-0" :class="getRoleDotClass(user.role)"></span>
                   {{ user.role }}
                 </span>
               </div>
-              <p class="text-[13px] text-gray-500 mt-1 flex items-center space-x-2 flex-wrap">
+              <p class="text-[13px] text-gray-500 mt-1 flex items-center gap-x-2 flex-wrap">
+                <span v-if="user.username" class="text-gray-500 font-medium">@{{ user.username }}</span>
+                <span v-if="user.username && user.email" class="text-gray-300">•</span>
                 <span>{{ user.email }}</span>
                 <span v-if="user.department">• Dept: {{ user.department }}</span>
                 <span v-if="user.updatedAt || user.createdAt" class="text-xs text-slate-400">• Modified: {{ formatModifiedDate(user.updatedAt || user.createdAt) }}</span>
@@ -321,22 +324,22 @@ function formatModifiedDate(dateStr) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
-function getRoleBadgeClass(role) {
+function getRoleDotClass(role) {
   switch (role) {
     case 'Admissions Admin':
-      return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      return 'bg-emerald-500';
     case 'Doctor':
-      return 'bg-blue-50 text-blue-700 border border-blue-200';
+      return 'bg-blue-500';
     case 'Dietitian':
-      return 'bg-purple-50 text-purple-700 border border-purple-200';
+      return 'bg-purple-500';
     case 'Purchasing Officer':
-      return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+      return 'bg-indigo-500';
     case 'Kitchen Staff':
-      return 'bg-rose-50 text-rose-700 border border-rose-200';
+      return 'bg-rose-500';
     case 'Food Server':
-      return 'bg-amber-50 text-amber-700 border border-amber-200';
+      return 'bg-amber-500';
     default:
-      return 'bg-slate-50 text-slate-700 border border-slate-200';
+      return 'bg-slate-400';
   }
 }
 

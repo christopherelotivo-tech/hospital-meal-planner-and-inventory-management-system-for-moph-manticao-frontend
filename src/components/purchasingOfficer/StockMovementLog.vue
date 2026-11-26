@@ -2,7 +2,7 @@
   <div class="space-y-6">
     <!-- Summary Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
+      <div class="bg-emerald-50/35 rounded-xl shadow-sm border border-emerald-200/70 p-6">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-gray-600 text-sm font-medium">Total Stock In</p>
@@ -13,7 +13,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
+      <div class="bg-red-50/35 rounded-xl shadow-sm border border-red-200/70 p-6">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-gray-600 text-sm font-medium">Total Deductions</p>
@@ -24,7 +24,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
+      <div class="bg-blue-50/35 rounded-xl shadow-sm border border-blue-200/70 p-6">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-gray-600 text-sm font-medium">Adjustments</p>

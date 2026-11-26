@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between">
       <div class="flex items-center space-x-4">
-        <div class="w-12 h-12 bg-orange-500 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
+        <div class="w-12 h-12 bg-[#3b8c66] rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
           <ChefHat :size="24" />
         </div>
         <div>
@@ -13,7 +13,7 @@
       </div>
       <button
         @click="openAddModal"
-        class="inline-flex items-center space-x-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-semibold text-sm shadow-sm transition-colors"
+        class="inline-flex items-center space-x-2 px-4 py-2.5 bg-[#3b8c66] hover:bg-[#2f7353] text-white rounded-xl font-semibold text-sm shadow-sm transition-colors cursor-pointer"
       >
         <Plus :size="18" />
         <span>Add Dish</span>
@@ -22,31 +22,31 @@
 
     <!-- Stats Cards -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+      <div class="bg-[#f3faf5] rounded-xl p-4 border border-[#cfe8d7] shadow-sm">
         <div class="flex items-center space-x-2 mb-1">
-          <Utensils :size="14" class="text-orange-500" />
-          <span class="text-xs font-semibold text-orange-500 uppercase tracking-wide">Total Dishes</span>
+          <Utensils :size="14" class="text-[#3b8c66]" />
+          <span class="text-xs font-semibold text-[#2f7353] uppercase tracking-wide">Total Dishes</span>
         </div>
         <p class="text-3xl font-bold text-gray-900">{{ dishes.length }}</p>
       </div>
-      <div class="bg-[#f0fdf4] rounded-xl p-4 border border-[#dcfce7] shadow-sm">
+      <div class="bg-emerald-50/35 rounded-xl p-4 border border-emerald-200/70 shadow-sm">
         <div class="flex items-center space-x-2 mb-1">
-          <Sun :size="14" class="text-green-600" />
-          <span class="text-xs font-semibold text-green-600 uppercase tracking-wide">Breakfast</span>
+          <Sun :size="14" class="text-emerald-600" />
+          <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Breakfast</span>
         </div>
-        <p class="text-3xl font-bold text-green-700">{{ countByType('Breakfast') }}</p>
+        <p class="text-3xl font-bold text-emerald-700">{{ countByType('Breakfast') }}</p>
       </div>
-      <div class="bg-[#fffbeb] rounded-xl p-4 border border-[#fef3c7] shadow-sm">
+      <div class="bg-amber-50/35 rounded-xl p-4 border border-amber-200/70 shadow-sm">
         <div class="flex items-center space-x-2 mb-1">
-          <Coffee :size="14" class="text-yellow-600" />
-          <span class="text-xs font-semibold text-yellow-600 uppercase tracking-wide">Lunch</span>
+          <Coffee :size="14" class="text-amber-600" />
+          <span class="text-xs font-semibold text-amber-700 uppercase tracking-wide">Lunch</span>
         </div>
-        <p class="text-3xl font-bold text-yellow-700">{{ countByType('Lunch') }}</p>
+        <p class="text-3xl font-bold text-amber-700">{{ countByType('Lunch') }}</p>
       </div>
-      <div class="bg-[#eff6ff] rounded-xl p-4 border border-[#dbeafe] shadow-sm">
+      <div class="bg-blue-50/35 rounded-xl p-4 border border-blue-200/70 shadow-sm">
         <div class="flex items-center space-x-2 mb-1">
           <Moon :size="14" class="text-blue-600" />
-          <span class="text-xs font-semibold text-blue-600 uppercase tracking-wide">Dinner</span>
+          <span class="text-xs font-semibold text-blue-700 uppercase tracking-wide">Dinner</span>
         </div>
         <p class="text-3xl font-bold text-blue-700">{{ countByType('Dinner') }}</p>
       </div>
@@ -60,11 +60,11 @@
         </div>
         <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
           placeholder="Search dishes..."
-          class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-sm transition-all"
+          class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] focus:ring-2 focus:ring-[#3b8c66]/15 outline-none text-sm transition-all"
         />
       </div>
       <div class="flex items-center gap-3">
-        <select v-model="dietFilter" class="px-3 py-2 border border-gray-200 rounded-xl focus:border-emerald-600 outline-none text-sm bg-white">
+        <select v-model="dietFilter" class="px-3 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] outline-none text-sm bg-white">
           <option value="">All Diets</option>
           <option v-for="diet in dietTypeOptions" :key="diet" :value="diet">{{ diet }}</option>
         </select>
@@ -75,34 +75,34 @@
     <div class="flex border-b border-gray-200 bg-white rounded-t-2xl shadow-sm">
       <button
         @click="typeFilter = ''"
-        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2',
-          typeFilter === '' ? 'border-emerald-600 text-emerald-700 bg-emerald-50/20' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
+        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2 cursor-pointer',
+          typeFilter === '' ? 'border-[#3b8c66] text-[#2f7353] bg-[#f3faf5]/60' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
       >
         <Utensils :size="15" />
         <span>All Dishes ({{ dishes.length }})</span>
       </button>
       <button
         @click="typeFilter = 'Breakfast'"
-        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2',
-          typeFilter === 'Breakfast' ? 'border-amber-600 text-amber-700 bg-amber-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
+        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2 cursor-pointer',
+          typeFilter === 'Breakfast' ? 'border-[#3b8c66] text-[#2f7353] bg-[#f3faf5]/60' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
       >
         <Sunrise :size="16" class="text-amber-500" />
         <span>Breakfast ({{ countByType('Breakfast') }})</span>
       </button>
       <button
         @click="typeFilter = 'Lunch'"
-        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2',
-          typeFilter === 'Lunch' ? 'border-orange-600 text-orange-700 bg-orange-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
+        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2 cursor-pointer',
+          typeFilter === 'Lunch' ? 'border-[#3b8c66] text-[#2f7353] bg-[#f3faf5]/60' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
       >
-        <Sun :size="16" class="text-orange-500" />
+        <Sun :size="16" class="text-emerald-600" />
         <span>Lunch ({{ countByType('Lunch') }})</span>
       </button>
       <button
         @click="typeFilter = 'Dinner'"
-        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2',
-          typeFilter === 'Dinner' ? 'border-indigo-600 text-indigo-700 bg-indigo-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
+        :class="['flex-1 py-4 text-center font-semibold text-sm transition-all border-b-2 outline-none flex items-center justify-center gap-2 cursor-pointer',
+          typeFilter === 'Dinner' ? 'border-[#3b8c66] text-[#2f7353] bg-[#f3faf5]/60' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50']"
       >
-        <Moon :size="16" class="text-indigo-500" />
+        <Moon :size="16" class="text-blue-500" />
         <span>Dinner ({{ countByType('Dinner') }})</span>
       </button>
     </div>
@@ -112,107 +112,136 @@
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-gray-50/95 border-b border-gray-100 text-xs font-bold text-gray-700 uppercase tracking-wide">
-              <th class="px-4 py-3">Dish Name</th>
-              <th class="px-4 py-3">Meal Type</th>
-              <th class="px-4 py-3">Component Type</th>
-              <th class="px-4 py-3">Diet Category</th>
-              <th class="px-4 py-3">Nutrition</th>
-              <th class="px-4 py-3">Cost</th>
-              <th class="px-4 py-3">Ingredients</th>
-              <th class="px-4 py-3">Allergens</th>
-              <th class="px-4 py-3 text-center sticky right-0 z-20 bg-gray-50 border-l border-gray-200/80 shadow-[-6px_0_10px_-3px_rgba(0,0,0,0.06)] min-w-[130px]">Actions</th>
+            <tr class="bg-gray-50/95 border-b border-gray-200 text-[10px] font-bold text-gray-600 uppercase tracking-wider">
+              <th class="pl-5 pr-3 py-3">Dish Name</th>
+              <th class="px-3 py-3 whitespace-nowrap">Meal Type</th>
+              <th class="px-3 py-3">Component Type</th>
+              <th class="px-3 py-3 min-w-[175px]">Diet Category</th>
+              <th class="px-3 py-3 whitespace-nowrap">Nutrition</th>
+              <th class="px-3 py-3 whitespace-nowrap">Cost</th>
+              <th class="px-3 py-3 min-w-[135px]">Ingredients</th>
+              <th class="px-3 py-3 whitespace-nowrap">Allergens</th>
+              <th class="pl-3 pr-5 py-3 text-center whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr v-for="dish in filteredDishes" :key="dish.id" class="hover:bg-gray-50/60 transition-colors group">
-              <td class="px-4 py-3">
+              <td class="pl-5 pr-3 py-3 align-top">
                 <div>
                   <button
                     type="button"
                     @click="openEditModal(dish)"
-                    class="font-bold text-gray-900 text-sm hover:text-blue-600 transition-colors cursor-pointer text-left flex items-center space-x-1.5 group/name"
+                    class="font-bold text-gray-900 text-[13px] hover:text-[#2f7353] transition-colors cursor-pointer text-left flex items-center space-x-1.5 group/name leading-snug"
                     title="Click to edit dish"
                   >
                     <span>{{ dish.name }}</span>
-                    <Pencil :size="12" class="text-gray-400 group-hover/name:text-blue-600 transition-colors shrink-0 opacity-60 group-hover/name:opacity-100" />
+                    <Pencil :size="11" class="text-gray-400 group-hover/name:text-[#2f7353] transition-colors shrink-0 opacity-60 group-hover/name:opacity-100" />
                   </button>
-                  <p class="text-xs text-gray-400 mt-0.5 max-w-[220px] truncate">{{ dish.description }}</p>
+                  <p class="text-[11px] text-gray-400 mt-0.5 max-w-[180px] truncate">{{ dish.description }}</p>
                 </div>
               </td>
-              <td class="px-4 py-3">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs" :class="getMealTypeBadge(dish.mealType)">
-                  <component :is="getMealTypeIcon(dish.mealType)" :size="13" />
+              <td class="px-3 py-3 align-top whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                  <component :is="getMealTypeIcon(dish.mealType)" :size="13" class="text-gray-400 shrink-0" />
                   <span>{{ dish.mealType }}</span>
                 </span>
               </td>
-              <td class="px-4 py-3">
-                <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-wider">
-                  {{ dish.componentType || 'Unknown' }}
+              <td class="px-3 py-3 align-top max-w-[135px]">
+                <span class="inline-flex items-start text-xs font-semibold text-gray-800 leading-snug">
+                  <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mr-1.5 mt-1.5 shrink-0"></span>
+                  <span>{{ dish.componentType || 'Unknown' }}</span>
                 </span>
               </td>
-              <td class="px-4 py-3">
-                <div class="flex flex-wrap gap-1">
-                  <span
-                    v-for="d in dish.dietCategories"
+              <td class="px-3 py-3 align-top min-w-[175px]">
+                <div class="space-y-1">
+                  <div
+                    v-for="d in (expandedDietIds[dish.id] ? dish.dietCategories : (dish.dietCategories || []).slice(0, 3))"
                     :key="d"
-                    :class="getDietCategoryClass(d)"
-                  >{{ d }}</span>
-                </div>
-              </td>
-              <td class="px-4 py-3 whitespace-nowrap">
-                <div class="font-semibold text-gray-800 text-sm">{{ dish.calories }} kcal</div>
-                <div class="mt-1 flex items-center space-x-1.5 text-[10px] text-gray-400">
-                  <span>P: <strong class="text-gray-600 font-bold">{{ dish.protein }}g</strong></span>
-                  <span>•</span>
-                  <span>C: <strong class="text-gray-600 font-bold">{{ dish.carbs }}g</strong></span>
-                  <span>•</span>
-                  <span>F: <strong class="text-gray-600 font-bold">{{ dish.fat }}g</strong></span>
-                </div>
-                <div class="text-[10px] text-gray-400 mt-0.5">Sodium: <strong class="text-gray-600 font-bold">{{ dish.sodium }}mg</strong></div>
-              </td>
-              <td class="px-4 py-3">
-                <span class="text-sm font-bold text-green-700">₱{{ dish.cost.toFixed(2) }}</span>
-              </td>
-              <td class="px-4 py-3">
-                <div v-if="dish.ingredients && dish.ingredients.length > 0" class="space-y-0.5">
-                  <div v-for="ing in dish.ingredients.slice(0, 3)" :key="ing.name" class="text-[10px] text-gray-600 flex items-center space-x-1">
-                    <span class="w-1 h-1 rounded-full bg-orange-400 shrink-0"></span>
-                    <span>{{ ing.name }} <strong>{{ ing.qty }}{{ ing.unit }}</strong></span>
+                    class="flex items-start text-[11px] font-medium text-gray-700 leading-snug"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full mr-1.5 mt-1 shrink-0" :class="getDietCategoryDotClass(d)"></span>
+                    <span>{{ d }}</span>
                   </div>
-                  <span v-if="dish.ingredients.length > 3" class="text-[10px] text-orange-500 font-medium">+{{ dish.ingredients.length - 3 }} more</span>
+                  <button
+                    v-if="(dish.dietCategories || []).length > 3"
+                    type="button"
+                    @click="toggleDietDetails(dish.id)"
+                    class="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#3b8c66] hover:text-[#2f7353] cursor-pointer pt-0.5"
+                  >
+                    <span>{{ expandedDietIds[dish.id] ? 'Show less' : `+${dish.dietCategories.length - 3} more` }}</span>
+                    <ChevronDown :size="11" class="transition-transform duration-200" :class="{ 'rotate-180': expandedDietIds[dish.id] }" />
+                  </button>
+                </div>
+              </td>
+              <td class="px-3 py-3 align-top whitespace-nowrap">
+                <div class="font-semibold text-gray-900 text-xs">{{ dish.calories }} kcal</div>
+                <button
+                  type="button"
+                  @click="toggleNutritionDetails(dish.id)"
+                  class="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-[#3b8c66] hover:text-[#2f7353] transition-colors cursor-pointer"
+                >
+                  <span>{{ expandedNutritionIds[dish.id] ? 'Hide details' : 'Show details' }}</span>
+                  <ChevronDown
+                    :size="11"
+                    class="transition-transform duration-200"
+                    :class="{ 'rotate-180': expandedNutritionIds[dish.id] }"
+                  />
+                </button>
+                <div
+                  v-if="expandedNutritionIds[dish.id]"
+                  class="mt-1.5 pt-1.5 border-t border-gray-100 space-y-0.5 text-[11px] text-gray-500"
+                >
+                  <div>Protein: <strong class="text-gray-800 font-semibold">{{ dish.protein }}g</strong></div>
+                  <div>Carbs: <strong class="text-gray-800 font-semibold">{{ dish.carbs }}g</strong></div>
+                  <div>Fat: <strong class="text-gray-800 font-semibold">{{ dish.fat }}g</strong></div>
+                  <div>Sodium: <strong class="text-gray-800 font-semibold">{{ dish.sodium }}mg</strong></div>
+                </div>
+              </td>
+              <td class="px-3 py-3 align-top whitespace-nowrap">
+                <span class="text-xs font-bold text-[#2f7353]">₱{{ dish.cost.toFixed(2) }}</span>
+              </td>
+              <td class="px-3 py-3 align-top">
+                <div v-if="dish.ingredients && dish.ingredients.length > 0" class="space-y-0.5">
+                  <div v-for="ing in dish.ingredients.slice(0, 3)" :key="ing.name" class="text-[11px] text-gray-600 flex items-start space-x-1.5 leading-snug">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#3b8c66] mt-1 shrink-0"></span>
+                    <span>{{ ing.name }} <strong class="text-gray-800">{{ ing.qty }}{{ ing.unit }}</strong></span>
+                  </div>
+                  <span v-if="dish.ingredients.length > 3" class="text-[11px] text-[#3b8c66] font-medium">+{{ dish.ingredients.length - 3 }} more</span>
                 </div>
                 <span v-else class="text-xs text-gray-400 italic">Not mapped</span>
               </td>
-              <td class="px-4 py-3">
-                <div class="flex flex-wrap gap-1">
+              <td class="px-3 py-3 align-top whitespace-nowrap">
+                <div class="space-y-1">
                   <span v-if="dish.allergens.length === 0" class="text-xs text-gray-400 italic">None</span>
-                  <span
+                  <div
                     v-for="a in dish.allergens"
                     :key="a"
-                    class="px-2 py-0.5 bg-red-50 text-red-700 border border-red-200 rounded-full text-[10px] font-semibold"
-                  >{{ a }}</span>
+                    class="flex items-center text-[11px] font-medium text-red-600"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-1.5 shrink-0"></span>
+                    <span>{{ a }}</span>
+                  </div>
                 </div>
               </td>
-              <!-- Pinned & Always-Visible Actions Column with prominent Edit button -->
-              <td class="px-4 py-3 sticky right-0 z-10 bg-white group-hover:bg-gray-50 border-l border-gray-100 shadow-[-6px_0_10px_-3px_rgba(0,0,0,0.06)] min-w-[130px]">
-                <div class="flex items-center justify-center space-x-2">
+              <!-- Actions Column -->
+              <td class="pl-3 pr-5 py-3 align-top whitespace-nowrap">
+                <div class="flex items-center justify-center space-x-1.5">
                   <button
                     type="button"
                     @click="openEditModal(dish)"
-                    class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs transition-all shadow-2xs active:scale-95 cursor-pointer"
+                    class="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-all shadow-xs active:scale-95 cursor-pointer"
                     title="Edit Dish Information & Recipe"
                   >
-                    <Pencil :size="13" />
+                    <Pencil :size="12" />
                     <span>Edit</span>
                   </button>
                   <button
                     type="button"
                     @click="openDeleteConfirm(dish)"
-                    class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 border border-red-200 transition-colors cursor-pointer"
+                    class="p-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors shadow-xs active:scale-95 cursor-pointer"
                     title="Delete Dish"
                   >
-                    <Trash2 :size="13" />
+                    <Trash2 :size="12" />
                   </button>
                 </div>
               </td>
@@ -2141,6 +2170,39 @@ function getMealTypeBadge(type) {
     Dinner: 'bg-indigo-50 text-indigo-900 border-indigo-200'
   };
   return map[type] || 'bg-gray-100 text-gray-700 border-gray-200';
+}
+
+const expandedNutritionIds = ref({});
+const expandedDietIds = ref({});
+
+function toggleNutritionDetails(dishId) {
+  expandedNutritionIds.value = {
+    ...expandedNutritionIds.value,
+    [dishId]: !expandedNutritionIds.value[dishId]
+  };
+}
+
+function toggleDietDetails(dishId) {
+  expandedDietIds.value = {
+    ...expandedDietIds.value,
+    [dishId]: !expandedDietIds.value[dishId]
+  };
+}
+
+function getDietCategoryDotClass(category) {
+  const cat = String(category || '').toLowerCase();
+  if (cat.includes('regular') || cat.includes('normal')) return 'bg-emerald-500';
+  if (cat.includes('soft')) return 'bg-teal-500';
+  if (cat.includes('liquid')) return 'bg-cyan-500';
+  if (cat.includes('bland')) return 'bg-slate-400';
+  if (cat.includes('diabetic') || cat.includes('dm ')) return 'bg-rose-500';
+  if (cat.includes('renal')) return 'bg-purple-500';
+  if (cat.includes('low salt') || cat.includes('low fat') || cat.includes('cardiac')) return 'bg-amber-500';
+  if (cat.includes('purine')) return 'bg-yellow-500';
+  if (cat.includes('carb')) return 'bg-fuchsia-500';
+  if (cat.includes('protein')) return 'bg-indigo-500';
+  if (cat.includes('fiber')) return 'bg-lime-500';
+  return 'bg-gray-400';
 }
 
 function getDietCategoryClass(category) {

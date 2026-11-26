@@ -102,8 +102,8 @@
 
     <!-- Patients Table -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-      <div class="px-5 py-4 border-b border-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <h2 class="text-base font-medium text-gray-800">Admitted Patients List</h2>
+      <div class="px-5 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <h2 class="text-base font-bold text-gray-900">Admitted Patients List</h2>
         <span class="text-xs text-gray-500">
           Showing
           <strong class="text-gray-800">{{ filteredPatients.length === 0 ? 0 : pageStartIndex + 1 }}–{{ Math.min(pageEndIndex, filteredPatients.length) }}</strong>
@@ -115,7 +115,7 @@
       <div class="w-full">
         <table class="w-full text-left border-collapse table-auto">
           <thead>
-            <tr class="bg-white border-b border-gray-100 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+            <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
               <th class="pl-5 pr-2.5 py-3.5">Patient Name</th>
               <th class="px-2 py-3.5 text-center">Age</th>
               <th class="px-2.5 py-3.5">Ward</th>
@@ -165,8 +165,8 @@
               </td>
               <td class="px-2.5 py-3.5 text-left">
                 <span
-                  class="text-xs font-medium leading-snug block text-left"
-                  :class="!patient.ward || patient.ward === 'N/A' ? 'text-gray-400 italic' : 'text-gray-700'"
+                  class="text-xs font-semibold leading-snug block text-left"
+                  :class="!patient.ward || patient.ward === 'N/A' ? 'text-gray-400 italic font-normal' : 'text-gray-800'"
                 >
                   {{ patient.ward || patient.room || 'N/A' }}
                 </span>

@@ -20,7 +20,7 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
       
       <!-- Card 1: Pending Action Alert -->
-      <div class="bg-amber-50 rounded-xl shadow-sm border border-amber-200 p-5 flex flex-col justify-center">
+      <div class="bg-amber-50/45 rounded-xl shadow-sm border border-amber-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between mb-2">
           <p class="text-sm font-semibold text-amber-700 uppercase tracking-wider flex items-center space-x-2">
             <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
@@ -35,26 +35,26 @@
       </div>
 
       <!-- Card 2: Total Assigned Patients -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-blue-50/35 rounded-xl shadow-sm border border-blue-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Total Assigned Patients</p>
             <h3 class="text-3xl font-bold text-slate-800">{{ myPatients }}</h3>
           </div>
-          <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-blue-100 flex items-center justify-center text-blue-600">
             <Users :size="24" />
           </div>
         </div>
       </div>
 
       <!-- Card 3: Prescribed Patients -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-blue-50/35 rounded-xl shadow-sm border border-blue-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Prescribed Patients</p>
             <h3 class="text-3xl font-bold text-slate-800">{{ prescribedPatients }}</h3>
           </div>
-          <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-blue-100 flex items-center justify-center text-blue-600">
             <CheckCircle :size="24" />
           </div>
         </div>

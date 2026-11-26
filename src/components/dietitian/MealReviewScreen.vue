@@ -325,7 +325,7 @@
 
               <!-- Col 2: Room / Ward -->
               <td class="px-2.5 py-2.5 align-middle text-left">
-                <span class="font-medium text-gray-700 text-xs truncate block max-w-full text-left">
+                <span class="font-semibold text-gray-800 text-xs truncate block max-w-full text-left">
                   {{ row.patient.ward || row.patient.room || 'No Ward' }}
                 </span>
                 <div v-if="row.patient.bed" class="text-[10px] text-gray-500 font-medium mt-0.5">

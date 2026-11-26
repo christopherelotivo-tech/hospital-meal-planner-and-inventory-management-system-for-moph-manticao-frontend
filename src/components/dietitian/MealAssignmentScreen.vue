@@ -14,21 +14,22 @@
     </div>
 
     <!-- Step 1 Guided Banner: Individual Meal Assignment Priority -->
-    <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-green-50 border border-emerald-200/90 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div class="bg-[#f3faf5] border border-[#cfe8d7] rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex items-start sm:items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm shadow-xs shrink-0 mt-0.5 sm:mt-0">
+        <div class="w-9 h-9 rounded-xl bg-[#3b8c66] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0 mt-0.5 sm:mt-0">
           1
         </div>
         <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-sm font-bold text-emerald-950">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 class="text-sm font-bold text-gray-900">
               Step 1: Individual Meal Assignment
             </h2>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-emerald-800 border border-emerald-200 shadow-2xs">
+            <span class="inline-flex items-center text-xs font-semibold text-[#2f7353]">
+              <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-1.5 shrink-0"></span>
               {{ assignedIndividualCount }} of {{ activeInpatientsCount }} Assigned Individually
             </span>
           </div>
-          <p class="text-xs text-emerald-800/80 mt-0.5">
+          <p class="text-xs text-gray-600 mt-0.5">
             Assign custom trays to patients with complex clinical diets or allergies first. Once finished, proceed to Bulk Production for remaining patients.
           </p>
         </div>
@@ -36,7 +37,7 @@
       <button
         type="button"
         @click="proceedToBulk"
-        class="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer shrink-0"
+        class="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#3b8c66] hover:bg-[#2f7353] text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer shrink-0"
         title="Proceed to Step 2: Bulk Production"
       >
         <span>Proceed to Bulk Production</span>
@@ -92,7 +93,7 @@
                 </button>
                 <div class="text-[10px] text-gray-400 mt-0.5">ID: {{ item.patient.id }}</div>
               </td>
-              <td class="px-6 py-4 text-sm text-gray-700 text-left">{{ item.patient.ward || item.patient.room || 'N/A' }}</td>
+              <td class="px-6 py-4 text-sm font-semibold text-gray-800 text-left">{{ item.patient.ward || item.patient.room || 'N/A' }}</td>
               <td class="px-6 py-4 text-sm text-gray-800 font-medium">{{ item.patient.condition }}</td>
               <td class="px-6 py-4">
                 <span v-if="item.prescription" class="inline-flex items-center text-xs font-semibold text-gray-800">
@@ -105,32 +106,29 @@
                 </span>
               </td>
               <td class="px-6 py-4 text-xs">
-                <div class="space-y-1.5">
-                  <div class="flex items-start gap-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700 shrink-0">Allergies:</span>
-                    <div v-if="item.allergiesList.length > 0" class="flex flex-wrap gap-1">
-                      <span
-                        v-for="al in item.allergiesList"
-                        :key="al"
-                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200"
-                      >
-                        🚫 {{ al }}
-                      </span>
-                    </div>
-                    <span v-else class="text-[11px] text-gray-400 italic">None</span>
+                <div v-if="item.allergiesList.length === 0 && item.restrictionsList.length === 0" class="text-xs text-gray-400 italic">
+                  None
+                </div>
+                <div v-else class="space-y-1">
+                  <div
+                    v-if="item.allergiesList.length > 0"
+                    class="flex items-center text-xs font-medium text-red-600 max-w-[210px]"
+                    :title="'Allergies: ' + item.allergiesList.join(', ')"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-red-500 mr-1.5 shrink-0"></span>
+                    <span class="truncate">
+                      {{ item.allergiesList.slice(0, 2).join(', ') }}<span v-if="item.allergiesList.length > 2" class="text-red-500 font-semibold"> +{{ item.allergiesList.length - 2 }} more</span>
+                    </span>
                   </div>
-                  <div class="flex items-start gap-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 shrink-0">Restrictions:</span>
-                    <div v-if="item.restrictionsList.length > 0" class="flex flex-wrap gap-1">
-                      <span
-                        v-for="re in item.restrictionsList"
-                        :key="re"
-                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
-                      >
-                        ⚠️ {{ re }}
-                      </span>
-                    </div>
-                    <span v-else class="text-[11px] text-gray-400 italic">None</span>
+                  <div
+                    v-if="item.restrictionsList.length > 0"
+                    class="flex items-center text-xs font-medium text-gray-700 max-w-[210px]"
+                    :title="'Restrictions: ' + item.restrictionsList.join(', ')"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>
+                    <span class="truncate">
+                      {{ item.restrictionsList.slice(0, 2).join(', ') }}<span v-if="item.restrictionsList.length > 2" class="text-amber-600 font-semibold"> +{{ item.restrictionsList.length - 2 }} more</span>
+                    </span>
                   </div>
                 </div>
               </td>
@@ -174,8 +172,8 @@
                   v-else
                   type="button"
                   @click="openAssignModal(item.patient, item.todayMeal)"
-                  class="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg text-sm font-bold text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer select-none"
-                  :class="item.todayMeal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'"
+                  class="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer select-none whitespace-nowrap"
+                  :class="item.todayMeal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#3b8c66] hover:bg-[#2f7353]'"
                 >
                   <Pencil v-if="item.todayMeal" :size="14" class="pointer-events-none" />
                   <span class="pointer-events-none">{{ item.todayMeal ? 'Edit Meals' : 'Assign Meals' }}</span>
@@ -198,7 +196,7 @@
         <button
           type="button"
           @click="proceedToBulk"
-          class="inline-flex items-center justify-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer"
+          class="inline-flex items-center justify-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3b8c66] hover:bg-[#2f7353] text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer"
         >
           <span>Proceed to Bulk Production</span>
           <ChevronRight :size="15" />

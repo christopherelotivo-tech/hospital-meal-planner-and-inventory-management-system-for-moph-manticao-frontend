@@ -1,10 +1,10 @@
 <template>
   <div class="space-y-6 w-full max-w-full overflow-x-hidden pb-8">
     <!-- Zone 1: Top Context Header -->
-    <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6" style="background: linear-gradient(135deg, #5a8f1c 0%, #a8d534 100%);">
+    <div class="w-full rounded-2xl shadow-sm px-6 py-8 flex justify-between items-center text-white mb-6" style="background: linear-gradient(135deg, #3b8c66 0%, #86c78d 100%);">
       <div>
         <h2 class="text-2xl font-semibold tracking-tight">{{ greeting }}, Dietitian {{ authStore.currentUser?.name ? authStore.currentUser.name : '' }}!</h2>
-        <p class="text-lime-50 text-sm mt-1" style="color: rgba(255,255,255,0.9);">Menu Cycle: Week 2</p>
+        <p class="text-sm mt-1" style="color: rgba(255,255,255,0.92);">Menu Cycle: Week 2</p>
       </div>
       <div class="text-right hidden sm:block">
         <p class="text-xs uppercase tracking-wider font-semibold" style="color: rgba(255,255,255,0.9);">{{ currentDate }}</p>
@@ -17,43 +17,43 @@
 
     <!-- Zone 2: KPI Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-[#5a8f1c]">
+      <div class="bg-[#f3faf5] rounded-xl shadow-sm border border-[#cfe8d7] p-5 flex flex-col justify-center">
         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Active Meal Census</p>
         <h3 class="text-3xl font-bold text-slate-800 mb-2">{{ activePatients }} <span class="text-lg text-slate-500 font-medium">Active Meals</span></h3>
-        <div class="bg-lime-100 text-[#3f6212] rounded-md px-2 py-1 text-xs font-bold self-start mt-auto">
+        <div class="bg-white/90 border border-[#cfe8d7] text-[#2c6b4d] rounded-md px-2 py-1 text-xs font-bold self-start mt-auto">
           Daily Budget Pool: &#8369;{{ (activePatients * budgetLimit).toLocaleString() }}
         </div>
       </div>
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-[#f3faf5] rounded-xl shadow-sm border border-[#cfe8d7] p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Active Prescriptions</p>
             <h3 class="text-3xl font-bold text-slate-800">{{ activePrescriptions }}</h3>
           </div>
-          <div class="w-12 h-12 rounded-full bg-lime-50 flex items-center justify-center text-[#5a8f1c]">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-[#d9eee0] flex items-center justify-center text-[#3b8c66]">
             <ClipboardList :size="24" />
           </div>
         </div>
       </div>
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-[#f3faf5] rounded-xl shadow-sm border border-[#cfe8d7] p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Today's Meal Plans</p>
             <h3 class="text-3xl font-bold text-slate-800">{{ todayMealPlans }}</h3>
           </div>
-          <div class="w-12 h-12 rounded-full bg-lime-50 flex items-center justify-center text-[#5a8f1c]">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-[#d9eee0] flex items-center justify-center text-[#3b8c66]">
             <CalendarDays :size="24" />
           </div>
         </div>
       </div>
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-[#f3faf5] rounded-xl shadow-sm border border-[#cfe8d7] p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Special Meal</p>
             <h3 class="text-3xl font-bold text-slate-800">{{ specialMealCount }}</h3>
-            <p class="text-xs text-[#5a8f1c] font-semibold mt-1">individually assigned today</p>
+            <p class="text-xs text-[#3b8c66] font-semibold mt-1">individually assigned today</p>
           </div>
-          <div class="w-12 h-12 rounded-full bg-lime-50 flex items-center justify-center text-[#5a8f1c]">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-[#d9eee0] flex items-center justify-center text-[#3b8c66]">
             <Utensils :size="24" />
           </div>
         </div>
@@ -62,30 +62,31 @@
 
     <!-- Zone 3: Quick Actions -->
     <div class="flex flex-wrap gap-4 mt-6">
-      <button @click="$emit('navigate', 'prescriptions')" class="px-5 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-[#5a8f1c] hover:bg-[#4d7c0f] flex items-center space-x-2">
+      <button @click="$emit('navigate', 'prescriptions')" class="px-5 py-2.5 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-[#3b8c66] hover:bg-[#2f7353] flex items-center space-x-2">
         <ClipboardList :size="18" /><span>View Prescriptions</span>
       </button>
-      <button @click="$emit('navigate', 'meals')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-[#5a8f1c] text-[#5a8f1c] hover:bg-lime-50 flex items-center space-x-2">
+      <button @click="$emit('navigate', 'meals')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-[#3b8c66] text-[#2f7353] hover:bg-[#f3faf5] flex items-center space-x-2">
         <Utensils :size="18" /><span>Assign Meals</span>
       </button>
-      <button @click="$emit('navigate', 'history')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-[#5a8f1c] text-[#5a8f1c] hover:bg-lime-50 flex items-center space-x-2">
+      <button @click="$emit('navigate', 'history')" class="px-5 py-2.5 rounded-lg font-medium shadow-sm hover:shadow-md transition-all active:scale-95 bg-white border border-[#3b8c66] text-[#2f7353] hover:bg-[#f3faf5] flex items-center space-x-2">
         <History :size="18" /><span>Service History</span>
       </button>
     </div>
 
     <!-- Zone 4: Special Meal Panel (Individually Assigned Today - View Only) -->
-    <div v-if="specialMealPatients.length > 0" class="mt-6 bg-white rounded-xl shadow-sm border border-lime-200 overflow-hidden">
-      <div class="p-5 border-b border-lime-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-lime-50 to-emerald-50/20">
+    <div v-if="specialMealPatients.length > 0" class="mt-6 bg-white rounded-xl shadow-sm border border-[#cfe8d7] overflow-hidden">
+      <div class="p-5 border-b border-[#e2f2e7] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#f3faf5]">
         <div class="flex items-center space-x-3">
-          <div class="w-9 h-9 rounded-xl bg-[#5a8f1c] text-white flex items-center justify-center shadow-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-[#3b8c66] text-white flex items-center justify-center shadow-sm shrink-0">
             <Utensils :size="17" />
           </div>
           <div>
-            <h3 class="font-bold text-lime-950 text-base">Special Meal &mdash; Individually Assigned Today</h3>
-            <p class="text-xs text-[#5a8f1c] mt-0.5">Patients who have been assigned individual meals today based on their prescribed diet.</p>
+            <h3 class="font-bold text-slate-800 text-base">Special Meal &mdash; Individually Assigned Today</h3>
+            <p class="text-xs text-[#3b8c66] mt-0.5">Patients who have been assigned individual meals today based on their prescribed diet.</p>
           </div>
         </div>
-        <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-lime-100 text-[#3f6212] border border-lime-200">
+        <span class="shrink-0 inline-flex items-center text-xs font-semibold text-[#2c6b4d]">
+          <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-1.5"></span>
           View Only
         </span>
       </div>
@@ -155,7 +156,7 @@
     <div class="mt-6 bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <h3 class="font-bold text-slate-800">Recent Diet Prescriptions</h3>
-        <button @click="$emit('navigate', 'prescriptions')" class="text-[#5a8f1c] text-sm font-medium hover:underline">View All</button>
+        <button @click="$emit('navigate', 'prescriptions')" class="text-[#3b8c66] text-sm font-medium hover:underline">View All</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">

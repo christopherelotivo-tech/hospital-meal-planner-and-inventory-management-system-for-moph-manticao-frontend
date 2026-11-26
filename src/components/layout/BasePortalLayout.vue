@@ -22,7 +22,7 @@
       <!-- Slide-out Menu -->
       <transition name="slide">
         <div v-if="mobileMenuOpen" class="fixed inset-0 z-50 bg-black bg-opacity-50" @click="mobileMenuOpen = false">
-          <div class="w-64 h-full bg-white shadow-xl flex flex-col" @click.stop>
+          <div class="w-[264px] h-full bg-white shadow-xl flex flex-col" @click.stop>
             <slot name="sidebar-header" :desktopSidebarOpen="true"></slot>
             <div class="flex-1 overflow-y-auto">
               <slot name="sidebar-nav" :desktopSidebarOpen="true" @closeMobile="mobileMenuOpen = false"></slot>
@@ -37,8 +37,8 @@
     <div class="hidden md:flex h-screen overflow-hidden">
       <!-- Sidebar -->
       <div 
-        class="bg-white shadow-[2px_0_8px_-3px_rgba(0,0,0,0.1)] flex flex-col z-10 border-r border-gray-100 transition-all duration-300"
-        :class="desktopSidebarOpen ? 'w-64' : 'w-20'"
+        class="bg-white shadow-[2px_0_8px_-3px_rgba(0,0,0,0.08)] flex flex-col z-10 border-r border-gray-100 transition-all duration-300 shrink-0"
+        :class="desktopSidebarOpen ? 'w-[264px]' : 'w-20'"
       >
         <!-- Header -->
         <slot name="sidebar-header" :desktopSidebarOpen="desktopSidebarOpen"></slot>
@@ -55,7 +55,7 @@
       <!-- Main Content -->
       <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
         <!-- Top Bar -->
-        <div class="bg-white border-b border-gray-100 px-8 py-4 flex items-center justify-between shrink-0" :class="topbarBorderClass">
+        <div class="bg-white border-b border-gray-200/80 px-8 h-[76px] flex items-center justify-between shrink-0" :class="topbarBorderClass">
           <div class="flex items-center space-x-4">
             <button @click="desktopSidebarOpen = !desktopSidebarOpen" class="text-gray-400 hover:text-gray-600 focus:outline-none transition-colors p-1 hover:bg-gray-50 rounded-lg">
               <Menu :size="24" />

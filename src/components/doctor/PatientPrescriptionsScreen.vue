@@ -13,33 +13,33 @@
 
     <!-- Stats Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm flex items-center space-x-4">
-        <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+      <div class="bg-blue-50/35 rounded-xl p-5 border border-blue-200/70 shadow-sm flex items-center space-x-4">
+        <div class="w-10 h-10 rounded-lg bg-white/90 border border-blue-100 flex items-center justify-center">
           <Users :size="20" class="text-blue-600" />
         </div>
         <div>
-          <h3 class="text-2xl font-bold text-blue-600 leading-none mb-1">{{ totalPatients }}</h3>
+          <h3 class="text-2xl font-bold text-blue-700 leading-none mb-1">{{ totalPatients }}</h3>
           <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide">Total Patients</p>
         </div>
       </div>
 
-      <div class="bg-[#f0fdf4] rounded-xl p-5 border border-[#dcfce7] shadow-sm flex items-center space-x-4">
-        <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-          <CheckCircle :size="20" class="text-green-600" />
+      <div class="bg-emerald-50/35 rounded-xl p-5 border border-emerald-200/70 shadow-sm flex items-center space-x-4">
+        <div class="w-10 h-10 rounded-lg bg-white/90 border border-emerald-100 flex items-center justify-center">
+          <CheckCircle :size="20" class="text-emerald-600" />
         </div>
         <div>
-          <h3 class="text-2xl font-bold text-green-700 leading-none mb-1">{{ prescribedCount }}</h3>
-          <p class="text-xs font-semibold text-green-700 uppercase tracking-wide">With Prescriptions</p>
+          <h3 class="text-2xl font-bold text-emerald-700 leading-none mb-1">{{ prescribedCount }}</h3>
+          <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">With Prescriptions</p>
         </div>
       </div>
 
-      <div class="bg-[#fffbeb] rounded-xl p-5 border border-[#fef3c7] shadow-sm flex items-center space-x-4">
-        <div class="w-10 h-10 rounded-lg bg-yellow-100 flex items-center justify-center">
-          <AlertCircle :size="20" class="text-yellow-600" />
+      <div class="bg-amber-50/40 rounded-xl p-5 border border-amber-200/70 shadow-sm flex items-center space-x-4">
+        <div class="w-10 h-10 rounded-lg bg-white/90 border border-amber-100 flex items-center justify-center">
+          <AlertCircle :size="20" class="text-amber-600" />
         </div>
         <div>
-          <h3 class="text-2xl font-bold text-yellow-700 leading-none mb-1">{{ pendingCount }}</h3>
-          <p class="text-xs font-semibold text-yellow-700 uppercase tracking-wide">Pending Prescription</p>
+          <h3 class="text-2xl font-bold text-amber-700 leading-none mb-1">{{ pendingCount }}</h3>
+          <p class="text-xs font-semibold text-amber-700 uppercase tracking-wide">Pending Prescription</p>
         </div>
       </div>
     </div>
@@ -140,7 +140,7 @@
               </td>
 
               <td class="px-6 py-4 align-top text-left">
-                <span class="text-xs font-medium text-gray-700 leading-snug block text-left">
+                <span class="text-xs font-semibold text-gray-800 leading-snug block text-left">
                   {{ item.patient.ward || item.patient.room || 'N/A' }}
                 </span>
               </td>

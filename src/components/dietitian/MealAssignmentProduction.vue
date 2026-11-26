@@ -5,15 +5,16 @@
       
       <!-- Left: Title, Icon & Description -->
       <div class="flex items-center space-x-3.5">
-        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-600 to-green-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
+        <div class="w-12 h-12 rounded-xl bg-[#3b8c66] text-white flex items-center justify-center shadow-sm shrink-0">
           <component :is="currentIcon" :size="24" />
         </div>
         <div>
-          <div class="flex items-center space-x-2">
+          <div class="flex items-center space-x-2.5">
             <h1 class="text-xl font-bold text-gray-900 tracking-tight">
               {{ currentTitle }}
             </h1>
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+            <span class="inline-flex items-center text-xs font-semibold text-[#2f7353]">
+              <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-1.5 shrink-0"></span>
               Step {{ currentStepNumber }} of 3
             </span>
           </div>
@@ -33,18 +34,18 @@
           @click="handleTabClick('assignment')"
           class="flex items-center space-x-2.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
           :class="activeTab === 'assignment' 
-            ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-black/5' 
+            ? 'bg-white text-[#2f7353] shadow-sm ring-1 ring-black/5' 
             : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'"
         >
           <div 
             class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 transition-colors"
-            :class="activeTab === 'assignment' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-gray-200 text-gray-600'"
+            :class="activeTab === 'assignment' ? 'bg-[#3b8c66] text-white shadow-xs' : 'bg-gray-200 text-gray-600'"
           >
             1
           </div>
           <div class="text-left">
             <div class="leading-tight">Individual Assignment</div>
-            <div class="text-[10px] font-normal" :class="activeTab === 'assignment' ? 'text-emerald-700' : 'text-gray-400'">
+            <div class="text-[10px] font-normal" :class="activeTab === 'assignment' ? 'text-[#3b8c66]' : 'text-gray-400'">
               {{ individualAssignedCount }}/{{ activePatientsCount }} Assigned
             </div>
           </div>
@@ -63,7 +64,7 @@
             !isProductionUnlocked
               ? 'opacity-40 cursor-not-allowed select-none text-gray-400'
               : (activeTab === 'production' 
-                  ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-black/5 cursor-pointer' 
+                  ? 'bg-white text-[#2f7353] shadow-sm ring-1 ring-black/5 cursor-pointer' 
                   : 'text-gray-600 hover:text-gray-900 hover:bg-white/60 cursor-pointer')
           ]"
           :title="!isProductionUnlocked ? 'Locked: Click \'Proceed to Bulk Production\' in Step 1 to continue' : 'Step 2: Bulk Production'"
@@ -72,7 +73,7 @@
             class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 transition-colors"
             :class="[
               activeTab === 'production' 
-                ? 'bg-emerald-600 text-white shadow-xs' 
+                ? 'bg-[#3b8c66] text-white shadow-xs' 
                 : (!isProductionUnlocked ? 'bg-gray-200 text-gray-400' : 'bg-gray-200 text-gray-600')
             ]"
           >
@@ -84,7 +85,7 @@
               <span>Bulk Production</span>
               <Lock v-if="!isProductionUnlocked" :size="10" class="text-gray-400 inline" />
             </div>
-            <div class="text-[10px] font-normal" :class="activeTab === 'production' ? 'text-emerald-700' : 'text-gray-400'">
+            <div class="text-[10px] font-normal" :class="activeTab === 'production' ? 'text-[#3b8c66]' : 'text-gray-400'">
               <span v-if="!isProductionUnlocked">Locked (Click Proceed)</span>
               <span v-else>{{ dietGroupsCount }} Diet Groups</span>
             </div>

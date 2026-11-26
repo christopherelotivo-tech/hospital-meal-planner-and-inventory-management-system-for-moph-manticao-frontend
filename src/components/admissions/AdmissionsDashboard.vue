@@ -20,40 +20,40 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
       
       <!-- Card 1: Logistical Occupancy Census -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center border-l-4 border-l-[#00a67e]">
+      <div class="bg-emerald-50/35 rounded-xl shadow-sm border border-emerald-200/70 p-5 flex flex-col justify-center">
         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Logistical Occupancy Census</p>
         <h3 class="text-2xl font-bold text-slate-800 mb-3">{{ activePatients }} / {{ totalHospitalBeds }} Beds Occupied</h3>
-        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+        <div class="w-full bg-white/80 h-2 rounded-full overflow-hidden border border-emerald-100">
           <div class="bg-[#00a67e] h-full rounded-full transition-all duration-500" :style="`width: ${totalHospitalBeds > 0 ? (activePatients / totalHospitalBeds) * 100 : 0}%`"></div>
         </div>
       </div>
 
       <!-- Card 2: Total Patients -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-emerald-50/35 rounded-xl shadow-sm border border-emerald-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Total Patients</p>
             <h3 class="text-3xl font-bold text-slate-800">{{ totalPatients }}</h3>
             <p class="text-xs text-slate-400 mt-1">All-time registered patients</p>
           </div>
-          <div class="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-[#00a67e]">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-emerald-100 flex items-center justify-center text-[#00a67e]">
             <ClipboardList :size="24" />
           </div>
         </div>
       </div>
 
       <!-- Card 3: New Admissions (Weekly: Monday - Sunday, Resets on Monday) -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center">
+      <div class="bg-emerald-50/35 rounded-xl shadow-sm border border-emerald-200/70 p-5 flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <div>
             <div class="flex items-center space-x-1.5 mb-2">
               <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">New Admissions</p>
-              <span class="text-[10px] font-bold text-[#007a5e] bg-emerald-100 px-1.5 py-0.5 rounded">This Week</span>
+              <span class="text-[10px] font-bold text-[#007a5e] bg-emerald-100/80 px-1.5 py-0.5 rounded">This Week</span>
             </div>
             <h3 class="text-3xl font-bold text-slate-800">{{ newAdmissionsThisWeek }}</h3>
             <p class="text-xs text-slate-400 mt-1">{{ currentWeekLabel }} · Resets on Mon</p>
           </div>
-          <div class="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-[#00a67e]">
+          <div class="w-12 h-12 rounded-full bg-white/90 border border-emerald-100 flex items-center justify-center text-[#00a67e]">
             <TrendingUp :size="24" />
           </div>
         </div>

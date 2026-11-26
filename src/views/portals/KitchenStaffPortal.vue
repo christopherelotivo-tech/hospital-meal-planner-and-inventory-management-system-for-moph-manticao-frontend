@@ -2,31 +2,31 @@
   <BasePortalLayout ref="layoutRef" contentPaddingClass="p-6">
     <!-- Sidebar Header -->
     <template #sidebar-header="{ desktopSidebarOpen }">
-      <div class="p-6 flex items-center space-x-3 whitespace-nowrap overflow-hidden transition-all duration-300" style="background: linear-gradient(135deg, #dc2626 0%, #f87171 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -1px 0 rgba(0,0,0,0.05), 0 4px 16px rgba(220,38,38,0.25); border-bottom: 1px solid rgba(255,255,255,0.2);">
+      <div class="h-[76px] px-5 shrink-0 flex items-center gap-3 whitespace-nowrap overflow-hidden transition-all duration-300" style="background: linear-gradient(135deg, #dc2626 0%, #f87171 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.24); border-bottom: 1px solid rgba(0,0,0,0.08);">
         <img src="@/assets/hospital-seal.png" alt="Seal" class="w-10 h-10 object-contain shrink-0 transition-all duration-300" :class="{'mx-auto': !desktopSidebarOpen}" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));" />
-        <div class="transition-opacity duration-300" :class="{'opacity-0 w-0 hidden': !desktopSidebarOpen}">
-          <h2 class="font-candal text-white text-sm leading-tight" style="text-shadow: 0 1px 3px rgba(0,0,0,0.2);">MOPH - Manticao</h2>
-          <p class="font-dm-mono text-xs" style="color: rgba(255,255,255,0.8);">Kitchen Staff</p>
+        <div class="min-w-0 transition-opacity duration-300" :class="{'opacity-0 w-0 hidden': !desktopSidebarOpen}">
+          <h2 class="font-candal text-white text-sm leading-tight truncate" style="text-shadow: 0 1px 3px rgba(0,0,0,0.2);">MOPH - Manticao</h2>
+          <p class="font-dm-mono text-xs truncate" style="color: rgba(255,255,255,0.85);">Kitchen Staff</p>
         </div>
       </div>
     </template>
 
     <!-- Sidebar Navigation -->
     <template #sidebar-nav="{ desktopSidebarOpen, closeMobile }">
-      <nav class="flex-1 p-4 space-y-1.5">
+      <nav class="flex-1 px-3 py-5 space-y-1">
         <button
           v-for="item in menuItems"
           :key="item.id"
           @click="selectModule(item.id); closeMobile && closeMobile()"
-          class="w-full flex items-center transition-all duration-200 text-sm font-medium whitespace-nowrap rounded-lg"
+          class="w-full flex items-center text-left transition-all duration-200 rounded-xl cursor-pointer"
           :class="[
             currentModule === item.id ? 'bg-red-50 text-red-700 shadow-sm ring-1 ring-red-100' : 'text-gray-600 hover:bg-gray-50 hover:text-red-600',
-            desktopSidebarOpen ? 'space-x-3 px-4 py-3' : 'justify-center py-3 px-0'
+            desktopSidebarOpen ? 'gap-3 px-3.5 py-2.5' : 'justify-center py-2.5 px-0'
           ]"
           :title="!desktopSidebarOpen ? item.label : ''"
         >
-          <component :is="item.icon" :size="20" class="shrink-0" />
-          <span v-if="desktopSidebarOpen" class="font-bold text-[13px] whitespace-normal leading-tight tracking-wide">{{ item.label }}</span>
+          <component :is="item.icon" :size="18" class="shrink-0" />
+          <span v-if="desktopSidebarOpen" class="font-semibold text-[13px] text-left leading-snug min-w-0 flex-1">{{ item.label }}</span>
         </button>
       </nav>
     </template>
