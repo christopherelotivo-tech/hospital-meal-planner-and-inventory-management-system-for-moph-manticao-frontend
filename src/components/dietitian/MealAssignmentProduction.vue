@@ -105,7 +105,7 @@
             !isReviewUnlocked
               ? 'opacity-40 cursor-not-allowed select-none text-gray-400'
               : (activeTab === 'review' 
-                  ? 'bg-white text-indigo-800 shadow-sm ring-1 ring-black/5 cursor-pointer' 
+                  ? 'bg-white text-[#2f7353] shadow-sm ring-1 ring-black/5 cursor-pointer' 
                   : 'text-gray-600 hover:text-gray-900 hover:bg-white/60 cursor-pointer')
           ]"
           :title="!isReviewUnlocked ? 'Locked: Dispatch Bulk Production in Step 2 to continue' : 'Step 3: Meal Review'"
@@ -114,7 +114,7 @@
             class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 transition-colors"
             :class="[
               activeTab === 'review' 
-                ? 'bg-indigo-600 text-white shadow-xs' 
+                ? 'bg-[#3b8c66] text-white shadow-xs' 
                 : (!isReviewUnlocked ? 'bg-gray-200 text-gray-400' : 'bg-gray-200 text-gray-600')
             ]"
           >
@@ -126,7 +126,7 @@
               <span>Meal Review</span>
               <Lock v-if="!isReviewUnlocked" :size="10" class="text-gray-400 inline" />
             </div>
-            <div class="text-[10px] font-normal" :class="activeTab === 'review' ? 'text-indigo-700' : 'text-gray-400'">
+            <div class="text-[10px] font-normal" :class="activeTab === 'review' ? 'text-[#3b8c66]' : 'text-gray-400'">
               <span v-if="!isReviewUnlocked">Locked</span>
               <span v-else>{{ reviewBadgeText }} Ready</span>
             </div>

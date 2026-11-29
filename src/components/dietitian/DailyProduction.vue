@@ -1,9 +1,9 @@
 <template>
-  <div class="space-y-6 flex flex-col" :class="props.hideHeader ? 'h-[calc(100vh-14.5rem)] min-h-[600px]' : 'h-[calc(100vh-8rem)]'">
-    <!-- Header & Date Picker -->
+  <div class="space-y-5 flex flex-col">
+    <!-- Standalone Header (when hideHeader is false) -->
     <div v-if="!props.hideHeader" class="flex items-center justify-between shrink-0">
       <div class="flex items-center space-x-4">
-        <div class="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
+        <div class="w-12 h-12 bg-[#3b8c66] rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
           <UtensilsCrossed :size="24" />
         </div>
         <div>
@@ -13,446 +13,661 @@
       </div>
       <div class="flex items-center space-x-3 bg-white p-2 rounded-xl border border-gray-200 shadow-sm">
         <label class="text-sm font-semibold text-gray-600 pl-2">Production Date:</label>
-        <input v-model="selectedDate" type="date" :min="todayStr" class="border-none bg-gray-50 rounded-lg px-3 py-1.5 text-sm font-bold text-gray-800 outline-none focus:ring-2 focus:ring-emerald-500 transition-shadow" />
-        <button @click="loadCycleMenu" class="ml-2 px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg text-sm font-bold flex items-center space-x-1 transition-colors">
+        <input v-model="selectedDate" type="date" :min="todayStr" class="border-none bg-gray-50 rounded-lg px-3 py-1.5 text-sm font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-[#3b8c66]/20 transition-shadow" />
+        <button @click="loadCycleMenu" class="ml-2 px-3 py-1.5 bg-[#f3faf5] hover:bg-[#e5f4ea] text-[#2c6b4d] border border-[#cfe8d7] rounded-lg text-sm font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer">
           <CalendarCheck :size="16" />
           <span>Load Cycle Menu</span>
         </button>
       </div>
     </div>
-    <!-- Step 2 Workflow Banner & Control Bar -->
-    <div v-else class="flex flex-col gap-3 shrink-0 bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-sm">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <!-- Step 2 Info & Summary Counter -->
-        <div class="flex items-center space-x-3">
-          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm shadow-xs shrink-0">
-            2
+
+    <!-- Step 2 Guided Banner (100% Matching Step 1 Design) -->
+    <div v-else class="bg-[#f3faf5] border border-[#cfe8d7] rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
+      <div class="flex items-start sm:items-center space-x-3">
+        <div class="w-9 h-9 rounded-xl bg-[#3b8c66] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0 mt-0.5 sm:mt-0">
+          2
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 class="text-sm font-bold text-gray-900">
+              Step 2: Bulk Production & Kitchen Prep
+            </h2>
+            <span class="inline-flex items-center text-xs font-semibold text-[#2f7353]">
+              <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-1.5 shrink-0"></span>
+              {{ unassignedBulkCount }} for Bulk · {{ individualAssignedTodayCount }} Individual Saved
+            </span>
           </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-sm font-bold text-gray-900">
-                Step 2: Bulk Production & Kitchen Prep
-              </h2>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                {{ unassignedBulkCount }} for Bulk • {{ individualAssignedTodayCount }} Individual Saved
+          <p class="text-xs text-gray-600 mt-0.5">
+            Select each diet group below to assign bulk meals for remaining inpatients. Individual custom trays are protected.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          @click="emit('go-to-assignment')"
+          class="inline-flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-gray-50 text-gray-700 border border-[#cfe8d7] transition-colors cursor-pointer shrink-0"
+          title="Return to Step 1: Individual Meal Assignment"
+        >
+          <ChevronLeft :size="15" />
+          <span>Step 1</span>
+        </button>
+        <button
+          type="button"
+          @click="emit('go-to-review')"
+          class="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#3b8c66] hover:bg-[#2f7353] text-white shadow-sm transition-all duration-150 active:scale-95 cursor-pointer shrink-0"
+          title="Proceed to Step 3: Meal Review"
+        >
+          <span>Proceed to Meal Review</span>
+          <ChevronRight :size="16" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Diet Groups Card (Clean Full-Width Overview) -->
+    <div class="bg-white rounded-2xl border border-gray-200/90 shadow-sm overflow-hidden">
+      <!-- Toolbar Header -->
+      <div class="px-6 py-4 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 class="text-base font-bold text-gray-900">Select a Diet Group</h2>
+            <span v-if="dietGroups.length > 0" class="inline-flex items-center text-xs font-semibold text-gray-500">
+              <span class="w-2 h-2 rounded-full mr-1.5 shrink-0" :class="completedGroupsCount === dietGroups.length ? 'bg-[#3b8c66]' : 'bg-amber-400'"></span>
+              {{ completedGroupsCount }} of {{ dietGroups.length }} Groups Ready
+            </span>
+          </div>
+          <p class="text-xs text-gray-500 mt-0.5">
+            Choose a diet group to assign Breakfast, Lunch, and Dinner for all patients in that group
+          </p>
+        </div>
+
+        <!-- Compact Controls: Date, Cycle Menu, Include Assigned -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="inline-flex items-center space-x-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200/90">
+            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Date</label>
+            <input
+              v-model="selectedDate"
+              type="date"
+              :min="todayStr"
+              class="bg-transparent text-xs font-semibold text-gray-800 outline-none cursor-pointer"
+            />
+          </div>
+
+          <button
+            type="button"
+            @click="loadCycleMenu"
+            class="inline-flex items-center space-x-1.5 px-3 py-2 bg-[#f3faf5] hover:bg-[#e5f4ea] text-[#2c6b4d] border border-[#cfe8d7] rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <CalendarCheck :size="14" />
+            <span>Load Cycle Menu</span>
+          </button>
+
+          <label for="toggleAssigned" class="inline-flex items-center space-x-2 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-600 font-medium cursor-pointer select-none transition-colors">
+            <input
+              type="checkbox"
+              id="toggleAssigned"
+              v-model="includeAssignedPatients"
+              class="w-3.5 h-3.5 text-[#3b8c66] rounded border-gray-300 focus:ring-[#3b8c66] cursor-pointer"
+            />
+            <span>Include assigned</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Diet Group Cards Grid -->
+      <div class="p-6">
+        <div v-if="dietGroups.length > 0" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div
+            v-for="group in dietGroups"
+            :key="group.dietType"
+            @click="openGroupModal(group)"
+            class="group bg-white rounded-2xl border p-5 transition-all duration-150 cursor-pointer flex flex-col justify-between hover:shadow-md"
+            :class="(hasGroupDuplicateViand(group.dietType) || isGroupOverBudget(group.dietType))
+              ? 'border-rose-200 hover:border-rose-300'
+              : getGroupFilledSlotsCount(group.dietType) === 3
+                ? 'border-[#cfe8d7] hover:border-[#3b8c66]'
+                : 'border-gray-200/90 hover:border-[#3b8c66]/60'"
+          >
+            <!-- Top: Diet Title + Status Dot -->
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-gray-900 group-hover:text-[#2c6b4d] transition-colors leading-snug">
+                    {{ group.dietType }}
+                  </h3>
+                  <p class="text-xs text-gray-500 mt-0.5">
+                    {{ group.patients.length }} {{ group.patients.length === 1 ? 'patient' : 'patients' }}
+                  </p>
+                </div>
+
+                <!-- Minimalist Status Dot -->
+                <span
+                  v-if="isGroupOverBudget(group.dietType)"
+                  class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 shrink-0 mt-0.5"
+                >
+                  <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                  Over Budget
+                </span>
+                <span
+                  v-else-if="hasGroupDuplicateViand(group.dietType)"
+                  class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 shrink-0 mt-0.5"
+                >
+                  <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                  Repeated
+                </span>
+                <span
+                  v-else-if="getGroupFilledSlotsCount(group.dietType) === 3"
+                  class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2c6b4d] shrink-0 mt-0.5"
+                >
+                  <span class="w-2 h-2 rounded-full bg-[#3b8c66]"></span>
+                  Ready
+                </span>
+                <span
+                  v-else-if="getGroupFilledSlotsCount(group.dietType) > 0"
+                  class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 shrink-0 mt-0.5"
+                >
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                  {{ getGroupFilledSlotsCount(group.dietType) }}/3 Meals
+                </span>
+                <span
+                  v-else
+                  class="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-400 shrink-0 mt-0.5"
+                >
+                  <span class="w-2 h-2 rounded-full bg-gray-300"></span>
+                  Pending
+                </span>
+              </div>
+
+              <!-- Mini Meal Progress Strip -->
+              <div class="mt-4 flex items-center gap-4 text-[11px] text-gray-500">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="getSlotDotClass(group.dietType, 'breakfast')"></span>
+                  Breakfast
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="getSlotDotClass(group.dietType, 'lunch')"></span>
+                  Lunch
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="getSlotDotClass(group.dietType, 'dinner')"></span>
+                  Dinner
+                </span>
+              </div>
+
+              <!-- Concise Safety Line (Icon ONLY if allergies exist) -->
+              <div class="mt-3 flex items-center gap-1.5 text-xs min-h-[18px]">
+                <template v-if="getGroupAllergies(group).length > 0">
+                  <ShieldAlert :size="13" class="text-red-500 shrink-0" />
+                  <span class="text-red-600 font-medium truncate" :title="getGroupAllergies(group).join(', ')">
+                    Blocked: {{ getGroupAllergies(group).join(', ') }}
+                  </span>
+                </template>
+                <template v-else-if="getGroupPatientsWithAllergies(group).length > 0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                  <span class="text-amber-700 font-medium truncate">
+                    {{ getGroupPatientsWithAllergies(group).length }} patient dietary restriction(s)
+                  </span>
+                </template>
+                <span v-else class="text-gray-400 text-[11px]">No allergy alerts in this group</span>
+              </div>
+            </div>
+
+            <!-- Footer Row: Cost + Assign CTA -->
+            <div class="mt-4 pt-3.5 border-t border-gray-100 flex items-center justify-between">
+              <div class="text-xs text-gray-500">
+                <template v-if="isGroupOverBudget(group.dietType)">
+                  <strong class="text-rose-600 font-semibold">₱{{ calculateGroupPerPatientCost(group.dietType).toFixed(2) }} / pt</strong>
+                  <span class="text-rose-500 text-[11px] ml-1">(Limit ₱{{ budgetCap.toFixed(2) }})</span>
+                </template>
+                <template v-else>
+                  Group Cost: <strong class="text-gray-900 font-semibold">₱{{ calculateGroupTotalCost(group).toFixed(2) }}</strong>
+                </template>
+              </div>
+              <span class="inline-flex items-center gap-1 text-xs font-semibold text-[#3b8c66] group-hover:text-[#2f7353] transition-colors">
+                <span>{{ getGroupFilledSlotsCount(group.dietType) > 0 ? 'Edit Meals' : 'Assign Meals' }}</span>
+                <ChevronRight :size="14" class="transform group-hover:translate-x-0.5 transition-transform" />
               </span>
             </div>
-            <p class="text-xs text-gray-500 mt-0.5">
-              Automatically calculating daily meals for all inpatients. Individual custom diets are locked & protected.
-            </p>
           </div>
         </div>
 
-        <!-- Controls: Date Picker, Load Cycle Menu, & Navigation Steps -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center space-x-1.5 bg-gray-50 px-2.5 py-1.5 rounded-xl border border-gray-200">
-            <label class="text-[11px] font-bold text-gray-600 uppercase">Date:</label>
-            <input v-model="selectedDate" type="date" :min="todayStr" class="bg-white border border-gray-200 rounded-lg px-2 py-0.5 text-xs font-bold text-gray-800 outline-none focus:ring-2 focus:ring-emerald-500" />
-            <button @click="loadCycleMenu" class="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg text-xs font-bold flex items-center space-x-1 transition-colors cursor-pointer">
-              <CalendarCheck :size="13" />
-              <span>Cycle Menu</span>
-            </button>
+        <!-- Empty State -->
+        <div v-else class="text-center py-14">
+          <div class="w-14 h-14 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-gray-200">
+            <Users :size="24" class="text-gray-300" />
           </div>
-
-          <!-- Stepper Navigation Buttons -->
-          <button 
-            type="button" 
-            @click="emit('go-to-assignment')" 
-            class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors cursor-pointer border border-gray-200"
-            title="Return to Step 1: Individual Meal Assignment"
-          >
-            <span>⬅ Step 1</span>
-          </button>
-          <button 
-            type="button" 
-            @click="emit('go-to-review')" 
-            class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer shadow-xs"
-            title="Proceed to Step 3: Meal Review"
-          >
-            <span>Proceed to Meal Review</span>
-            <ChevronRight :size="14" />
-          </button>
+          <h3 class="text-sm font-bold text-gray-700">No Diet Groups Remaining</h3>
+          <p class="text-xs text-gray-500 max-w-sm mx-auto mt-1">
+            All active patients with prescriptions are already assigned individually, or enable "Include assigned" to review them.
+          </p>
         </div>
       </div>
     </div>
 
-    <!-- Main Workspace Area -->
-    <div class="flex flex-1 gap-4 min-h-0">
-      
-      <!-- Left Pane: Diet Groups -->
-      <div 
-        class="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden shrink-0 transition-all duration-300"
-        :class="isSidebarOpen ? 'w-[320px]' : 'w-[72px]'"
-      >
-        <div class="p-3 border-b border-gray-100 bg-gray-50 flex flex-col gap-2 shrink-0">
-          <div class="flex justify-between items-center">
-            <h2 v-if="isSidebarOpen" class="font-bold text-gray-800 flex items-center space-x-2 whitespace-nowrap">
-              <Users :size="16" class="text-emerald-600" />
-              <span>Diet Groups</span>
-            </h2>
-            <button @click="isSidebarOpen = !isSidebarOpen" class="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 transition-colors" :class="!isSidebarOpen ? 'mx-auto' : ''">
-              <PanelLeftClose v-if="isSidebarOpen" :size="18" />
-              <PanelLeftOpen v-else :size="18" />
-            </button>
+    <!-- Sleek Sticky Financial Summary & Dispatch Bar -->
+    <div class="bg-white border border-gray-200/90 rounded-2xl shadow-sm py-3.5 px-5 shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 z-10 sticky bottom-0">
+      <div class="flex-1 max-w-xl">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+          <div class="flex items-center gap-3 text-xs">
+            <span class="font-bold text-gray-900">Production Summary</span>
+            <span class="text-gray-300">·</span>
+            <span class="text-gray-500">Total Cost: <strong class="text-gray-900 font-semibold">₱{{ grandTotalCost.toFixed(2) }}</strong></span>
           </div>
-          <div v-if="isSidebarOpen" class="flex items-center space-x-2 mt-1 px-1">
-            <input type="checkbox" id="toggleAssigned" v-model="includeAssignedPatients" class="w-3.5 h-3.5 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer">
-            <label for="toggleAssigned" class="text-xs text-gray-600 font-medium cursor-pointer select-none">Include already assigned</label>
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-gray-400">Avg / Patient:</span>
+            <span class="font-bold" :class="budgetStatus.textColor">
+              ₱{{ averageCostPerPatient.toFixed(2) }}
+            </span>
+            <span class="text-gray-400">/ ₱{{ budgetCap.toFixed(2) }}</span>
           </div>
         </div>
-        
-        <div class="overflow-y-auto flex-1 p-2 space-y-2">
-          <div 
-            v-for="group in dietGroups" 
-            :key="group.dietType"
-            class="rounded-xl border-2 transition-all flex flex-col overflow-hidden"
-            :class="[
-              isSidebarOpen ? 'p-3' : 'p-2 justify-center items-center',
-              selectedGroup?.dietType === group.dietType 
-                ? 'border-emerald-500 bg-emerald-50/70 shadow-sm' 
-                : 'border-gray-100 hover:border-emerald-200 hover:bg-emerald-50/30'
-            ]"
-          >
-            <!-- Diet Card Main Header Row (Click to select) -->
-            <div 
-              @click="selectedGroup = group"
-              class="w-full flex items-center justify-between cursor-pointer select-none"
-              :title="group.dietType"
-            >
-              <div v-if="isSidebarOpen" class="overflow-hidden mr-2">
-                <div class="flex items-center space-x-1.5">
-                  <p class="font-bold text-sm text-gray-900 truncate">{{ group.dietType }}</p>
-                  <span v-if="hasGroupAllergies(group)" title="Contains patients with allergy alerts" class="text-[10px] px-1.5 py-0.5 bg-red-100 text-red-700 font-bold rounded">Alert</span>
-                </div>
-                <p class="text-xs text-gray-500 mt-0.5">{{ group.patients.length }} patients</p>
-              </div>
-              <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm text-emerald-600 font-bold text-xs border border-emerald-100 shrink-0">
-                {{ group.patients.length }}
-              </div>
-            </div>
 
-            <!-- Patient Dietary Safety Guard Dropdown ubos mismo sa diet (Closed by default - wait for user to click) -->
-            <div v-if="isSidebarOpen" class="mt-2.5 pt-2 border-t border-gray-200/70 w-full">
-              <button
-                type="button"
-                @click.stop="toggleSafetyGuard(group.dietType)"
-                class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all focus:outline-none cursor-pointer"
-                :class="isSafetyGuardOpenFor(group.dietType) 
-                  ? 'bg-red-600 text-white shadow-xs' 
-                  : 'bg-red-50 text-red-900 border border-red-200/80 hover:bg-red-100/80'"
-              >
-                <div class="flex items-center space-x-1.5 truncate">
-                  <ShieldAlert :size="13" class="shrink-0" :class="isSafetyGuardOpenFor(group.dietType) ? 'text-white' : 'text-red-600'" />
-                  <span class="truncate text-[11px]">Patient Dietary Safety Guard</span>
-                </div>
-                <div class="flex items-center space-x-1 shrink-0 ml-1">
-                  <span v-if="getGroupAllergies(group).length > 0 && !isSafetyGuardOpenFor(group.dietType)" class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" title="Allergens present"></span>
-                  <ChevronDown 
-                    :size="13" 
-                    class="transform transition-transform duration-200" 
-                    :class="{ 'rotate-180': isSafetyGuardOpenFor(group.dietType) }" 
-                  />
-                </div>
-              </button>
-
-              <!-- Dropdown Content (Expands under diet group when user opens it) -->
-              <transition
-                enter-active-class="transition duration-150 ease-out"
-                enter-from-class="transform opacity-0 -translate-y-1"
-                enter-to-class="transform opacity-100 translate-y-0"
-                leave-active-class="transition duration-100 ease-in"
-                leave-from-class="transform opacity-100 translate-y-0"
-                leave-to-class="transform opacity-0 -translate-y-1"
-              >
-                <div 
-                  v-if="isSafetyGuardOpenFor(group.dietType)" 
-                  class="mt-2 p-2.5 bg-white rounded-lg border border-red-200/90 shadow-xs space-y-2 text-xs max-h-56 overflow-y-auto"
-                  @click.stop
-                >
-                  <!-- Prohibited for this Diet -->
-                  <div class="p-2 bg-amber-50 rounded-md border border-amber-200/80">
-                    <div class="flex items-center space-x-1 text-[10px] font-black text-amber-900 uppercase tracking-wide mb-1">
-                      <span>⚠️</span>
-                      <span>Forbidden for {{ group.dietType }}:</span>
-                    </div>
-                    <div v-if="getDietForbiddenFoods(group.dietType).length > 0" class="flex flex-wrap gap-1">
-                      <span
-                        v-for="f in getDietForbiddenFoods(group.dietType)"
-                        :key="f"
-                        class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300"
-                      >
-                        ⚠️ {{ f }}
-                      </span>
-                    </div>
-                    <p v-else class="text-[10px] text-gray-500 italic">Standard hospital diet guidelines apply.</p>
-                  </div>
-
-                  <!-- Group Allergens Flagged -->
-                  <div class="p-2 bg-red-50 rounded-md border border-red-200/80">
-                    <div class="flex items-center space-x-1 text-[10px] font-black text-red-900 uppercase tracking-wide mb-1">
-                      <span>🚫</span>
-                      <span>Group Allergen Alerts:</span>
-                    </div>
-                    <div v-if="getGroupAllergies(group).length > 0" class="flex flex-wrap gap-1">
-                      <span
-                        v-for="a in getGroupAllergies(group)"
-                        :key="a"
-                        class="px-1.5 py-0.5 rounded text-[10px] font-black bg-red-600 text-white shadow-2xs"
-                      >
-                        🚫 {{ a }}
-                      </span>
-                    </div>
-                    <p v-else class="text-[10px] text-gray-500 italic">No food allergies recorded in this group.</p>
-                  </div>
-
-                  <!-- Patients with Allergies -->
-                  <div v-if="getGroupPatientsWithAllergies(group).length > 0" class="p-2 bg-gray-50 rounded-md border border-gray-200/80">
-                    <div class="text-[10px] font-bold text-gray-700 uppercase tracking-wide mb-1 flex items-center justify-between">
-                      <span>Flagged Patients:</span>
-                      <span class="text-red-600 font-black">({{ getGroupPatientsWithAllergies(group).length }})</span>
-                    </div>
-                    <div class="space-y-1">
-                      <div 
-                        v-for="item in getGroupPatientsWithAllergies(group)"
-                        :key="item.patient.id"
-                        class="p-1.5 bg-white rounded border border-gray-200 text-[10px]"
-                      >
-                        <div class="font-bold text-gray-800">{{ item.patient.name }} <span class="text-gray-400 font-normal">({{ item.patient.room }})</span></div>
-                        <div class="flex flex-wrap gap-1 mt-0.5">
-                          <span v-for="a in item.allergies" :key="a" class="text-red-700 font-bold bg-red-50 px-1 py-0.2 rounded border border-red-200">🚫 {{ a }}</span>
-                          <span v-for="r in item.restrictions" :key="r" class="text-amber-800 font-medium bg-amber-50 px-1 py-0.2 rounded border border-amber-200">⚠️ {{ r }}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </transition>
-            </div>
-          </div>
-          
-          <div v-if="dietGroups.length === 0" class="text-center py-10">
-            <Users :size="isSidebarOpen ? 32 : 24" class="mx-auto mb-2 text-gray-300" />
-            <p v-if="isSidebarOpen" class="text-sm text-gray-500">No active patients found.</p>
-          </div>
+        <!-- Slim Budget Health Meter -->
+        <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div
+            class="h-full transition-all duration-500 rounded-full"
+            :class="budgetStatus.barColor"
+            :style="{ width: `${Math.min(100, budgetPercent)}%` }"
+          ></div>
         </div>
+
+        <!-- Budget Exceeded Warning (Per-group OR hospital average) -->
+        <p v-if="budgetStatus.status === 'danger'" class="text-xs text-rose-600 font-semibold mt-1.5 flex items-center gap-1.5">
+          <AlertTriangle :size="13" class="shrink-0" />
+          <span v-if="overBudgetGroupsList.length > 0">
+            Daily limit (₱{{ budgetCap.toFixed(2) }}/patient) exceeded in: {{ overBudgetGroupsList.map(g => `${g.dietType} (₱${g.costPerPatient.toFixed(2)}/pt)`).join(', ') }}. Swap a dish to lower cost.
+          </span>
+          <span v-else>Budget cap exceeded. Swap a dish to lower the average patient cost.</span>
+        </p>
       </div>
 
-      <!-- Right Pane: Meal Assignment for Selected Group -->
-      <div class="flex-1 bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden">
-        <div v-if="selectedGroup" class="flex flex-col h-full">
-          <div class="p-5 border-b border-gray-100 shrink-0 bg-emerald-600 text-white flex justify-between items-center">
-            <div>
-              <h2 class="text-xl font-bold">{{ selectedGroup.dietType }}</h2>
-              <p class="text-emerald-100 text-sm mt-0.5">Assign meals for {{ selectedGroup.patients.length }} patients</p>
+      <div class="shrink-0 flex items-center space-x-2.5">
+        <button
+          type="button"
+          @click="saveDraftManually"
+          class="px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-xl font-semibold text-xs transition-colors border border-gray-200 cursor-pointer"
+        >
+          Save Draft
+        </button>
+        <button
+          type="button"
+          @click="showPrepSheetPreview"
+          :disabled="budgetStatus.status === 'danger'"
+          class="px-4 py-2 rounded-xl font-semibold text-xs transition-colors flex items-center space-x-1.5"
+          :class="budgetStatus.status === 'danger' ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-[#3b8c66] hover:bg-[#2f7353] text-white shadow-xs cursor-pointer'"
+        >
+          <UtensilsCrossed :size="14" />
+          <span>Dispatch & Preview</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- Bulk Group Meal Assignment Modal (Minimalist & Spacious) -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <transition name="fade">
+      <div
+        v-if="isGroupModalOpen && selectedGroup"
+        @mousedown.self="closeGroupModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      >
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" @click.stop>
+          <!-- Modal Header (Diet Name Highlighted — Matching Step 1 Modal) -->
+          <div class="px-6 py-4 border-b border-gray-200/80 bg-white flex justify-between items-center shrink-0">
+            <div class="flex items-center space-x-3.5 min-w-0">
+              <div class="w-11 h-11 rounded-full bg-[#f3faf5] text-[#3b8c66] border border-[#cfe8d7] flex items-center justify-center font-bold text-sm shrink-0">
+                {{ selectedGroup.patients.length }}
+              </div>
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#3b8c66] leading-none">
+                  Bulk Meal Assignment
+                </p>
+                <h2 class="text-lg font-bold text-gray-900 mt-1 leading-tight truncate">
+                  {{ selectedGroup.dietType }}
+                </h2>
+                <p class="text-xs text-gray-500 mt-0.5">
+                  {{ selectedGroup.patients.length }} {{ selectedGroup.patients.length === 1 ? 'patient' : 'patients' }} · Per Patient:
+                  <strong :class="isGroupOverBudget(selectedGroup.dietType) ? 'text-rose-600' : 'text-gray-800'">
+                    ₱{{ calculateGroupPerPatientCost(selectedGroup.dietType).toFixed(2) }}
+                  </strong>
+                  <span class="text-gray-400"> / ₱{{ budgetCap.toFixed(2) }}</span>
+                  · Group Total: <strong class="text-gray-800">₱{{ calculateGroupTotalCost(selectedGroup).toFixed(2) }}</strong>
+                </p>
+              </div>
             </div>
-            <div class="bg-white/20 backdrop-blur-sm rounded-lg px-3 py-1.5 border border-white/30 text-center">
-              <p class="text-[10px] uppercase font-bold text-emerald-100 tracking-wider">Group Cost</p>
-              <p class="text-lg font-bold">₱{{ calculateGroupTotalCost(selectedGroup).toFixed(2) }}</p>
+            <button
+              type="button"
+              @click="closeGroupModal"
+              class="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+            >
+              <X :size="20" />
+            </button>
+          </div>
+
+          <!-- Compact Sticky Info & Safety Strip (Collapsible Patients + Safety Details) -->
+          <div class="bg-slate-50/90 border-b border-gray-200/80 px-6 py-2.5 shrink-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <!-- Left: Concise Allergy / Safety Summary -->
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
+                <div v-if="getGroupAllergies(selectedGroup).length > 0" class="flex items-center gap-1.5">
+                  <ShieldAlert :size="14" class="text-red-500 shrink-0" />
+                  <span class="text-[11px] font-semibold text-red-600 uppercase tracking-wider">Blocked</span>
+                  <span class="font-semibold text-red-700">{{ getGroupAllergies(selectedGroup).join(', ') }}</span>
+                </div>
+                <div v-else-if="getDietForbiddenFoods(selectedGroup.dietType).length > 0" class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                  <span class="text-gray-600 font-medium">Diet restrictions active for this group</span>
+                </div>
+                <span v-else class="text-gray-400">No allergy alerts recorded in this group</span>
+              </div>
+
+              <!-- Right: Clean Collapsible Toggles -->
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  @click="isPatientsExpanded = !isPatientsExpanded"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
+                  :class="isPatientsExpanded ? 'bg-[#f3faf5] text-[#2c6b4d] border-[#cfe8d7]' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+                >
+                  <Users :size="12" />
+                  <span>Patients ({{ selectedGroup.patients.length }})</span>
+                  <ChevronDown :size="13" class="transition-transform duration-150" :class="{ 'rotate-180': isPatientsExpanded }" />
+                </button>
+
+                <button
+                  v-if="getGroupAllergies(selectedGroup).length > 0 || getDietForbiddenFoods(selectedGroup.dietType).length > 0 || getGroupPatientsWithAllergies(selectedGroup).length > 0"
+                  type="button"
+                  @click="isModalSafetyOpen = !isModalSafetyOpen"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
+                  :class="isModalSafetyOpen ? 'bg-red-50 text-red-700 border-red-200' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+                >
+                  <span>Safety Details</span>
+                  <ChevronDown :size="13" class="transition-transform duration-150" :class="{ 'rotate-180': isModalSafetyOpen }" />
+                </button>
+              </div>
+            </div>
+
+            <!-- Collapsible Included Patients List -->
+            <div v-if="isPatientsExpanded" class="mt-2.5 pt-2.5 border-t border-gray-200/70 max-h-32 overflow-y-auto">
+              <div class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="p in selectedGroup.patients"
+                  :key="p.id"
+                  class="text-[11px] font-medium bg-white border border-gray-200/90 px-2.5 py-1 rounded-lg text-gray-700"
+                >
+                  {{ p.name }}<span v-if="p.ward || p.room" class="text-gray-400 font-normal"> · {{ p.ward || p.room }}</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Collapsible Safety Details Panel -->
+            <div v-if="isModalSafetyOpen" class="mt-2.5 pt-2.5 border-t border-gray-200/70 max-h-44 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <!-- Forbidden Foods -->
+              <div class="p-3 bg-white rounded-xl border border-gray-200/90">
+                <p class="text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1.5">
+                  Avoid for {{ selectedGroup.dietType }}
+                </p>
+                <div v-if="getDietForbiddenFoods(selectedGroup.dietType).length > 0" class="flex flex-wrap gap-x-3 gap-y-1">
+                  <span
+                    v-for="f in getDietForbiddenFoods(selectedGroup.dietType)"
+                    :key="f"
+                    class="inline-flex items-center gap-1.5 text-xs text-gray-700"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                    {{ f }}
+                  </span>
+                </div>
+                <p v-else class="text-xs text-gray-400 italic">Standard hospital diet guidelines apply.</p>
+              </div>
+
+              <!-- Flagged Patients -->
+              <div class="p-3 bg-white rounded-xl border border-gray-200/90">
+                <p class="text-[11px] font-bold text-red-600 uppercase tracking-wider mb-1.5">
+                  Flagged Patients ({{ getGroupPatientsWithAllergies(selectedGroup).length }})
+                </p>
+                <div v-if="getGroupPatientsWithAllergies(selectedGroup).length > 0" class="space-y-1.5">
+                  <div
+                    v-for="item in getGroupPatientsWithAllergies(selectedGroup)"
+                    :key="item.patient.id"
+                    class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs"
+                  >
+                    <span class="font-semibold text-gray-800">{{ item.patient.name }}</span>
+                    <span v-for="a in item.allergies" :key="a" class="inline-flex items-center gap-1 text-red-600 font-medium">
+                      <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>{{ a }}
+                    </span>
+                    <span v-for="r in item.restrictions" :key="r" class="inline-flex items-center gap-1 text-amber-700">
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>{{ r }}
+                    </span>
+                  </div>
+                </div>
+                <p v-else class="text-xs text-gray-400 italic">No individual allergies or restrictions flagged.</p>
+              </div>
             </div>
           </div>
 
-          <div class="p-4 border-b border-gray-100 bg-gray-50 shrink-0 max-h-32 overflow-y-auto">
-            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Included Patients ({{ selectedGroup.patients.length }})</h4>
-            <div class="flex flex-wrap gap-2">
-              <span v-for="p in selectedGroup.patients" :key="p.id" class="text-[11px] font-semibold bg-white border border-gray-200 px-2 py-1 rounded-md text-gray-700 shadow-sm flex items-center">
-                {{ p.name }} <span class="text-gray-400 font-normal ml-1">({{ p.room }})</span>
-              </span>
-            </div>
-          </div>
-
-          <div class="p-6 overflow-y-auto flex-1 space-y-6">
-            <!-- Repeated Viand Alert Banner for Selected Group -->
-            <div v-if="selectedGroupDuplicateViandWarning" class="p-3.5 bg-rose-50 border-2 border-rose-300 rounded-xl text-rose-950 text-xs font-semibold flex items-start gap-2.5 shadow-2xs leading-relaxed">
-              <AlertTriangle :size="18" class="shrink-0 mt-0.5 text-rose-600" />
+          <!-- Modal Body: Clean Full-Width Breakfast / Lunch / Dinner Cards -->
+          <div class="p-6 overflow-y-auto flex-1 space-y-4 bg-white">
+            <!-- Live Per-Patient Budget Limit Warning -->
+            <div v-if="isGroupOverBudget(selectedGroup.dietType)" class="p-3 bg-rose-50/80 border border-rose-200 rounded-xl text-rose-800 text-xs flex items-start gap-2 leading-relaxed">
+              <AlertTriangle :size="15" class="shrink-0 mt-0.5 text-rose-500" />
               <div>
-                <p class="font-bold text-rose-900">Viand Repetition Warning</p>
-                <p class="mt-0.5">{{ selectedGroupDuplicateViandWarning }}</p>
+                <span class="font-semibold">Daily Budget Limit Exceeded:</span>
+                This diet group costs <strong>₱{{ calculateGroupPerPatientCost(selectedGroup.dietType).toFixed(2) }}</strong> per patient, exceeding the hospital daily limit of <strong>₱{{ budgetCap.toFixed(2) }}</strong>. Please swap to lower-cost dishes before dispatching.
+              </div>
+            </div>
+
+            <!-- Repeated Viand Alert Banner -->
+            <div v-if="selectedGroupDuplicateViandWarning" class="p-3 bg-rose-50/80 border border-rose-200 rounded-xl text-rose-800 text-xs flex items-start gap-2 leading-relaxed">
+              <AlertTriangle :size="15" class="shrink-0 mt-0.5 text-rose-500" />
+              <div>
+                <span class="font-semibold">Viand Repetition Warning:</span> {{ selectedGroupDuplicateViandWarning }}
               </div>
             </div>
 
             <!-- Breakfast Slot -->
-            <div class="bg-amber-50/50 border border-amber-100 rounded-xl p-4">
-              <div class="flex items-center space-x-2 mb-3">
-                <Sun :size="18" class="text-amber-500" />
-                <h3 class="font-bold text-gray-800">Breakfast</h3>
+            <div class="bg-white border border-gray-200/90 hover:border-gray-300 rounded-xl p-4 transition-colors">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-2">
+                  <Sunrise :size="15" class="text-amber-500" />
+                  <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider">Breakfast</h3>
+                </div>
+                <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'breakfast')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-600">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                  Repeated Viand
+                </span>
+                <span v-else-if="groupSelections[selectedGroup.dietType]?.breakfastCarb && groupSelections[selectedGroup.dietType]?.breakfastProtein" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2c6b4d]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#3b8c66]"></span>
+                  Complete
+                </span>
+                <span v-else-if="groupSelections[selectedGroup.dietType]?.breakfastCarb || groupSelections[selectedGroup.dietType]?.breakfastProtein" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  Incomplete
+                </span>
+                <span v-else class="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
+                  Unassigned
+                </span>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- Carb -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🌾 Carb</span>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].breakfastCarb" 
+                  <span class="text-[11px] font-medium text-gray-500">Carb</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].breakfastCarb"
                     :options="getDishesByComponent('Breakfast', selectedGroup.dietType, 'Carbohydrate-Controlled Diet')"
-                    placeholder="Search Carb..."
+                    placeholder="Select carb..."
+                    class="mt-1"
                   />
                 </div>
-                <!-- Viand -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
-                    <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'breakfast')" class="text-[10px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">
-                      ⚠️ Repeated
-                    </span>
-                  </div>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].breakfastProtein" 
+                  <span class="text-[11px] font-medium text-gray-500">Viand</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].breakfastProtein"
                     :options="getDishesByComponent('Breakfast', selectedGroup.dietType, 'Protein/Viand')"
-                    placeholder="Search Viand..."
+                    placeholder="Select viand..."
+                    class="mt-1"
                   />
                 </div>
-                <!-- Side -->
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🍎 Side/Fruit</span>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].breakfastSide" 
+                  <span class="text-[11px] font-medium text-gray-500">Side / Fruit</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].breakfastSide"
                     :options="getDishesByComponent('Breakfast', selectedGroup.dietType, 'Side/Fruit')"
-                    placeholder="Search Side..."
+                    placeholder="Optional..."
+                    class="mt-1"
                   />
                 </div>
               </div>
             </div>
 
             <!-- Lunch Slot -->
-            <div class="bg-orange-50/50 border border-orange-100 rounded-xl p-4">
-              <div class="flex items-center space-x-2 mb-3">
-                <UtensilsCrossed :size="18" class="text-orange-500" />
-                <h3 class="font-bold text-gray-800">Lunch</h3>
+            <div class="bg-white border border-gray-200/90 hover:border-gray-300 rounded-xl p-4 transition-colors">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-2">
+                  <Sun :size="15" class="text-orange-500" />
+                  <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider">Lunch</h3>
+                </div>
+                <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'lunch')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-600">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                  Repeated Viand
+                </span>
+                <span v-else-if="groupSelections[selectedGroup.dietType]?.lunchCarb && groupSelections[selectedGroup.dietType]?.lunchProtein" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2c6b4d]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#3b8c66]"></span>
+                  Complete
+                </span>
+                <span v-else-if="groupSelections[selectedGroup.dietType]?.lunchCarb || groupSelections[selectedGroup.dietType]?.lunchProtein" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  Incomplete
+                </span>
+                <span v-else class="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
+                  Unassigned
+                </span>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- Carb -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🌾 Carb</span>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].lunchCarb" 
+                  <span class="text-[11px] font-medium text-gray-500">Carb</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].lunchCarb"
                     :options="getDishesByComponent('Lunch', selectedGroup.dietType, 'Carbohydrate-Controlled Diet')"
-                    placeholder="Search Carb..."
+                    placeholder="Select carb..."
+                    class="mt-1"
                   />
                 </div>
-                <!-- Viand -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
-                    <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'lunch')" class="text-[10px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">
-                      ⚠️ Repeated
-                    </span>
-                  </div>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].lunchProtein" 
+                  <span class="text-[11px] font-medium text-gray-500">Viand</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].lunchProtein"
                     :options="getDishesByComponent('Lunch', selectedGroup.dietType, 'Protein/Viand')"
-                    placeholder="Search Viand..."
+                    placeholder="Select viand..."
+                    class="mt-1"
                   />
                 </div>
-                <!-- Side -->
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🍎 Side/Fruit</span>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].lunchSide" 
+                  <span class="text-[11px] font-medium text-gray-500">Side / Fruit</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].lunchSide"
                     :options="getDishesByComponent('Lunch', selectedGroup.dietType, 'Side/Fruit')"
-                    placeholder="Search Side..."
+                    placeholder="Optional..."
+                    class="mt-1"
                   />
                 </div>
               </div>
             </div>
 
             <!-- Dinner Slot -->
-            <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-4">
-              <div class="flex items-center space-x-2 mb-3">
-                <Moon :size="18" class="text-blue-500" />
-                <h3 class="font-bold text-gray-800">Dinner</h3>
+            <div class="bg-white border border-gray-200/90 hover:border-gray-300 rounded-xl p-4 transition-colors">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-2">
+                  <Moon :size="15" class="text-indigo-500" />
+                  <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider">Dinner</h3>
+                </div>
+                <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'dinner')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-600">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                  Repeated Viand
+                </span>
+                <span v-else-if="groupSelections[selectedGroup.dietType]?.dinnerCarb && groupSelections[selectedGroup.dietType]?.dinnerProtein" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2c6b4d]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#3b8c66]"></span>
+                  Complete
+                </span>
+                <span v-else-if="groupSelections[selectedGroup.dietType]?.dinnerCarb || groupSelections[selectedGroup.dietType]?.dinnerProtein" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  Incomplete
+                </span>
+                <span v-else class="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
+                  Unassigned
+                </span>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- Carb -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🌾 Carb</span>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].dinnerCarb" 
+                  <span class="text-[11px] font-medium text-gray-500">Carb</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].dinnerCarb"
                     :options="getDishesByComponent('Dinner', selectedGroup.dietType, 'Carbohydrate-Controlled Diet')"
-                    placeholder="Search Carb..."
+                    placeholder="Select carb..."
+                    class="mt-1"
                   />
                 </div>
-                <!-- Viand -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <span class="text-xs font-semibold text-gray-500 uppercase">🍗 Viand</span>
-                    <span v-if="isGroupViandDuplicate(selectedGroup.dietType, 'dinner')" class="text-[10px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">
-                      ⚠️ Repeated
-                    </span>
-                  </div>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].dinnerProtein" 
+                  <span class="text-[11px] font-medium text-gray-500">Viand</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].dinnerProtein"
                     :options="getDishesByComponent('Dinner', selectedGroup.dietType, 'Protein/Viand')"
-                    placeholder="Search Viand..."
+                    placeholder="Select viand..."
+                    class="mt-1"
                   />
                 </div>
-                <!-- Side -->
                 <div>
-                  <span class="text-xs font-semibold text-gray-500 uppercase">🍎 Side/Fruit</span>
-                  <SearchableSelect 
-                    v-model="groupSelections[selectedGroup.dietType].dinnerSide" 
+                  <span class="text-[11px] font-medium text-gray-500">Side / Fruit</span>
+                  <SearchableSelect
+                    v-model="groupSelections[selectedGroup.dietType].dinnerSide"
                     :options="getDishesByComponent('Dinner', selectedGroup.dietType, 'Side/Fruit')"
-                    placeholder="Search Side..."
+                    placeholder="Optional..."
+                    class="mt-1"
                   />
                 </div>
               </div>
             </div>
           </div>
-        </div>
-        
-        <div v-else class="flex-1 flex flex-col items-center justify-center p-10 text-center">
-          <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4 border-2 border-dashed border-gray-200">
-            <UtensilsCrossed :size="32" class="text-gray-300" />
+
+          <!-- Modal Footer: Quick Group Switcher + Done -->
+          <div class="px-6 py-3.5 border-t border-gray-200/80 bg-white flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                @click="goToAdjacentGroup(-1)"
+                :disabled="selectedGroupIndex <= 0"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <ChevronLeft :size="14" />
+                <span>Prev</span>
+              </button>
+              <span class="text-xs text-gray-500 font-medium px-1">
+                Group {{ selectedGroupIndex + 1 }} of {{ dietGroups.length }}
+              </span>
+              <button
+                type="button"
+                @click="goToAdjacentGroup(1)"
+                :disabled="selectedGroupIndex >= dietGroups.length - 1"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <span>Next</span>
+                <ChevronRight :size="14" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              @click="closeGroupModal"
+              class="px-5 py-2 bg-[#3b8c66] hover:bg-[#2f7353] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            >
+              Done
+            </button>
           </div>
-          <h3 class="text-lg font-bold text-gray-700">No Diet Group Selected</h3>
-          <p class="text-sm text-gray-500 max-w-sm mt-1">Select a diet group from the left pane to assign meals for all associated patients.</p>
         </div>
       </div>
-    </div>
-
-    <!-- Sticky Financial Summary Footer Bar -->
-    <div class="bg-white border-t-4 border-t-emerald-500 border border-x-gray-200 border-b-gray-200 rounded-b-2xl shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.1)] py-2 px-4 shrink-0 flex items-center justify-between z-10 sticky bottom-0">
-      
-      <div class="flex-1 max-w-xl">
-        <div class="flex justify-between items-center mb-1">
-          <div>
-            <p class="text-sm font-bold text-gray-800">Financial Summary <span class="text-gray-400 font-normal ml-2">Total Projected Cost: ₱{{ grandTotalCost.toFixed(2) }}</span></p>
-          </div>
-          <div class="text-right flex items-center space-x-2">
-            <p class="text-[10px] font-bold uppercase tracking-wider" :class="budgetStatus.textColor">Avg Cost Today</p>
-            <p class="text-sm font-bold" :class="budgetStatus.textColor">₱{{ averageCostPerPatient.toFixed(2) }} <span class="text-[10px] text-gray-400 font-normal">/ ₱{{ budgetCap.toFixed(2) }}</span></p>
-          </div>
-        </div>
-        
-        <!-- Budget Health Meter -->
-        <div class="h-2.5 bg-gray-100 rounded-full overflow-hidden flex relative">
-          <div 
-            class="h-full transition-all duration-500 rounded-full" 
-            :class="budgetStatus.barColor"
-            :style="{ width: `${Math.min(100, budgetPercent)}%` }"
-          ></div>
-        </div>
-        
-        <!-- Warning Banner -->
-        <p v-if="budgetStatus.status === 'danger'" class="text-xs text-red-600 font-bold mt-1.5 flex items-center">
-          <AlertTriangle :size="12" class="mr-1" /> ⚠️ Budget Exceeded! Swap a dish to reduce cost.
-        </p>
-      </div>
-
-      <div class="ml-8 shrink-0 flex space-x-2">
-        <button @click="saveDraftManually" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold text-xs transition-colors shadow-sm border border-gray-200">
-          Save Draft
-        </button>
-        <button 
-          @click="showPrepSheetPreview"
-          :disabled="budgetStatus.status === 'danger'"
-          class="px-4 py-2 rounded-lg font-semibold text-xs transition-colors shadow-sm flex items-center space-x-2"
-          :class="budgetStatus.status === 'danger' ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'"
-        >
-          <UtensilsCrossed :size="14" />
-          <span>Dispatch & Preview</span>
-        </button>
-      </div>
-
-    </div>
+    </transition>
 
     <!-- ═══════════════════════════════════════════════════════ -->
     <!-- Kitchen Prep Sheet Preview Modal -->
@@ -670,10 +885,10 @@ const dialog = useDialog();
 const toast = useToast();
 const isDispatching = ref(false);
 import { 
-  UtensilsCrossed, Users, Sun, Moon, 
+  UtensilsCrossed, Users, Sunrise, Sun, Moon, 
   CalendarCheck, AlertTriangle, FileText, CheckCircle, X,
   PanelLeftClose, PanelLeftOpen, Printer,
-  ShieldAlert, ChevronDown, ChevronRight
+  ShieldAlert, ChevronDown, ChevronRight, ChevronLeft
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
 import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
@@ -699,6 +914,66 @@ const selectedGroup = ref(null);
 const isSidebarOpen = ref(true);
 const includeAssignedPatients = ref(false);
 const isSafetyGuardOpen = ref(false);
+const isGroupModalOpen = ref(false);
+const isPatientsExpanded = ref(false);
+const isModalSafetyOpen = ref(false);
+
+function openGroupModal(group) {
+  if (!group) return;
+  selectedGroup.value = group;
+  isPatientsExpanded.value = false;
+  isModalSafetyOpen.value = false;
+  isGroupModalOpen.value = true;
+}
+
+function closeGroupModal() {
+  isGroupModalOpen.value = false;
+}
+
+const selectedGroupIndex = computed(() => {
+  if (!selectedGroup.value) return -1;
+  return dietGroups.value.findIndex(g => g.dietType === selectedGroup.value.dietType);
+});
+
+function goToAdjacentGroup(delta) {
+  const nextIdx = selectedGroupIndex.value + delta;
+  if (nextIdx >= 0 && nextIdx < dietGroups.value.length) {
+    selectedGroup.value = dietGroups.value[nextIdx];
+    isPatientsExpanded.value = false;
+    isModalSafetyOpen.value = false;
+  }
+}
+
+function getGroupFilledSlotsCount(dietType) {
+  const sel = groupSelections[dietType];
+  if (!sel) return 0;
+  let count = 0;
+  if (sel.breakfastCarb && sel.breakfastProtein) count++;
+  if (sel.lunchCarb && sel.lunchProtein) count++;
+  if (sel.dinnerCarb && sel.dinnerProtein) count++;
+  return count;
+}
+
+function getSlotDotClass(dietType, slotKey) {
+  const sel = groupSelections[dietType];
+  if (!sel) return 'bg-gray-200';
+  if (isGroupViandDuplicate(dietType, slotKey)) return 'bg-rose-500';
+  if (sel[slotKey + 'Carb'] && sel[slotKey + 'Protein']) return 'bg-[#3b8c66]';
+  if (sel[slotKey + 'Carb'] || sel[slotKey + 'Protein']) return 'bg-amber-400';
+  return 'bg-gray-200';
+}
+
+function hasGroupDuplicateViand(dietType) {
+  return (
+    isGroupViandDuplicate(dietType, 'breakfast') ||
+    isGroupViandDuplicate(dietType, 'lunch') ||
+    isGroupViandDuplicate(dietType, 'dinner')
+  );
+}
+
+const completedGroupsCount = computed(() => {
+  return dietGroups.value.filter(g => getGroupFilledSlotsCount(g.dietType) === 3).length;
+});
 
 const activePatientsTotal = computed(() => {
   return dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient').length;
@@ -1094,46 +1369,7 @@ function loadCycleMenu() {
   }
 }
 
-// ── Financial Calculations ──────────────────────────────────────────────
-function calculateGroupTotalCost(group) {
-  if (!group || !groupSelections[group.dietType]) return 0;
-  
-  const sel = groupSelections[group.dietType];
-  const bCost = (sel.breakfastCarb?.cost || 0) + (sel.breakfastProtein?.cost || 0) + (sel.breakfastSide?.cost || 0);
-  const lCost = (sel.lunchCarb?.cost || 0) + (sel.lunchProtein?.cost || 0) + (sel.lunchSide?.cost || 0);
-  const dCost = (sel.dinnerCarb?.cost || 0) + (sel.dinnerProtein?.cost || 0) + (sel.dinnerSide?.cost || 0);
-  
-  const costPerPatient = bCost + lCost + dCost;
-  return costPerPatient * group.patients.length;
-}
-
-const grandTotalCost = computed(() => {
-  return dietGroups.value.reduce((sum, group) => sum + calculateGroupTotalCost(group), 0);
-});
-
-const averageCostPerPatient = computed(() => {
-  if (totalPatients.value === 0) return 0;
-  return grandTotalCost.value / totalPatients.value;
-});
-
-const budgetCap = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150.00);
-const budgetPercent = computed(() => (averageCostPerPatient.value / budgetCap.value) * 100);
-
-const budgetStatus = computed(() => {
-  const avg = averageCostPerPatient.value;
-  if (avg > budgetCap.value) {
-    return { status: 'danger', barColor: 'bg-red-500', textColor: 'text-red-600' };
-  } else if (avg > budgetCap.value * 0.9) {
-    return { status: 'warning', barColor: 'bg-amber-400', textColor: 'text-amber-600' };
-  } else {
-    return { status: 'safe', barColor: 'bg-emerald-500', textColor: 'text-emerald-700' };
-  }
-});
-
-// ── Dispatch to Kitchen & Prep Sheet Preview ────────────────────────────
-const isPreviewModalOpen = ref(false);
-const isChecklistLoading = ref(false);
-
+// ── Authoritative Dish & Inventory Lookup Maps ──────────────────────────
 const dishesByIdMap = computed(() => {
   const m = new Map();
   for (const d of dataStore.dishes || []) {
@@ -1157,6 +1393,71 @@ const inventoryByNameMap = computed(() => {
   }
   return m;
 });
+
+// Always resolve live dish cost from authoritative Dish Menu store (never stale draft cost)
+function getLiveDishCost(rawDish) {
+  if (!rawDish) return 0;
+  const liveDish = (rawDish.id != null ? dishesByIdMap.value.get(String(rawDish.id)) : null)
+    || (rawDish.name ? dishesByNameMap.value.get(String(rawDish.name).trim().toLowerCase()) : null)
+    || rawDish;
+  const parsed = Number(liveDish?.cost);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+// ── Financial Calculations ──────────────────────────────────────────────
+function calculateGroupPerPatientCost(dietType) {
+  const sel = groupSelections[dietType];
+  if (!sel) return 0;
+  const bCost = getLiveDishCost(sel.breakfastCarb) + getLiveDishCost(sel.breakfastProtein) + getLiveDishCost(sel.breakfastSide);
+  const lCost = getLiveDishCost(sel.lunchCarb) + getLiveDishCost(sel.lunchProtein) + getLiveDishCost(sel.lunchSide);
+  const dCost = getLiveDishCost(sel.dinnerCarb) + getLiveDishCost(sel.dinnerProtein) + getLiveDishCost(sel.dinnerSide);
+  return bCost + lCost + dCost;
+}
+
+function calculateGroupTotalCost(group) {
+  if (!group || !groupSelections[group.dietType]) return 0;
+  return calculateGroupPerPatientCost(group.dietType) * group.patients.length;
+}
+
+const grandTotalCost = computed(() => {
+  return dietGroups.value.reduce((sum, group) => sum + calculateGroupTotalCost(group), 0);
+});
+
+const averageCostPerPatient = computed(() => {
+  if (totalPatients.value === 0) return 0;
+  return grandTotalCost.value / totalPatients.value;
+});
+
+const budgetCap = computed(() => dataStore.settings?.daily_budget_limit ? Number(dataStore.settings.daily_budget_limit) : 150.00);
+const budgetPercent = computed(() => (averageCostPerPatient.value / budgetCap.value) * 100);
+
+function isGroupOverBudget(dietType) {
+  return calculateGroupPerPatientCost(dietType) > budgetCap.value + 0.0001;
+}
+
+const overBudgetGroupsList = computed(() => {
+  return dietGroups.value
+    .filter(g => isGroupOverBudget(g.dietType))
+    .map(g => ({
+      dietType: g.dietType,
+      costPerPatient: calculateGroupPerPatientCost(g.dietType)
+    }));
+});
+
+const budgetStatus = computed(() => {
+  const avg = averageCostPerPatient.value;
+  if (overBudgetGroupsList.value.length > 0 || avg > budgetCap.value) {
+    return { status: 'danger', barColor: 'bg-red-500', textColor: 'text-red-600' };
+  } else if (avg > budgetCap.value * 0.9) {
+    return { status: 'warning', barColor: 'bg-amber-400', textColor: 'text-amber-600' };
+  } else {
+    return { status: 'safe', barColor: 'bg-[#3b8c66]', textColor: 'text-[#2c6b4d]' };
+  }
+});
+
+// ── Dispatch to Kitchen & Prep Sheet Preview ────────────────────────────
+const isPreviewModalOpen = ref(false);
+const isChecklistLoading = ref(false);
 
 const aggregatedIngredients = computed(() => {
   const map = {};
@@ -1480,15 +1781,11 @@ function showPrepSheetPreview() {
     return;
   }
 
-  // Validate per-patient daily budget limit for each diet group
+  // Validate per-patient daily budget limit for each diet group (using live Dish Menu prices)
   const overBudgetGroups = [];
   dietGroups.value.forEach(group => {
-    const sel = groupSelections[group.dietType];
-    const bCost = (sel.breakfastCarb?.cost || 0) + (sel.breakfastProtein?.cost || 0) + (sel.breakfastSide?.cost || 0);
-    const lCost = (sel.lunchCarb?.cost || 0) + (sel.lunchProtein?.cost || 0) + (sel.lunchSide?.cost || 0);
-    const dCost = (sel.dinnerCarb?.cost || 0) + (sel.dinnerProtein?.cost || 0) + (sel.dinnerSide?.cost || 0);
-    const groupCost = bCost + lCost + dCost;
-    if (groupCost > budgetCap.value) {
+    const groupCost = calculateGroupPerPatientCost(group.dietType);
+    if (groupCost > budgetCap.value + 0.0001) {
       overBudgetGroups.push(`${group.dietType}: ₱${groupCost.toFixed(2)} (Limit: ₱${budgetCap.value.toFixed(2)})`);
     }
   });
@@ -1585,10 +1882,10 @@ async function confirmDispatch() {
         breakfastPortion: 1.0,
         lunchPortion: 1.0,
         dinnerPortion: 1.0,
-        breakfastCost: (sel.breakfastCarb?.cost || 0) + (sel.breakfastProtein?.cost || 0) + (sel.breakfastSide?.cost || 0),
-        lunchCost: (sel.lunchCarb?.cost || 0) + (sel.lunchProtein?.cost || 0) + (sel.lunchSide?.cost || 0),
-        dinnerCost: (sel.dinnerCarb?.cost || 0) + (sel.dinnerProtein?.cost || 0) + (sel.dinnerSide?.cost || 0),
-        totalCost: calculateGroupTotalCost({ dietType: group.dietType, patients: [patient] }),
+        breakfastCost: getLiveDishCost(sel.breakfastCarb) + getLiveDishCost(sel.breakfastProtein) + getLiveDishCost(sel.breakfastSide),
+        lunchCost: getLiveDishCost(sel.lunchCarb) + getLiveDishCost(sel.lunchProtein) + getLiveDishCost(sel.lunchSide),
+        dinnerCost: getLiveDishCost(sel.dinnerCarb) + getLiveDishCost(sel.dinnerProtein) + getLiveDishCost(sel.dinnerSide),
+        totalCost: calculateGroupPerPatientCost(group.dietType),
         assignmentType: 'bulk',
         assignment_type: 'bulk',
         assignedBy: authStore.currentUser?.name || "Dietitian",

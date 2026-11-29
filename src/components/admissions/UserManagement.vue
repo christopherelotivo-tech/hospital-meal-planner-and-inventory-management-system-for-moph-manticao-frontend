@@ -189,7 +189,8 @@
             </div>
             <div class="flex items-center justify-between gap-3 border-t border-gray-200/60 pt-2">
               <span class="font-semibold text-gray-500 shrink-0">Role</span>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold" :class="getRoleBadgeClass(userToDelete.role)">
+              <span class="inline-flex items-center text-xs font-semibold text-gray-700">
+                <span class="w-2 h-2 rounded-full mr-1.5 shrink-0" :class="getRoleDotClass(userToDelete.role)"></span>
                 {{ userToDelete.role || 'N/A' }}
               </span>
             </div>

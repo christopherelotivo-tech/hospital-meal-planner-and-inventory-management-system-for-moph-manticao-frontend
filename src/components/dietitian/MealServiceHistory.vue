@@ -2,13 +2,13 @@
   <div class="space-y-6">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center space-x-4">
-        <div class="w-12 h-12 bg-emerald-600 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
-          <History :size="24" />
+      <div class="flex items-center space-x-3.5">
+        <div class="w-11 h-11 bg-[#3b8c66] rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
+          <History :size="22" />
         </div>
         <div>
-          <h1 class="text-2xl font-bold text-gray-800 tracking-tight">Meal Service History</h1>
-          <p class="text-sm text-gray-500">Track meals served by food servers with timestamps and verification</p>
+          <h1 class="text-xl font-bold text-gray-900 tracking-tight">Meal Service History</h1>
+          <p class="text-xs text-gray-500 mt-0.5">Track meals served by food servers with timestamps and verification</p>
         </div>
       </div>
 
@@ -17,7 +17,7 @@
         <button
           @click="refreshData"
           :disabled="isRefreshing"
-          class="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold flex items-center space-x-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+          class="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold flex items-center space-x-2 transition-colors disabled:opacity-50 cursor-pointer"
           title="Refresh Data"
         >
           <RefreshCw :size="14" :class="{ 'animate-spin': isRefreshing }" />
@@ -27,7 +27,7 @@
         <button
           @click="exportCSV"
           :disabled="filteredAssignments.length === 0"
-          class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center space-x-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+          class="px-3.5 py-2 rounded-xl border border-[#cfe8d7] bg-[#f3faf5] hover:bg-[#e5f4ea] text-[#2c6b4d] text-xs font-semibold flex items-center space-x-2 transition-colors disabled:opacity-50 cursor-pointer"
           title="Export CSV"
         >
           <Download :size="14" />
@@ -48,65 +48,57 @@
       </div>
     </div>
 
-    <!-- Stats Cards (5-column balanced grid) -->
+    <!-- Stats Cards (5-column minimalist grid) -->
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-      <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-        <div class="flex items-center space-x-2 mb-1">
-          <Utensils :size="14" class="text-blue-600" />
-          <span class="text-xs font-semibold text-blue-600 uppercase tracking-wide">Total Records</span>
-        </div>
-        <p class="text-2xl font-bold text-gray-900">{{ allAssignments.length }}</p>
-        <p class="text-[11px] text-gray-400 mt-0.5">Assigned patient days</p>
+      <div class="bg-blue-50/35 rounded-2xl p-4 border border-blue-200/70">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 uppercase tracking-wider">
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>Total Records
+        </span>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ allAssignments.length }}</p>
+        <p class="text-[11px] text-gray-500 mt-0.5">Assigned patient days</p>
       </div>
 
-      <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-        <div class="flex items-center space-x-2 mb-1">
-          <TrendingUp :size="14" class="text-purple-600" />
-          <span class="text-xs font-semibold text-purple-600 uppercase tracking-wide">Today's Census</span>
-        </div>
-        <p class="text-2xl font-bold text-gray-900">{{ todayCount }}</p>
-        <p class="text-[11px] text-purple-600 font-medium mt-0.5">{{ todayServedPercent }}% served</p>
+      <div class="bg-[#f3faf5]/70 rounded-2xl p-4 border border-[#cfe8d7]">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2c6b4d] uppercase tracking-wider">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#3b8c66]"></span>Today's Census
+        </span>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ todayCount }}</p>
+        <p class="text-[11px] text-[#2c6b4d] font-medium mt-0.5">{{ todayServedPercent }}% served</p>
       </div>
 
-      <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-        <div class="flex items-center space-x-2 mb-1">
-          <CheckCircle2 :size="14" class="text-emerald-600" />
-          <span class="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Fully Served</span>
-        </div>
-        <p class="text-2xl font-bold text-gray-900">{{ fullyServedCount }}</p>
-        <p class="text-[11px] text-gray-400 mt-0.5">3/3 meals delivered</p>
+      <div class="bg-emerald-50/35 rounded-2xl p-4 border border-emerald-200/70">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Fully Served
+        </span>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ fullyServedCount }}</p>
+        <p class="text-[11px] text-gray-500 mt-0.5">3/3 meals delivered</p>
       </div>
 
-      <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-        <div class="flex items-center space-x-2 mb-1">
-          <AlertCircle :size="14" class="text-amber-500" />
-          <span class="text-xs font-semibold text-amber-600 uppercase tracking-wide">In Progress</span>
-        </div>
-        <p class="text-2xl font-bold text-gray-900">{{ inProgressCount }}</p>
-        <p class="text-[11px] text-gray-400 mt-0.5">1 or 2 meals served</p>
+      <div class="bg-amber-50/35 rounded-2xl p-4 border border-amber-200/70">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 uppercase tracking-wider">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>In Progress
+        </span>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ inProgressCount }}</p>
+        <p class="text-[11px] text-gray-500 mt-0.5">1 or 2 meals served</p>
       </div>
 
-      <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm col-span-2 md:col-span-1">
-        <div class="flex items-center space-x-2 mb-1">
-          <Clock :size="14" class="text-slate-500" />
-          <span class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Pending Delivery</span>
-        </div>
-        <p class="text-2xl font-bold text-gray-900">{{ pendingCount }}</p>
-        <p class="text-[11px] text-gray-400 mt-0.5">Awaiting meal service</p>
+      <div class="bg-slate-50/70 rounded-2xl p-4 border border-gray-200/90 col-span-2 md:col-span-1">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
+          <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>Pending Delivery
+        </span>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ pendingCount }}</p>
+        <p class="text-[11px] text-gray-500 mt-0.5">Awaiting meal service</p>
       </div>
     </div>
 
     <!-- Filters Section -->
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 print:hidden">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center space-x-2">
-          <Filter :size="16" class="text-emerald-600" />
-          <span class="text-sm font-bold text-gray-800">Filter Service Records</span>
-        </div>
+    <div class="bg-white rounded-2xl border border-gray-200/90 shadow-xs p-5 print:hidden">
+      <div class="flex items-center justify-between mb-3.5">
+        <span class="text-sm font-bold text-gray-900">Filter Service Records</span>
         <button
           v-if="hasActiveFilters"
           @click="resetFilters"
-          class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center space-x-1"
+          class="text-xs font-semibold text-[#2c6b4d] hover:text-[#3b8c66] flex items-center space-x-1 cursor-pointer"
         >
           <RotateCcw :size="12" />
           <span>Reset Filters</span>
@@ -116,7 +108,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         <!-- Search -->
         <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Search</label>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5">Search</label>
           <div class="relative">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search :size="14" class="text-gray-400" />
@@ -125,12 +117,12 @@
               v-model="searchQuery"
               type="text"
               placeholder="Patient, ward, dish..."
-              class="w-full pl-8 pr-7 py-2 border border-gray-200 rounded-lg focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-xs transition-all"
+              class="w-full pl-8 pr-7 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] focus:ring-2 focus:ring-[#3b8c66]/15 outline-none text-xs transition-all"
             />
             <button
               v-if="searchQuery"
               @click="searchQuery = ''"
-              class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600"
+              class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
             >
               <X :size="12" />
             </button>
@@ -139,11 +131,11 @@
 
         <!-- Date Range -->
         <div class="col-span-1" :class="dateRange === 'custom' ? 'sm:col-span-2' : ''">
-          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Date Range</label>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5">Date Range</label>
           <select
             v-model="dateRange"
             @change="handleDateRangeChange"
-            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-xs bg-white"
+            class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] focus:ring-2 focus:ring-[#3b8c66]/15 outline-none text-xs bg-white cursor-pointer"
           >
             <option value="all">All Dates (All Time)</option>
             <option value="today">Today</option>
@@ -161,7 +153,7 @@
                 v-model="customStartDate"
                 type="date"
                 @change="currentPage = 1"
-                class="w-full px-2 py-1.5 border border-gray-200 rounded-lg focus:border-emerald-600 outline-none text-xs bg-white"
+                class="w-full px-2 py-1.5 border border-gray-200 rounded-lg focus:border-[#3b8c66] outline-none text-xs bg-white"
               />
             </div>
             <div>
@@ -170,7 +162,7 @@
                 v-model="customEndDate"
                 type="date"
                 @change="currentPage = 1"
-                class="w-full px-2 py-1.5 border border-gray-200 rounded-lg focus:border-emerald-600 outline-none text-xs bg-white"
+                class="w-full px-2 py-1.5 border border-gray-200 rounded-lg focus:border-[#3b8c66] outline-none text-xs bg-white"
               />
             </div>
           </div>
@@ -178,10 +170,10 @@
 
         <!-- Ward Filter -->
         <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Ward / Location</label>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5">Ward / Location</label>
           <select
             v-model="wardFilter"
-            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-xs bg-white"
+            class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] focus:ring-2 focus:ring-[#3b8c66]/15 outline-none text-xs bg-white cursor-pointer"
           >
             <option value="">All Wards</option>
             <option v-for="w in distinctWards" :key="w" :value="w">{{ w }}</option>
@@ -190,10 +182,10 @@
 
         <!-- Service Progress -->
         <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Service Progress</label>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5">Service Progress</label>
           <select
             v-model="progressFilter"
-            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-xs bg-white"
+            class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] focus:ring-2 focus:ring-[#3b8c66]/15 outline-none text-xs bg-white cursor-pointer"
           >
             <option value="">All Progress Statuses</option>
             <option value="3">All Meals Served (3/3)</option>
@@ -204,10 +196,10 @@
 
         <!-- Meal Shift -->
         <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Shift Served</label>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5">Shift Served</label>
           <select
             v-model="mealTypeFilter"
-            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-xs bg-white"
+            class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] focus:ring-2 focus:ring-[#3b8c66]/15 outline-none text-xs bg-white cursor-pointer"
           >
             <option value="">All Shifts</option>
             <option value="breakfast">Breakfast Served</option>
@@ -218,114 +210,102 @@
       </div>
     </div>
 
-    <!-- History Table -->
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    <!-- History Table (Clean Minimalist — No Circle Initials, Dot-Only Statuses) -->
+    <div class="bg-white rounded-2xl border border-gray-200/90 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-gray-50/70 border-b border-gray-200 text-xs font-bold text-gray-700 uppercase tracking-wider">
+            <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
               <th class="px-5 py-3.5">Date</th>
               <th class="px-5 py-3.5">Patient & Location</th>
-              <th class="px-5 py-3.5"><span class="inline-flex items-center gap-1.5"><Sunrise :size="14" class="text-amber-500" /> Breakfast</span></th>
-              <th class="px-5 py-3.5"><span class="inline-flex items-center gap-1.5"><Sun :size="14" class="text-orange-500" /> Lunch</span></th>
-              <th class="px-5 py-3.5"><span class="inline-flex items-center gap-1.5"><Moon :size="14" class="text-indigo-500" /> Dinner</span></th>
-              <th class="px-5 py-3.5">Service Progress</th>
-              <th class="px-5 py-3.5">Total Cost</th>
-              <th class="px-5 py-3.5">Assigned By</th>
-              <th class="px-5 py-3.5 text-center print:hidden">Audit</th>
+              <th class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5"><Sunrise :size="13" class="text-amber-500" /> Breakfast</span></th>
+              <th class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5"><Sun :size="13" class="text-orange-500" /> Lunch</span></th>
+              <th class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5"><Moon :size="13" class="text-indigo-500" /> Dinner</span></th>
+              <th class="px-4 py-3.5">Service Progress</th>
+              <th class="px-4 py-3.5">Total Cost</th>
+              <th class="px-4 py-3.5">Assigned By</th>
+              <th class="px-5 py-3.5 text-right print:hidden">Audit</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-100 text-sm">
+          <tbody class="divide-y divide-gray-100 text-xs">
             <tr
               v-for="item in paginatedAssignments"
               :key="item.id"
-              class="hover:bg-emerald-50/30 transition-colors cursor-pointer group"
+              class="hover:bg-gray-50/70 transition-colors cursor-pointer group"
               @click="openDetailsModal(item)"
             >
               <!-- Date -->
-              <td class="px-5 py-4 whitespace-nowrap">
-                <div class="font-semibold text-gray-800">{{ formatDate(item.date) }}</div>
+              <td class="px-5 py-3.5 whitespace-nowrap align-top">
+                <div class="font-semibold text-gray-900">{{ formatDate(item.date) }}</div>
                 <div class="text-[11px] text-gray-400 mt-0.5">
-                  <span v-if="item.date === todayLocal" class="text-emerald-600 font-bold">Today</span>
+                  <span v-if="item.date === todayLocal" class="text-[#2c6b4d] font-semibold">Today</span>
                   <span v-else>{{ getRelativeDays(item.date) }}</span>
                 </div>
               </td>
 
-              <!-- Patient -->
-              <td class="px-5 py-4">
-                <div class="flex items-center space-x-2.5">
-                  <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs shrink-0">
-                    {{ (item.patientName || 'P')[0] }}
-                  </div>
-                  <div>
-                    <p class="font-bold text-gray-900 group-hover:text-emerald-700 transition-colors">{{ item.patientName }}</p>
-                    <p class="text-xs text-gray-500 flex items-center space-x-1 mt-0.5">
-                      <span>{{ getPatientWardDisplay(item) }}</span>
-                    </p>
-                  </div>
-                </div>
+              <!-- Patient (Clean Plain Text — No Circle Avatar Icon) -->
+              <td class="px-5 py-3.5 align-top">
+                <p class="font-semibold text-gray-900 group-hover:text-[#2c6b4d] transition-colors text-[13px] leading-snug">
+                  {{ item.patientName }}
+                </p>
+                <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                  {{ getPatientWardDisplay(item) }}
+                </p>
               </td>
 
-              <!-- Breakfast -->
-              <td class="px-5 py-4">
-                <div v-if="hasMeal(item.breakfast)" class="space-y-1">
-                  <div class="flex items-center space-x-1.5">
-                    <span :class="getStatusBadgeClass(item.breakfastStatus)" class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold">
-                      <component :is="getStatusIcon(item.breakfastStatus)" :size="10" />
-                      <span>{{ getStatusLabel(item.breakfastStatus) }}</span>
-                    </span>
-                  </div>
-                  <p class="text-xs font-semibold text-gray-800 leading-snug line-clamp-1" :title="item.breakfast">{{ item.breakfast }}</p>
-                  <p class="text-[11px] text-gray-500 font-medium">&#8369;{{ Number(item.breakfastCost || 0).toFixed(2) }}</p>
+              <!-- Breakfast (Minimalist Dot Status) -->
+              <td class="px-4 py-3.5 align-top">
+                <div v-if="hasMeal(item.breakfast)" class="space-y-0.5">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold" :class="getStatusTextClass(item.breakfastStatus)">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="getStatusDotClass(item.breakfastStatus)"></span>
+                    <span>{{ getStatusLabel(item.breakfastStatus) }}</span>
+                  </span>
+                  <p class="text-xs font-medium text-gray-800 leading-snug line-clamp-1 max-w-[140px]" :title="item.breakfast">{{ item.breakfast }}</p>
+                  <p class="text-[11px] text-gray-400">&#8369;{{ Number(item.breakfastCost || 0).toFixed(2) }}</p>
                 </div>
                 <div v-else class="text-xs text-gray-400 italic">
-                  &mdash; None Assigned &mdash;
+                  None
                 </div>
               </td>
 
-              <!-- Lunch -->
-              <td class="px-5 py-4">
-                <div v-if="hasMeal(item.lunch)" class="space-y-1">
-                  <div class="flex items-center space-x-1.5">
-                    <span :class="getStatusBadgeClass(item.lunchStatus)" class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold">
-                      <component :is="getStatusIcon(item.lunchStatus)" :size="10" />
-                      <span>{{ getStatusLabel(item.lunchStatus) }}</span>
-                    </span>
-                  </div>
-                  <p class="text-xs font-semibold text-gray-800 leading-snug line-clamp-1" :title="item.lunch">{{ item.lunch }}</p>
-                  <p class="text-[11px] text-gray-500 font-medium">&#8369;{{ Number(item.lunchCost || 0).toFixed(2) }}</p>
+              <!-- Lunch (Minimalist Dot Status) -->
+              <td class="px-4 py-3.5 align-top">
+                <div v-if="hasMeal(item.lunch)" class="space-y-0.5">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold" :class="getStatusTextClass(item.lunchStatus)">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="getStatusDotClass(item.lunchStatus)"></span>
+                    <span>{{ getStatusLabel(item.lunchStatus) }}</span>
+                  </span>
+                  <p class="text-xs font-medium text-gray-800 leading-snug line-clamp-1 max-w-[140px]" :title="item.lunch">{{ item.lunch }}</p>
+                  <p class="text-[11px] text-gray-400">&#8369;{{ Number(item.lunchCost || 0).toFixed(2) }}</p>
                 </div>
                 <div v-else class="text-xs text-gray-400 italic">
-                  &mdash; None Assigned &mdash;
+                  None
                 </div>
               </td>
 
-              <!-- Dinner -->
-              <td class="px-5 py-4">
-                <div v-if="hasMeal(item.dinner)" class="space-y-1">
-                  <div class="flex items-center space-x-1.5">
-                    <span :class="getStatusBadgeClass(item.dinnerStatus)" class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold">
-                      <component :is="getStatusIcon(item.dinnerStatus)" :size="10" />
-                      <span>{{ getStatusLabel(item.dinnerStatus) }}</span>
-                    </span>
-                  </div>
-                  <p class="text-xs font-semibold text-gray-800 leading-snug line-clamp-1" :title="item.dinner">{{ item.dinner }}</p>
-                  <p class="text-[11px] text-gray-500 font-medium">&#8369;{{ Number(item.dinnerCost || 0).toFixed(2) }}</p>
+              <!-- Dinner (Minimalist Dot Status) -->
+              <td class="px-4 py-3.5 align-top">
+                <div v-if="hasMeal(item.dinner)" class="space-y-0.5">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold" :class="getStatusTextClass(item.dinnerStatus)">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="getStatusDotClass(item.dinnerStatus)"></span>
+                    <span>{{ getStatusLabel(item.dinnerStatus) }}</span>
+                  </span>
+                  <p class="text-xs font-medium text-gray-800 leading-snug line-clamp-1 max-w-[140px]" :title="item.dinner">{{ item.dinner }}</p>
+                  <p class="text-[11px] text-gray-400">&#8369;{{ Number(item.dinnerCost || 0).toFixed(2) }}</p>
                 </div>
                 <div v-else class="text-xs text-gray-400 italic">
-                  &mdash; None Assigned &mdash;
+                  None
                 </div>
               </td>
 
-              <!-- Progress -->
-              <td class="px-5 py-4 whitespace-nowrap">
-                <div class="flex flex-col space-y-1">
-                  <span class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-bold" :class="getProgressBadgeClass(getServiceProgress(item))">
-                    <component :is="getProgressIcon(getServiceProgress(item))" :size="12" />
+              <!-- Progress (Clean Dot + Slim Progress Bar — No Pill Box) -->
+              <td class="px-4 py-3.5 whitespace-nowrap align-top">
+                <div class="flex flex-col space-y-1.5">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold" :class="getProgressTextClass(getServiceProgress(item))">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="getProgressDotClass(getServiceProgress(item))"></span>
                     <span>{{ getProgressLabel(getServiceProgress(item)) }}</span>
                   </span>
-                  <!-- Mini Progress Bar -->
-                  <div class="w-24 bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                  <div class="w-24 bg-gray-100 h-1.5 rounded-full overflow-hidden">
                     <div
                       class="h-full rounded-full transition-all"
                       :class="getProgressBarClass(getServiceProgress(item))"
@@ -336,26 +316,25 @@
               </td>
 
               <!-- Total Cost -->
-              <td class="px-5 py-4 whitespace-nowrap">
-                <span class="text-sm font-bold" :class="Number(item.totalCost) > dailyBudgetCap ? 'text-red-600' : 'text-emerald-700'">
+              <td class="px-4 py-3.5 whitespace-nowrap align-top">
+                <span class="text-xs font-bold" :class="Number(item.totalCost) > dailyBudgetCap ? 'text-rose-600' : 'text-gray-900'">
                   &#8369;{{ Number(item.totalCost || 0).toFixed(2) }}
                 </span>
               </td>
 
               <!-- Assigned By -->
-              <td class="px-5 py-4 whitespace-nowrap text-xs text-gray-500 font-medium">
+              <td class="px-4 py-3.5 whitespace-nowrap text-xs text-gray-500 align-top">
                 {{ item.assignedBy || 'Dietitian' }}
               </td>
 
-              <!-- Action -->
-              <td class="px-5 py-4 whitespace-nowrap text-center print:hidden" @click.stop>
+              <!-- Action (Clean Minimalist Button) -->
+              <td class="px-5 py-3.5 whitespace-nowrap text-right align-top print:hidden" @click.stop>
                 <button
                   @click="openDetailsModal(item)"
-                  class="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors shadow-sm"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:text-[#2c6b4d] bg-white hover:bg-[#f3faf5] border border-gray-200 hover:border-[#cfe8d7] transition-colors cursor-pointer"
                   title="View Service Details & Audit"
                 >
-                  <Eye :size="13" />
-                  <span>Details</span>
+                  Details
                 </button>
               </td>
             </tr>
@@ -363,13 +342,12 @@
             <!-- Empty State -->
             <tr v-if="filteredAssignments.length === 0">
               <td colspan="9" class="px-6 py-16 text-center">
-                <History :size="44" class="mx-auto mb-3 text-gray-300" />
-                <p class="text-gray-700 font-semibold text-base">No meal service records found</p>
+                <p class="text-gray-700 font-semibold text-sm">No meal service records found</p>
                 <p class="text-gray-400 text-xs mt-1">Try clearing or adjusting your search filters above.</p>
                 <button
                   v-if="hasActiveFilters"
                   @click="resetFilters"
-                  class="mt-4 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm"
+                  class="mt-4 px-4 py-2 bg-[#3b8c66] hover:bg-[#2f7353] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Reset Filters
                 </button>
@@ -380,18 +358,18 @@
       </div>
 
       <!-- Footer Stats & Pagination -->
-      <div v-if="filteredAssignments.length > 0" class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-        <div class="flex flex-wrap items-center gap-6 text-gray-600">
-          <span>Showing <strong class="text-gray-900 font-bold">{{ paginationStart }} &ndash; {{ paginationEnd }}</strong> of <strong class="text-gray-900 font-bold">{{ filteredAssignments.length }}</strong> records</span>
-          <span>Total Cost: <strong class="text-emerald-800 font-bold">&#8369;{{ totalCostSum.toFixed(2) }}</strong></span>
-          <span>Average Cost: <strong class="text-gray-900 font-bold">&#8369;{{ averageCostVal.toFixed(2) }}</strong></span>
+      <div v-if="filteredAssignments.length > 0" class="px-5 py-3.5 bg-gray-50/70 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div class="flex flex-wrap items-center gap-6 text-gray-500">
+          <span>Showing <strong class="text-gray-900 font-semibold">{{ paginationStart }} &ndash; {{ paginationEnd }}</strong> of <strong class="text-gray-900 font-semibold">{{ filteredAssignments.length }}</strong> records</span>
+          <span>Total Cost: <strong class="text-gray-900 font-semibold">&#8369;{{ totalCostSum.toFixed(2) }}</strong></span>
+          <span>Average Cost: <strong class="text-gray-900 font-semibold">&#8369;{{ averageCostVal.toFixed(2) }}</strong></span>
         </div>
 
         <!-- Pagination Controls -->
         <div class="flex items-center space-x-3 print:hidden">
           <div class="flex items-center space-x-1.5 text-gray-500">
             <span>Per page:</span>
-            <select v-model="pageSize" class="px-2 py-1 bg-white border border-gray-200 rounded text-xs outline-none">
+            <select v-model="pageSize" class="px-2 py-1 bg-white border border-gray-200 rounded-lg text-xs outline-none cursor-pointer">
               <option :value="10">10</option>
               <option :value="25">25</option>
               <option :value="50">50</option>
@@ -402,16 +380,16 @@
             <button
               @click="currentPage--"
               :disabled="currentPage === 1"
-              class="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-white text-gray-700"
+              class="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-white text-gray-700 cursor-pointer"
               title="Previous Page"
             >
               <ChevronLeft :size="14" />
             </button>
-            <span class="px-2 text-gray-700 font-bold">{{ currentPage }} / {{ totalPages }}</span>
+            <span class="px-2 text-gray-700 font-semibold">{{ currentPage }} / {{ totalPages }}</span>
             <button
               @click="currentPage++"
               :disabled="currentPage === totalPages"
-              class="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-white text-gray-700"
+              class="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-white text-gray-700 cursor-pointer"
               title="Next Page"
             >
               <ChevronRight :size="14" />
@@ -421,7 +399,7 @@
       </div>
     </div>
 
-    <!-- Service Audit & Verification Modal -->
+    <!-- Service Audit & Verification Modal (Minimalist Clinical Design) -->
     <transition name="fade">
       <div
         v-if="isModalOpen && selectedItem"
@@ -432,59 +410,55 @@
           class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
           @click.stop
         >
-          <!-- Modal Header -->
-          <div class="p-5 border-b border-gray-100 flex items-start justify-between bg-gradient-to-r from-emerald-50 to-teal-50 shrink-0">
-            <div class="flex items-center space-x-3.5">
-              <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-base shadow-sm">
-                {{ (selectedItem.patientName || 'P')[0] }}
-              </div>
-              <div>
-                <h3 class="text-lg font-bold text-gray-900">{{ selectedItem.patientName }}</h3>
-                <p class="text-xs text-emerald-800 font-medium">
-                  {{ getPatientWardDisplay(selectedItem) }} &bull; ID: {{ selectedItem.patientId }}
-                </p>
-              </div>
+          <!-- Modal Header (Clean White, Patient Name Highlighted, No Letter Icon) -->
+          <div class="px-6 py-4 border-b border-gray-200/80 flex items-start justify-between bg-white shrink-0">
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-[#3b8c66] leading-none">Meal Service Record</p>
+              <h3 class="text-lg font-bold text-gray-900 mt-1 leading-tight">{{ selectedItem.patientName }}</h3>
+              <p class="text-xs text-gray-500 mt-0.5">
+                {{ getPatientWardDisplay(selectedItem) }} &middot; ID: {{ selectedItem.patientId }}
+              </p>
             </div>
             <button
               @click="closeModal"
-              class="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-white/80 transition-colors"
+              class="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
             >
               <X :size="20" />
             </button>
           </div>
 
           <!-- Modal Body -->
-          <div class="p-6 overflow-y-auto space-y-5 text-sm">
+          <div class="p-6 overflow-y-auto space-y-5 text-sm bg-slate-50/50">
             <!-- Service Schedule & Timestamp Verification Banner -->
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-4 rounded-xl bg-white border border-gray-200/80 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
                 <span class="block text-gray-400 font-semibold uppercase text-[10px]">Service Date</span>
-                <span class="font-bold text-gray-800">{{ formatDate(selectedItem.date) }}</span>
+                <span class="font-semibold text-gray-900">{{ formatDate(selectedItem.date) }}</span>
               </div>
               <div>
                 <span class="block text-gray-400 font-semibold uppercase text-[10px]">Assigned By</span>
-                <span class="font-bold text-gray-800">{{ selectedItem.assignedBy || 'Dietitian' }}</span>
+                <span class="font-semibold text-gray-900">{{ selectedItem.assignedBy || 'Dietitian' }}</span>
               </div>
               <div>
-                <span class="block text-gray-400 font-semibold uppercase text-[10px]">Created Timestamp</span>
-                <span class="font-bold text-gray-800">{{ formatDateTime(selectedItem.createdAt) }}</span>
+                <span class="block text-gray-400 font-semibold uppercase text-[10px]">Created</span>
+                <span class="font-semibold text-gray-900">{{ formatDateTime(selectedItem.createdAt) }}</span>
               </div>
               <div>
-                <span class="block text-gray-400 font-semibold uppercase text-[10px]">Last Status Update</span>
-                <span class="font-bold text-gray-800">{{ formatDateTime(selectedItem.updatedAt) }}</span>
+                <span class="block text-gray-400 font-semibold uppercase text-[10px]">Last Update</span>
+                <span class="font-semibold text-gray-900">{{ formatDateTime(selectedItem.updatedAt) }}</span>
               </div>
             </div>
 
             <!-- Service Progress Status -->
-            <div class="p-4 rounded-xl border" :class="getProgressModalBg(getServiceProgress(selectedItem))">
+            <div class="p-4 rounded-xl bg-white border border-gray-200/80">
               <div class="flex items-center justify-between mb-2">
-                <div class="flex items-center space-x-2">
-                  <component :is="getProgressIcon(getServiceProgress(selectedItem))" :size="18" />
-                  <span class="font-bold text-sm">{{ getProgressLabel(getServiceProgress(selectedItem)) }}</span>
-                </div>
-                <span class="text-xs font-bold">{{ getServiceProgress(selectedItem) }}/3 Meals Delivered</span>
+                <span class="inline-flex items-center gap-2 text-xs font-semibold" :class="getProgressTextClass(getServiceProgress(selectedItem))">
+                  <span class="w-2 h-2 rounded-full" :class="getProgressDotClass(getServiceProgress(selectedItem))"></span>
+                  <span>{{ getProgressLabel(getServiceProgress(selectedItem)) }}</span>
+                </span>
+                <span class="text-xs font-semibold text-gray-600">{{ getServiceProgress(selectedItem) }}/3 Meals Delivered</span>
               </div>
-              <div class="w-full bg-white/70 h-2 rounded-full overflow-hidden">
+              <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
                 <div
                   class="h-full rounded-full transition-all"
                   :class="getProgressBarClass(getServiceProgress(selectedItem))"
@@ -495,108 +469,99 @@
 
             <!-- Meal Breakdown -->
             <div class="space-y-3">
-              <h4 class="font-bold text-gray-800 text-xs uppercase tracking-wider">Meal Time Breakdown & Verification</h4>
+              <h4 class="font-bold text-gray-600 text-[11px] uppercase tracking-wider">Meal Time Breakdown</h4>
 
               <!-- Breakfast Card -->
-              <div class="p-3.5 rounded-xl border border-gray-100 bg-white hover:border-emerald-200 transition-colors shadow-sm">
-                <div class="flex items-center justify-between mb-2 pb-2 border-b border-gray-100">
-                  <div class="flex items-center space-x-2">
-                    <div class="w-6 h-6 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
-                      <Sunrise :size="14" />
-                    </div>
-                    <span class="font-bold text-gray-800 text-sm">Breakfast</span>
-                  </div>
-                  <span :class="getStatusBadgeClass(selectedItem.breakfastStatus)" class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-bold">
-                    <component :is="getStatusIcon(selectedItem.breakfastStatus)" :size="12" />
+              <div class="p-4 rounded-xl border border-gray-200/80 bg-white">
+                <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-gray-100">
+                  <span class="inline-flex items-center gap-2 font-bold text-gray-800 text-xs uppercase tracking-wider">
+                    <Sunrise :size="14" class="text-amber-500" /> Breakfast
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold" :class="getStatusTextClass(selectedItem.breakfastStatus)">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="getStatusDotClass(selectedItem.breakfastStatus)"></span>
                     <span>{{ getStatusLabel(selectedItem.breakfastStatus) }}</span>
                   </span>
                 </div>
                 <div v-if="hasMeal(selectedItem.breakfast)" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Carbohydrate</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.breakfastCarb || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Carbohydrate</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.breakfastCarb || 'None' }}</p>
                   </div>
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Protein / Viand</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.breakfastProtein || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Viand</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.breakfastProtein || 'None' }}</p>
                   </div>
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Side / Soup</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.breakfastSide || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Side / Fruit</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.breakfastSide || 'None' }}</p>
                   </div>
-                  <div class="sm:col-span-3 pt-1 flex justify-between text-gray-500 font-medium">
-                    <span>Portion: {{ selectedItem.breakfastPortion || 1.0 }}x</span>
-                    <span class="font-bold text-gray-800">Cost: &#8369;{{ Number(selectedItem.breakfastCost || 0).toFixed(2) }}</span>
+                  <div class="sm:col-span-3 pt-1.5 border-t border-gray-100 flex justify-between text-gray-500">
+                    <span>Portion: <strong class="text-gray-800">{{ selectedItem.breakfastPortion || 1.0 }}x</strong></span>
+                    <span class="font-semibold text-gray-900">&#8369;{{ Number(selectedItem.breakfastCost || 0).toFixed(2) }}</span>
                   </div>
                 </div>
                 <p v-else class="text-xs text-gray-400 italic">No breakfast assigned for this schedule.</p>
               </div>
 
               <!-- Lunch Card -->
-              <div class="p-3.5 rounded-xl border border-gray-100 bg-white hover:border-emerald-200 transition-colors shadow-sm">
-                <div class="flex items-center justify-between mb-2 pb-2 border-b border-gray-100">
-                  <div class="flex items-center space-x-2">
-                    <div class="w-6 h-6 rounded-lg bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600">
-                      <Sun :size="14" />
-                    </div>
-                    <span class="font-bold text-gray-800 text-sm">Lunch</span>
-                  </div>
-                  <span :class="getStatusBadgeClass(selectedItem.lunchStatus)" class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-bold">
-                    <component :is="getStatusIcon(selectedItem.lunchStatus)" :size="12" />
+              <div class="p-4 rounded-xl border border-gray-200/80 bg-white">
+                <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-gray-100">
+                  <span class="inline-flex items-center gap-2 font-bold text-gray-800 text-xs uppercase tracking-wider">
+                    <Sun :size="14" class="text-orange-500" /> Lunch
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold" :class="getStatusTextClass(selectedItem.lunchStatus)">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="getStatusDotClass(selectedItem.lunchStatus)"></span>
                     <span>{{ getStatusLabel(selectedItem.lunchStatus) }}</span>
                   </span>
                 </div>
                 <div v-if="hasMeal(selectedItem.lunch)" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Carbohydrate</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.lunchCarb || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Carbohydrate</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.lunchCarb || 'None' }}</p>
                   </div>
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Protein / Viand</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.lunchProtein || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Viand</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.lunchProtein || 'None' }}</p>
                   </div>
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Side / Soup</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.lunchSide || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Side / Fruit</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.lunchSide || 'None' }}</p>
                   </div>
-                  <div class="sm:col-span-3 pt-1 flex justify-between text-gray-500 font-medium">
-                    <span>Portion: {{ selectedItem.lunchPortion || 1.0 }}x</span>
-                    <span class="font-bold text-gray-800">Cost: &#8369;{{ Number(selectedItem.lunchCost || 0).toFixed(2) }}</span>
+                  <div class="sm:col-span-3 pt-1.5 border-t border-gray-100 flex justify-between text-gray-500">
+                    <span>Portion: <strong class="text-gray-800">{{ selectedItem.lunchPortion || 1.0 }}x</strong></span>
+                    <span class="font-semibold text-gray-900">&#8369;{{ Number(selectedItem.lunchCost || 0).toFixed(2) }}</span>
                   </div>
                 </div>
                 <p v-else class="text-xs text-gray-400 italic">No lunch assigned for this schedule.</p>
               </div>
 
               <!-- Dinner Card -->
-              <div class="p-3.5 rounded-xl border border-gray-100 bg-white hover:border-emerald-200 transition-colors shadow-sm">
-                <div class="flex items-center justify-between mb-2 pb-2 border-b border-gray-100">
-                  <div class="flex items-center space-x-2">
-                    <div class="w-6 h-6 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-                      <Moon :size="14" />
-                    </div>
-                    <span class="font-bold text-gray-800 text-sm">Dinner</span>
-                  </div>
-                  <span :class="getStatusBadgeClass(selectedItem.dinnerStatus)" class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-bold">
-                    <component :is="getStatusIcon(selectedItem.dinnerStatus)" :size="12" />
+              <div class="p-4 rounded-xl border border-gray-200/80 bg-white">
+                <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-gray-100">
+                  <span class="inline-flex items-center gap-2 font-bold text-gray-800 text-xs uppercase tracking-wider">
+                    <Moon :size="14" class="text-indigo-500" /> Dinner
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold" :class="getStatusTextClass(selectedItem.dinnerStatus)">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="getStatusDotClass(selectedItem.dinnerStatus)"></span>
                     <span>{{ getStatusLabel(selectedItem.dinnerStatus) }}</span>
                   </span>
                 </div>
                 <div v-if="hasMeal(selectedItem.dinner)" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Carbohydrate</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.dinnerCarb || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Carbohydrate</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.dinnerCarb || 'None' }}</p>
                   </div>
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Protein / Viand</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.dinnerProtein || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Viand</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.dinnerProtein || 'None' }}</p>
                   </div>
                   <div>
-                    <span class="text-[10px] text-gray-400 font-bold uppercase">Side / Soup</span>
-                    <p class="font-semibold text-gray-800">{{ selectedItem.dinnerSide || 'None' }}</p>
+                    <span class="text-[10px] text-gray-400 font-semibold uppercase">Side / Fruit</span>
+                    <p class="font-medium text-gray-900 mt-0.5">{{ selectedItem.dinnerSide || 'None' }}</p>
                   </div>
-                  <div class="sm:col-span-3 pt-1 flex justify-between text-gray-500 font-medium">
-                    <span>Portion: {{ selectedItem.dinnerPortion || 1.0 }}x</span>
-                    <span class="font-bold text-gray-800">Cost: &#8369;{{ Number(selectedItem.dinnerCost || 0).toFixed(2) }}</span>
+                  <div class="sm:col-span-3 pt-1.5 border-t border-gray-100 flex justify-between text-gray-500">
+                    <span>Portion: <strong class="text-gray-800">{{ selectedItem.dinnerPortion || 1.0 }}x</strong></span>
+                    <span class="font-semibold text-gray-900">&#8369;{{ Number(selectedItem.dinnerCost || 0).toFixed(2) }}</span>
                   </div>
                 </div>
                 <p v-else class="text-xs text-gray-400 italic">No dinner assigned for this schedule.</p>
@@ -604,23 +569,23 @@
             </div>
 
             <!-- Feeding Instructions & Notes -->
-            <div v-if="selectedItem.feedingInstructions" class="p-4 rounded-xl bg-amber-50/70 border border-amber-200">
-              <span class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Feeding Instructions & Logistics</span>
-              <p class="text-xs text-amber-900">{{ selectedItem.feedingInstructions }}</p>
+            <div v-if="selectedItem.feedingInstructions" class="p-4 rounded-xl bg-white border border-gray-200/80">
+              <span class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Feeding Instructions</span>
+              <p class="text-xs text-gray-700 leading-relaxed">{{ selectedItem.feedingInstructions }}</p>
             </div>
 
             <!-- Total Cost Summary -->
-            <div class="flex items-center justify-between p-4 bg-emerald-50/60 rounded-xl border border-emerald-200">
-              <span class="font-bold text-emerald-900">Total Patient-Day Meal Cost</span>
-              <span class="text-lg font-extrabold text-emerald-800">&#8369;{{ Number(selectedItem.totalCost || 0).toFixed(2) }}</span>
+            <div class="flex items-center justify-between p-4 bg-[#f3faf5] rounded-xl border border-[#cfe8d7]">
+              <span class="font-semibold text-[#2c6b4d] text-xs uppercase tracking-wider">Total Patient-Day Meal Cost</span>
+              <span class="text-base font-bold text-gray-900">&#8369;{{ Number(selectedItem.totalCost || 0).toFixed(2) }}</span>
             </div>
           </div>
 
           <!-- Modal Footer -->
-          <div class="p-4 border-t border-gray-100 bg-gray-50 flex justify-end">
+          <div class="px-6 py-3.5 border-t border-gray-200/80 bg-white flex justify-end">
             <button
               @click="closeModal"
-              class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition-all"
+              class="px-5 py-2 bg-[#3b8c66] hover:bg-[#2f7353] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -828,10 +793,40 @@ function getProgressModalBg(count) {
 }
 
 function getProgressBarClass(count) {
-  if (count === 3) return 'bg-emerald-500';
+  if (count === 3) return 'bg-[#3b8c66]';
   if (count === 2) return 'bg-blue-500';
   if (count === 1) return 'bg-amber-500';
   return 'bg-gray-300';
+}
+
+function getProgressDotClass(count) {
+  if (count === 3) return 'bg-[#3b8c66]';
+  if (count === 2) return 'bg-blue-500';
+  if (count === 1) return 'bg-amber-500';
+  return 'bg-gray-300';
+}
+
+function getProgressTextClass(count) {
+  if (count === 3) return 'text-[#2c6b4d]';
+  if (count === 2) return 'text-blue-700';
+  if (count === 1) return 'text-amber-700';
+  return 'text-gray-500';
+}
+
+function getStatusDotClass(status) {
+  if (status === 'served') return 'bg-[#3b8c66]';
+  if (status === 'ready') return 'bg-blue-500';
+  if (status === 'preparing') return 'bg-amber-500';
+  if (status === 'cancelled') return 'bg-rose-500';
+  return 'bg-gray-300';
+}
+
+function getStatusTextClass(status) {
+  if (status === 'served') return 'text-[#2c6b4d]';
+  if (status === 'ready') return 'text-blue-700';
+  if (status === 'preparing') return 'text-amber-700';
+  if (status === 'cancelled') return 'text-rose-600';
+  return 'text-gray-500';
 }
 
 function getProgressLabel(count) {
