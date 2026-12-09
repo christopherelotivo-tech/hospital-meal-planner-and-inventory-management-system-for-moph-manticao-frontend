@@ -282,19 +282,19 @@ export async function exportProvincialReportPdf({
         cat.name || 'Uncategorized',
         formatNumber(cat.spent),
         `${totalExpenditure > 0 ? ((cat.spent / totalExpenditure) * 100).toFixed(1) : '0.0'}%`,
-        String(cat.volume ?? 0)
+        String(cat.volumeLabel || cat.volume || 0)
       ]);
 
   y = drawDataTable(doc, {
     startY: y,
     headColor: [30, 58, 138],
-    head: [['Particulars', 'Amount (₱)', '% of Total', 'Volume (kg)']],
+    head: [['Particulars', 'Amount (₱)', '% of Total', 'Quantity / Volume']],
     body: catBody,
     foot: categories.length > 0 ? [['TOTAL', formatNumber(totalExpenditure), '100.0%', '—']] : undefined,
     columnStyles: {
       1: { halign: 'right', cellWidth: 34 },
       2: { halign: 'right', cellWidth: 26 },
-      3: { halign: 'right', cellWidth: 28 }
+      3: { halign: 'right', cellWidth: 38 }
     }
   });
 

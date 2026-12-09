@@ -94,7 +94,7 @@
                 <th class="border border-gray-400 px-3 py-2 text-left">Particulars</th>
                 <th class="border border-gray-400 px-3 py-2 text-right">Amount (₱)</th>
                 <th class="border border-gray-400 px-3 py-2 text-right">% of Total</th>
-                <th class="border border-gray-400 px-3 py-2 text-right">Volume (kg)</th>
+                <th class="border border-gray-400 px-3 py-2 text-right">Quantity / Volume</th>
               </tr>
             </thead>
             <tbody>
@@ -102,7 +102,7 @@
                 <td class="border border-gray-400 px-3 py-1">{{ cat.name }}</td>
                 <td class="border border-gray-400 px-3 py-1 text-right">{{ formatCurrency(cat.spent) }}</td>
                 <td class="border border-gray-400 px-3 py-1 text-right">{{ provincialData.totalExpenditure > 0 ? ((cat.spent / provincialData.totalExpenditure) * 100).toFixed(1) : '0.0' }}%</td>
-                <td class="border border-gray-400 px-3 py-1 text-right">{{ cat.volume }}</td>
+                <td class="border border-gray-400 px-3 py-1 text-right">{{ cat.volumeLabel || cat.volume }}</td>
               </tr>
             </tbody>
             <tfoot>
@@ -209,7 +209,7 @@
           <div class="border border-gray-400 p-3 text-center rounded bg-gray-50 print:bg-transparent">
             <p class="text-xs text-gray-600 print:text-black mb-1">Total Meal Costs</p>
             <p class="text-2xl font-bold text-purple-800 print:text-black">₱{{ formatCurrency(dohData.totalMealCost || 0) }}</p>
-            <p class="text-[10px] text-gray-500 mt-1">Avg: ₱{{ dohData.avgCostPerMeal || '0.00' }}/meal</p>
+            <p class="text-[10px] text-gray-500 mt-1">Avg: ₱{{ formatCurrency(dohData.avgCostPerMeal || 0) }}/meal</p>
           </div>
         </div>
 
@@ -470,12 +470,13 @@ const downloadCSV = () => {
     csvContent += "Provincial Capitol Liquidation Report\n";
     csvContent += `Period:,${currentMonth.value}\n\n`;
     csvContent += "Category Breakdown\n";
-    csvContent += "Category,Total Spent (PHP),% of Total,Volume (kg)\n";
+    csvContent += "Category,Total Spent (PHP),% of Total,Quantity / Volume\n";
     provincialData.value.categories.forEach(c => {
       const pct = provincialData.value.totalExpenditure > 0
         ? ((c.spent / provincialData.value.totalExpenditure) * 100).toFixed(1)
         : '0.0';
-      csvContent += `"${String(c.name || '').replace(/"/g, '""')}",${c.spent},${pct}%,${c.volume}\n`;
+      const safeVol = String(c.volumeLabel || c.volume || 0).replace(/"/g, '""');
+      csvContent += `"${String(c.name || '').replace(/"/g, '""')}",${c.spent},${pct}%,"${safeVol}"\n`;
     });
     csvContent += "\nItemized Purchase Log\n";
     csvContent += "Date,Purchasing Officer,Items Purchased,Notes/Reference,Total Amount\n";
