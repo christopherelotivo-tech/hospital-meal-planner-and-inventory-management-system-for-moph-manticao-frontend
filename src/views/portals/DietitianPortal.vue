@@ -198,7 +198,9 @@ onMounted(async () => {
     dataStore.fetchIngredientMappings(),
     dataStore.fetchSettings()
   ]);
-  await dataStore.fetchMenuCalendar();
+  if (authStore.isAuthenticated) {
+    await dataStore.fetchMenuCalendar();
+  }
 }); // menuCalendar loaded after dishes
 onUnmounted(() => { document.removeEventListener('click', closeDropdown); });
 

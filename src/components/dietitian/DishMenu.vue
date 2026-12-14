@@ -125,7 +125,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
-            <tr v-for="dish in filteredDishes" :key="dish.id" class="hover:bg-gray-50/60 transition-colors group">
+            <tr v-for="dish in paginatedDishes" :key="dish.id" class="hover:bg-gray-50/60 transition-colors group">
               <td class="pl-5 pr-3 py-3 align-top">
                 <div>
                   <button
@@ -256,6 +256,17 @@
           </tbody>
         </table>
       </div>
+      <TablePagination
+        :current-page="currentPage"
+        :per-page="perPage"
+        :total-records="filteredDishes.length"
+        :total-pages="totalPages"
+        :page-size-options="[5, 10, 15, 25, 50]"
+        accent="emerald"
+        select-id="dietitian-dish-menu-per-page"
+        @update:current-page="currentPage = $event"
+        @update:per-page="handlePerPageChange"
+      />
     </div>
 
     <!-- ═══════════════════════════════════════════════════════ -->
@@ -325,7 +336,7 @@
               <!-- Diet Categories -->
               <div class="col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                  Diet Categories <span class="text-xs text-gray-400 font-normal ml-1">(Select multiple)</span>
+                  Diet Categories <span class="text-red-500">*</span> <span class="text-xs text-gray-400 font-normal ml-1">(Select at least one)</span>
                 </label>
                 <div class="border border-gray-200 rounded-xl p-3 focus-within:border-orange-500 transition-all bg-white">
                   <div class="flex flex-wrap gap-2">
@@ -430,10 +441,13 @@
                           <input
                             v-model.number="ing.qty"
                             type="number"
-                            min="0"
+                            min="0.01"
                             step="0.01"
                             placeholder="0.00"
-                            class="w-full px-2 py-2 border border-gray-200 rounded-lg focus:border-orange-400 outline-none text-xs text-center bg-white"
+                            class="w-full px-2 py-2 border rounded-lg outline-none text-xs text-center transition-colors"
+                            :class="ing.name && ing.name.trim() && !(Number(ing.qty) > 0)
+                              ? 'border-red-400 bg-red-50/50 text-red-700 focus:border-red-500 ring-1 ring-red-200'
+                              : 'border-gray-200 focus:border-orange-400 bg-white'"
                           />
                           <select
                             v-model="ing.unit"
@@ -456,6 +470,15 @@
                             <Trash2 :size="13" />
                           </button>
                         </div>
+
+                        <!-- Inline Quantity > 0 Reminder -->
+                        <p
+                          v-if="ing.name && ing.name.trim() && !(Number(ing.qty) > 0)"
+                          class="text-[11px] text-red-600 font-medium flex items-center gap-1 px-0.5"
+                        >
+                          <AlertCircle :size="12" class="shrink-0" />
+                          <span>Quantity (QTY) must be greater than 0 (e.g. 0.10 {{ ing.unit || 'kg' }} per serving).</span>
+                        </p>
 
                         <!-- Mandatory Dietary Restriction & Allergen Mapping Status for this Ingredient -->
                         <div v-if="ing.name && ing.name.trim()" class="flex items-center justify-between gap-2 pt-1 border-t border-gray-200/50 text-[11px]">
@@ -651,13 +674,24 @@
               <CheckCircle :size="14" /><span>Dish {{ editingDish ? 'updated' : 'added' }} successfully!</span>
             </div>
 
+            <div
+              v-if="!isSavingDish && isSaveButtonDisabled && dishFormMissingReasons.length > 0 && !formError"
+              class="flex items-start space-x-2 px-3.5 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900"
+            >
+              <Info :size="15" class="shrink-0 text-amber-600 mt-0.5" />
+              <div>
+                <span class="font-bold">To {{ editingDish ? 'update' : 'add' }} this dish, please complete:</span>
+                <span class="ml-1 font-medium text-amber-800">{{ dishFormMissingReasons.join(' • ') }}</span>
+              </div>
+            </div>
+
             <div class="flex justify-end space-x-3 pt-2 border-t border-gray-100">
               <button @click="closeModal" type="button" :disabled="isSavingDish" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Cancel</button>
               <button
                 @click="handleSubmit"
                 type="button"
                 :disabled="isSaveButtonDisabled"
-                :title="recipeMappingSummary.hasBlockingIngredients ? 'Please map and verify all recipe ingredients before saving this dish.' : ''"
+                :title="dishFormMissingReasons.length > 0 ? 'Complete required fields: ' + dishFormMissingReasons.join(', ') : ''"
                 class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-orange-500"
               >
                 <Loader2 v-if="isSavingDish" :size="16" class="animate-spin" />
@@ -1173,6 +1207,7 @@ import { useDataStore } from '@/stores/dataStore';
 import { useDialog } from '@/composables/useDialog';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import ToastNotification from '@/components/common/ToastNotification.vue';
+import TablePagination from '@/components/common/TablePagination.vue';
 import {
   evaluateIngredientMapping,
   evaluateRecipeMappingSummary,
@@ -1660,6 +1695,39 @@ const isDishFormReady = computed(() =>
   canSubmitDishForm(form.value, inventoryItems.value, dataStore.ingredientMappings)
 );
 
+const dishFormMissingReasons = computed(() => {
+  const f = form.value;
+  if (!f) return [];
+  const reasons = [];
+  if (!String(f.name || '').trim()) reasons.push('Dish Name');
+  if (!f.mealType) reasons.push('Meal Type');
+  if (!f.componentType) reasons.push('Component Type');
+  if (f.cost === '' || f.cost === null || isNaN(Number(f.cost)) || Number(f.cost) < 0) {
+    reasons.push('Valid Cost (₱)');
+  }
+  if (!Array.isArray(f.dietCategories) || f.dietCategories.length === 0) {
+    reasons.push('At least 1 Diet Category');
+  }
+
+  const namedIngredients = (f.ingredients || []).filter(
+    (ing) => ing && String(ing.name || '').trim() !== ''
+  );
+  if (namedIngredients.length === 0) {
+    reasons.push('At least 1 Recipe Ingredient');
+  } else {
+    const zeroQtyNames = namedIngredients
+      .filter((ing) => !(Number(ing.qty) > 0))
+      .map((ing) => String(ing.name).trim());
+    if (zeroQtyNames.length > 0) {
+      reasons.push(`QTY > 0 for ${zeroQtyNames.join(', ')}`);
+    }
+    if (recipeMappingSummary.value.hasBlockingIngredients) {
+      reasons.push(`Map & verify ${recipeMappingSummary.value.blockingNames.join(', ')}`);
+    }
+  }
+  return reasons;
+});
+
 const isSaveButtonDisabled = computed(() =>
   isSavingDish.value || recipeMappingSummary.value.hasBlockingIngredients || !isDishFormReady.value
 );
@@ -2035,7 +2103,7 @@ function toggleDietCategory(diet) {
 
 // ── BOM Management Functions ───────────────────────────────────────────────
 function addIngredient() {
-  form.value.ingredients.push({ name: '', qty: 0, unit: 'kg' });
+  form.value.ingredients.push({ name: '', qty: '', unit: 'kg' });
 }
 
 function removeIngredient(idx) {
@@ -2130,6 +2198,27 @@ const filteredDishes = computed(() => {
     const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
     return timeB - timeA;
   });
+});
+
+const currentPage = ref(1);
+const perPage = ref(10);
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredDishes.value.length / perPage.value)));
+const paginatedDishes = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredDishes.value.slice(start, start + perPage.value);
+});
+
+function handlePerPageChange(nextSize) {
+  perPage.value = nextSize;
+  currentPage.value = 1;
+}
+
+watch([searchQuery, typeFilter, dietFilter], () => {
+  currentPage.value = 1;
+});
+
+watch(totalPages, (nextTotal) => {
+  if (currentPage.value > nextTotal) currentPage.value = nextTotal;
 });
 
 function countByType(type) {

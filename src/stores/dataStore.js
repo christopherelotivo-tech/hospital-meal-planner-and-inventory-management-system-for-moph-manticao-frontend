@@ -1754,12 +1754,16 @@ export const useDataStore = defineStore('data', () => {
       const res = await api.put(`/users/${id}`, payload);
       const updatedUser = upsertUserRecord(res.data);
 
-      // If the updated user is the current logged in user, update authStore and sessionStorage
+      // If the updated user is the current logged in user, update authStore, sessionStorage, and remembered session
       const authStore = useAuthStore();
       if (authStore.currentUser && String(authStore.currentUser.id) === String(id)) {
         if (updatedUser) {
-          authStore.currentUser = { ...authStore.currentUser, ...updatedUser };
-          sessionStorage.setItem('moph_auth_user', JSON.stringify(authStore.currentUser));
+          if (typeof authStore.syncCurrentUserProfile === 'function') {
+            authStore.syncCurrentUserProfile(updatedUser);
+          } else {
+            authStore.currentUser = { ...authStore.currentUser, ...updatedUser };
+            sessionStorage.setItem('moph_auth_user', JSON.stringify(authStore.currentUser));
+          }
         }
       }
       return res.data;

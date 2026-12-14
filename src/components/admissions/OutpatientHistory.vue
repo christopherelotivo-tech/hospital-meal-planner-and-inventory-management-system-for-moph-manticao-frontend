@@ -360,14 +360,14 @@
         leave-from-class="opacity-100 scale-100"
         leave-to-class="opacity-0 scale-95"
       >
-        <div v-if="showReadmitModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div v-if="showReadmitModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
           <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm" @click="closeReadmitModal"></div>
 
-          <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg relative z-10 overflow-hidden border border-gray-100 my-8">
+          <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col relative z-10 overflow-hidden border border-gray-100">
             <!-- Modal Header -->
-            <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-blue-50/50">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-blue-50/50 shrink-0">
               <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
                   <RotateCcw :size="20" />
                 </div>
                 <div>
@@ -380,32 +380,33 @@
               </button>
             </div>
 
-            <!-- Patient Summary Card -->
-            <div class="p-6 space-y-4">
-              <div class="bg-gray-50 rounded-xl p-4 border border-gray-200/80">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <h4 class="font-bold text-base text-gray-900">{{ recordToReadmit?.patient_name }}</h4>
-                    <p class="text-xs text-gray-500 mt-0.5">
-                      {{ recordToReadmit?.age ? recordToReadmit.age + ' yrs old' : '' }} · {{ recordToReadmit?.gender || 'N/A' }}
-                    </p>
+            <!-- Scrollable Body: Patient Summary + Form -->
+            <form @submit.prevent="executeReadmission" class="flex-1 min-h-0 flex flex-col">
+              <div class="flex-1 overflow-y-auto p-6 space-y-4">
+                <div class="bg-gray-50 rounded-xl p-4 border border-gray-200/80">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h4 class="font-bold text-base text-gray-900">{{ recordToReadmit?.patient_name }}</h4>
+                      <p class="text-xs text-gray-500 mt-0.5">
+                        {{ recordToReadmit?.age ? recordToReadmit.age + ' yrs old' : '' }} · {{ recordToReadmit?.gender || 'N/A' }}
+                      </p>
+                    </div>
+                    <div class="text-right">
+                      <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                        Discharged {{ recordToReadmit?.admission_type || 'Patient' }}
+                      </span>
+                      <p class="text-[10px] text-gray-400 mt-1">
+                        Last discharged: {{ formatDatePart(recordToReadmit?.discharge_date) }}
+                      </p>
+                    </div>
                   </div>
-                  <div class="text-right">
-                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
-                      Discharged {{ recordToReadmit?.admission_type || 'Patient' }}
-                    </span>
-                    <p class="text-[10px] text-gray-400 mt-1">
-                      Last discharged: {{ formatDatePart(recordToReadmit?.discharge_date) }}
-                    </p>
+                  <div v-if="recordToReadmit?.condition" class="mt-2.5 pt-2.5 border-t border-gray-200/60 text-xs text-gray-600">
+                    <span class="font-semibold text-gray-700">Previous Diagnosis:</span> {{ recordToReadmit.condition }}
                   </div>
                 </div>
-                <div v-if="recordToReadmit?.condition" class="mt-2.5 pt-2.5 border-t border-gray-200/60 text-xs text-gray-600">
-                  <span class="font-semibold text-gray-700">Previous Diagnosis:</span> {{ recordToReadmit.condition }}
-                </div>
-              </div>
 
-              <!-- Form for New Admission -->
-              <form @submit.prevent="executeReadmission" class="space-y-4">
+                <!-- Form Fields for New Admission -->
+                <div class="space-y-4">
                 <!-- 1. Admission Type for NEW Admission * -->
                 <div>
                   <label class="block text-xs font-bold text-gray-700 mb-1.5">
@@ -561,28 +562,29 @@
                     />
                   </div>
                 </div>
-
-                <!-- Modal Actions -->
-                <div class="pt-4 border-t border-gray-100 flex items-center justify-end space-x-3">
-                  <button
-                    type="button"
-                    @click="closeReadmitModal"
-                    :disabled="isReadmitting"
-                    class="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    :disabled="isReadmitting"
-                    class="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50"
-                  >
-                    <RotateCw v-if="isReadmitting" :size="14" class="animate-spin" />
-                    <span>{{ isReadmitting ? 'Readmitting...' : 'Confirm & Readmit Patient' }}</span>
-                  </button>
                 </div>
-              </form>
-            </div>
+              </div>
+
+              <!-- Pinned Modal Footer Actions -->
+              <div class="px-6 py-4 border-t border-gray-100 bg-gray-50/40 flex items-center justify-end space-x-3 shrink-0">
+                <button
+                  type="button"
+                  @click="closeReadmitModal"
+                  :disabled="isReadmitting"
+                  class="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  :disabled="isReadmitting"
+                  class="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCw v-if="isReadmitting" :size="14" class="animate-spin" />
+                  <span>{{ isReadmitting ? 'Readmitting...' : 'Confirm & Readmit Patient' }}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       </transition>
@@ -831,7 +833,8 @@ const doctorsList = computed(() => {
 });
 
 const activeWardsList = computed(() => {
-  return (dataStore.wards || []).filter(w => w.status === 'Active');
+  const allowClinic = readmitForm.value.admissionType === 'Outpatient';
+  return (dataStore.wards || []).filter(w => w.status === 'Active' && (allowClinic || !isClinicWard(w)));
 });
 
 const selectedWardDetails = computed(() => {
@@ -841,9 +844,20 @@ const selectedWardDetails = computed(() => {
 
 function isClinicWard(ward) {
   if (!ward) return false;
+  if (typeof ward === 'object' && ward.is_clinic) return true;
   const name = typeof ward === 'string' ? ward : ward.name;
-  return String(name || '').trim().toLowerCase() === 'clinic';
+  const norm = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return norm === 'clinic' || norm === 'clinic room' || norm === 'outpatient clinic' || norm.startsWith('clinic ');
 }
+
+watch(
+  () => readmitForm.value.admissionType,
+  (newType) => {
+    if (newType !== 'Outpatient' && isClinicWard(readmitForm.value.ward)) {
+      readmitForm.value.ward = '';
+    }
+  }
+);
 
 function isWardFull(ward) {
   if (isClinicWard(ward)) return false;
@@ -891,9 +905,11 @@ function promptReadmit(record) {
     dataStore.fetchMedicalTerms();
   }
   recordToReadmit.value = record;
+  const nextType = record.admission_type || 'Inpatient';
+  const nextWard = nextType !== 'Outpatient' && isClinicWard(record.ward) ? '' : (record.ward || '');
   readmitForm.value = {
-    admissionType: record.admission_type || 'Inpatient',
-    ward: record.ward || '',
+    admissionType: nextType,
+    ward: nextWard,
     physician: record.attending_physician || '',
     chief_complaint: record.chief_complaint || '',
     chief_complaint_details: record.chief_complaint_details || '',

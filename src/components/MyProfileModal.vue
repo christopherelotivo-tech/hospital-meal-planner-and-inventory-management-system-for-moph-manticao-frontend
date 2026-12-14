@@ -154,11 +154,15 @@ async function saveProfile() {
     // Fetch users again so dataStore has the latest info
     await dataStore.fetchUsers();
     
-    // Find updated user and update authStore
+    // Find updated user and update authStore (both sessionStorage and remembered session if active)
     const updatedUser = dataStore.users.find(u => u.id === authStore.currentUser.id);
-    if(updatedUser) {
+    if (updatedUser) {
+      if (typeof authStore.syncCurrentUserProfile === 'function') {
+        authStore.syncCurrentUserProfile(updatedUser);
+      } else {
         authStore.currentUser = updatedUser;
-        localStorage.setItem('hospital_user', JSON.stringify(updatedUser));
+      }
+      localStorage.setItem('hospital_user', JSON.stringify(updatedUser));
     }
     
     toast.success(

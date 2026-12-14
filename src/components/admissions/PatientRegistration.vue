@@ -643,8 +643,9 @@ watch(() => props.show, (isOpen) => {
 });
 
 const availableWardsForAdmission = computed(() => {
+  const allowClinic = form.value.admissionType === 'Outpatient';
   if (dataStore.wards && dataStore.wards.length > 0) {
-    return dataStore.wards.filter(w => w.status === 'Active');
+    return dataStore.wards.filter(w => w.status === 'Active' && (allowClinic || !isClinicWard(w)));
   }
   return [
     { id: 1, name: 'Emergency', bed_capacity: 8, available_beds: 8, occupied_beds: 0 },
@@ -662,8 +663,10 @@ const availableWardsForAdmission = computed(() => {
 
 function isClinicWard(ward) {
   if (!ward) return false;
+  if (typeof ward === 'object' && ward.is_clinic) return true;
   const name = typeof ward === 'string' ? ward : ward.name;
-  return String(name || '').trim().toLowerCase() === 'clinic';
+  const norm = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return norm === 'clinic' || norm === 'clinic room' || norm === 'outpatient clinic' || norm.startsWith('clinic ');
 }
 
 function isCurrentPatientWard(wardName) {
@@ -783,6 +786,13 @@ watch(() => props.patientToEdit, (newVal) => {
     resetForm();
   }
 }, { immediate: true });
+
+// Clear Clinic / Clinic Room if Admission Type changes away from Outpatient
+watch(() => form.value.admissionType, (newType) => {
+  if (newType !== 'Outpatient' && isClinicWard(form.value.ward)) {
+    form.value.ward = '';
+  }
+});
 
 // Auto-calculate Age based on Date of Birth (DOB)
 watch(() => form.value.dob, (newDob) => {

@@ -118,7 +118,7 @@
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr 
-              v-for="item in tableData" 
+              v-for="item in paginatedTableData" 
               :key="item.patient.id"
               class="hover:bg-gray-50 transition-colors"
             >
@@ -208,6 +208,17 @@
           </tbody>
         </table>
       </div>
+      <TablePagination
+        :current-page="currentPage"
+        :per-page="perPage"
+        :total-records="tableData.length"
+        :total-pages="totalPages"
+        :page-size-options="[5, 10, 15, 25, 50]"
+        accent="blue"
+        select-id="doctor-patient-prescriptions-per-page"
+        @update:current-page="currentPage = $event"
+        @update:per-page="handlePerPageChange"
+      />
     </div>
 
     <!-- Prescription Modal -->
@@ -1124,11 +1135,12 @@
 
 <script setup>
 
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import MedicalTermSelect from '@/components/common/MedicalTermSelect.vue';
 import DoctorFilterPopover from '@/components/doctor/DoctorFilterPopover.vue';
 import MedicalOrdersSelect from '@/components/doctor/MedicalOrdersSelect.vue';
 import ToastNotification from '@/components/common/ToastNotification.vue';
+import TablePagination from '@/components/common/TablePagination.vue';
 import { useDialog } from '@/composables/useDialog';
 
 const dialog = useDialog();
@@ -1437,6 +1449,27 @@ const tableData = computed(() => {
       includeAllergyFilter: true
     })
   );
+});
+
+const currentPage = ref(1);
+const perPage = ref(10);
+const totalPages = computed(() => Math.max(1, Math.ceil(tableData.value.length / perPage.value)));
+const paginatedTableData = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return tableData.value.slice(start, start + perPage.value);
+});
+
+function handlePerPageChange(nextSize) {
+  perPage.value = nextSize;
+  currentPage.value = 1;
+}
+
+watch([searchQuery, appliedFilters], () => {
+  currentPage.value = 1;
+}, { deep: true });
+
+watch(totalPages, (nextTotal) => {
+  if (currentPage.value > nextTotal) currentPage.value = nextTotal;
 });
 
 const patientHistory = computed(() => {

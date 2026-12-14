@@ -77,7 +77,7 @@
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr
-              v-for="item in filteredTableData"
+              v-for="item in paginatedTableData"
               :key="item.patient.id"
               class="hover:bg-gray-50/50 transition-colors"
               :class="props.highlightPatientId && String(item.patient.id) === String(props.highlightPatientId) ? 'ring-2 ring-inset ring-emerald-400 bg-emerald-50/40' : ''"
@@ -187,6 +187,17 @@
           </tbody>
         </table>
       </div>
+      <TablePagination
+        :current-page="currentPage"
+        :per-page="perPage"
+        :total-records="filteredTableData.length"
+        :total-pages="totalPages"
+        :page-size-options="[5, 10, 15, 25, 50]"
+        accent="emerald"
+        select-id="dietitian-meal-assignment-per-page"
+        @update:current-page="currentPage = $event"
+        @update:per-page="handlePerPageChange"
+      />
       <!-- Bottom Workflow Summary Bar -->
       <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3">
         <div class="flex items-center space-x-2 text-xs text-gray-600">
@@ -1072,6 +1083,7 @@ import {
   Sunrise, Sun, Moon
 } from 'lucide-vue-next';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
+import TablePagination from '@/components/common/TablePagination.vue';
 import { 
   evaluateDishConflicts,
   checkPatientDishConflicts,
@@ -1556,6 +1568,39 @@ const filteredTableData = computed(() => {
     return timeB - timeA;
   });
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredTableData.value.length / perPage.value)));
+const paginatedTableData = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredTableData.value.slice(start, start + perPage.value);
+});
+
+function handlePerPageChange(nextSize) {
+  perPage.value = nextSize;
+  currentPage.value = 1;
+}
+
+watch(searchQuery, () => {
+  currentPage.value = 1;
+});
+
+watch(totalPages, (nextTotal) => {
+  if (currentPage.value > nextTotal) currentPage.value = nextTotal;
+});
+
+watch(
+  () => props.highlightPatientId,
+  (targetId) => {
+    if (!targetId) return;
+    const idx = filteredTableData.value.findIndex((item) => String(item.patient.id) === String(targetId));
+    if (idx >= 0) {
+      currentPage.value = Math.floor(idx / perPage.value) + 1;
+    }
+  },
+  { immediate: true }
+);
 
 // Helper to detect allergen conflicts
 function isDishAllergenConflict(dish, allergies) {

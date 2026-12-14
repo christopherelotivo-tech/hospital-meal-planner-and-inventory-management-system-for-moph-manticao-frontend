@@ -623,7 +623,9 @@ async function confirmVoid() {
     closeVoidConfirm();
     toast.error(
       'Inventory Update Failed',
-      'Unable to void the purchase order. Please try again.'
+      e?.response?.status === 422 && e?.response?.data?.message
+        ? e.response.data.message
+        : 'Unable to void the purchase order. Please try again.'
     );
   } finally {
     isVoiding.value = false;

@@ -145,6 +145,15 @@
         </button>
       </div>
       <div class="p-5 space-y-3">
+        <div v-if="isShiftWaitingForKitchen" class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+          <AlertTriangle :size="20" class="text-amber-500 shrink-0 mt-0.5" />
+          <div>
+            <h4 class="text-sm font-bold text-amber-800">Waiting for Kitchen Production</h4>
+            <p class="text-xs text-amber-700 mt-0.5 leading-relaxed">
+              Kitchen Staff has not completed <span class="font-semibold capitalize">{{ currentShift }}</span> production yet. Wards cannot be marked as served until production is completed.
+            </p>
+          </div>
+        </div>
         <div v-if="Object.keys(sampleWards).length === 0" class="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center">
           <AlertTriangle :size="32" class="mx-auto text-amber-400 mb-2" />
           <p class="text-sm font-semibold text-gray-700">No eligible active meals to distribute for {{ currentShift }}.</p>
@@ -153,13 +162,23 @@
         <div v-for="wardData in Object.values(sampleWards)" :key="wardData.ward" class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex justify-between items-center gap-3">
           <div>
             <div class="font-bold text-gray-900">{{ wardData.ward }}</div>
-            <div class="text-xs text-gray-500 mt-0.5">{{ wardData.patients.length }} active inpatient{{ wardData.patients.length !== 1 ? 's' : '' }}</div>
+            <div class="text-xs text-gray-500 mt-0.5">
+              {{ wardData.patients.length }} active inpatient{{ wardData.patients.length !== 1 ? 's' : '' }}
+              <span v-if="!isWardServed(wardData.ward) && !hasWardReadyMeals(wardData.ward)" class="text-amber-600 font-semibold"> • Pending Kitchen production</span>
+            </div>
           </div>
           <button
-            :disabled="isUpdatingWard || isWardServed(wardData.ward)"
+            :disabled="isUpdatingWard || isWardServed(wardData.ward) || !hasWardReadyMeals(wardData.ward)"
             @click="markHandheldServed(wardData.ward)"
-            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors cursor-pointer shrink-0">
-            {{ isWardServed(wardData.ward) ? 'Served' : (isUpdatingWard ? 'Updating...' : 'Mark Served') }}
+            :class="[
+              'px-4 py-2 rounded-xl font-semibold disabled:cursor-not-allowed text-sm transition-colors shrink-0',
+              isWardServed(wardData.ward)
+                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 opacity-90'
+                : (!hasWardReadyMeals(wardData.ward)
+                    ? 'bg-amber-100 text-amber-800 border border-amber-200 opacity-90'
+                    : 'bg-teal-600 hover:bg-teal-700 text-white cursor-pointer disabled:opacity-50')
+            ]">
+            {{ isWardServed(wardData.ward) ? 'Served' : (!hasWardReadyMeals(wardData.ward) ? 'Waiting for Kitchen' : (isUpdatingWard ? 'Updating...' : 'Mark Served')) }}
           </button>
         </div>
       </div>
@@ -284,6 +303,16 @@
             Dinner
           </button>
         </div>
+
+        <div v-if="isShiftWaitingForKitchen" class="mt-4 max-w-md mx-auto bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-start gap-2.5 text-left shadow-sm">
+          <AlertTriangle :size="18" class="text-amber-500 shrink-0 mt-0.5" />
+          <div>
+            <h4 class="text-xs font-bold text-amber-800">Waiting for Kitchen Production</h4>
+            <p class="text-xs text-amber-700 mt-0.5 leading-relaxed">
+              Kitchen Staff has not completed <span class="font-semibold capitalize">{{ currentShift }}</span> production yet. Trays can only be marked as served once Kitchen completes production.
+            </p>
+          </div>
+        </div>
       </div>
 
       <div class="flex-1 flex flex-col items-center justify-center p-6 space-y-5">
@@ -352,6 +381,14 @@ const allAssignments = computed(() => {
     if (m.date !== today || !activeIds.has(m.patientId) || m.status === 'pending' || m.status === 'cancelled' || m[statusField] === 'cancelled') return false;
     return m[currentShift.value] && m[currentShift.value] !== 'None Assigned';
   });
+});
+
+const isShiftWaitingForKitchen = computed(() => {
+  const statusField = currentShift.value + 'Status';
+  return (
+    allAssignments.value.length > 0 &&
+    !allAssignments.value.some(m => m[statusField] === 'ready' || m[statusField] === 'served')
+  );
 });
 
 // Authoritative lookup map of known hospital wards (DB wards + wards assigned to active inpatients)
@@ -447,6 +484,18 @@ function isWardServed(wardName) {
     }
   }
   return true;
+}
+
+function hasWardReadyMeals(wardName) {
+  if (!sampleWards.value[wardName]) return false;
+
+  const wardPatients = sampleWards.value[wardName].patients;
+  const statusField = currentShift.value + 'Status';
+
+  return wardPatients.some(p => {
+    const m = allAssignments.value.find(ma => ma.patientId === p.id);
+    return m && m[statusField] === 'ready';
+  });
 }
 
 function getPatientMeal(patientId) {
@@ -562,7 +611,7 @@ function processScan(decodedText) {
 
   const selectedWard = matchedWardName;
 
-  // 2. Find active inpatients in this ward who have eligible, unserved meals for the selected shift
+  // 2. Find active inpatients in this ward whose meals for the selected shift have completed Kitchen production ('ready')
   const wardInpatients = activeInpatients.value.filter(
     p => (p.ward ? p.ward.trim().toLowerCase() === selectedWard.toLowerCase() : selectedWard === 'Unassigned Ward')
   );
@@ -573,8 +622,7 @@ function processScan(decodedText) {
       m.date === today &&
       m.status !== 'pending' &&
       m.status !== 'cancelled' &&
-      m[statusField] !== 'cancelled' &&
-      m[statusField] !== 'served' &&
+      m[statusField] === 'ready' &&
       m[currentShift.value] &&
       m[currentShift.value] !== 'None Assigned'
     )
@@ -583,7 +631,21 @@ function processScan(decodedText) {
   wardPatients.sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
 
   if (wardPatients.length === 0) {
-    // Distinguish between "all eligible meals already served" vs "no eligible meals dispatched yet"
+    const hasUnproducedMeals = wardInpatients.some(p =>
+      dataStore.mealAssignments.some(m =>
+        m.patientId === p.id &&
+        m.date === today &&
+        m.status !== 'pending' &&
+        m.status !== 'cancelled' &&
+        m[statusField] !== 'cancelled' &&
+        m[statusField] !== 'ready' &&
+        m[statusField] !== 'served' &&
+        m[currentShift.value] &&
+        m[currentShift.value] !== 'None Assigned'
+      )
+    );
+
+    // Distinguish between "waiting for kitchen production", "all eligible meals already served", vs "no eligible meals dispatched yet"
     const hasAlreadyServedMeals = wardInpatients.some(p =>
       dataStore.mealAssignments.some(m =>
         m.patientId === p.id &&
@@ -596,7 +658,19 @@ function processScan(decodedText) {
       )
     );
 
-    if (hasAlreadyServedMeals) {
+    if (hasUnproducedMeals) {
+      scanFeedback.value = {
+        type: 'empty',
+        title: 'Waiting for Kitchen Production',
+        message: `Kitchen Staff has not completed ${shiftLabel} production for ${selectedWard} yet. Trays cannot be marked as served until Kitchen marks production complete.`,
+        scannedValue: selectedWard
+      };
+      pauseScannerBriefly();
+      toast.warning(
+        'Kitchen Production Incomplete',
+        `${shiftLabel} meals for ${selectedWard} are still in Kitchen preparation and cannot be served yet.`
+      );
+    } else if (hasAlreadyServedMeals) {
       scanFeedback.value = {
         type: 'served',
         title: `${selectedWard} Already Served`,
@@ -653,20 +727,37 @@ function simulateScan() {
   const statusField = currentShift.value + 'Status';
   const shiftLabel = shiftDisplayLabel.value;
 
-  // Find unserved wards
+  // Find wards that have Kitchen-ready ('ready') unserved trays
   const pendingWards = new Set();
+  let hasUnproducedMeals = false;
   allAssignments.value.forEach(m => {
-    if (m[statusField] !== 'served') {
+    if (m[statusField] === 'ready') {
       const p = activeInpatients.value.find(pat => pat.id === m.patientId);
       if (p) {
         pendingWards.add(p.ward || 'Unassigned Ward');
       }
+    } else if (m[statusField] !== 'served') {
+      hasUnproducedMeals = true;
     }
   });
 
   const wards = Array.from(pendingWards);
 
   if (wards.length === 0) {
+    if (hasUnproducedMeals) {
+      scanFeedback.value = {
+        type: 'empty',
+        title: 'Waiting for Kitchen Production',
+        message: `Kitchen Staff has not completed ${shiftLabel} production yet. Trays can only be scanned and served once Kitchen marks production complete.`,
+        scannedValue: ''
+      };
+      toast.warning(
+        'Kitchen Production Incomplete',
+        `Cannot serve ${shiftLabel} meals yet because Kitchen Staff has not completed ${shiftLabel} production.`
+      );
+      return;
+    }
+
     scanFeedback.value = {
       type: 'empty',
       title: 'No Pending Meals Available',
@@ -727,6 +818,15 @@ async function markHandheldServed(ward) {
   if (isUpdatingWard.value) return;
   const today = getLocalDateStr();
   const shiftLabel = shiftDisplayLabel.value;
+
+  if (!hasWardReadyMeals(ward)) {
+    toast.warning(
+      'Kitchen Production Incomplete',
+      `Cannot mark ${ward} as served yet because Kitchen Staff has not completed ${shiftLabel} production.`
+    );
+    return;
+  }
+
   isUpdatingWard.value = true;
 
   try {
@@ -735,7 +835,7 @@ async function markHandheldServed(ward) {
     console.error(e);
     toast.error(
       'Meal Service Confirmation Failed',
-      `Unable to confirm meal service for ${ward}. Please check your connection and try again.`
+      e?.response?.data?.message || `Unable to confirm meal service for ${ward}. Please check your connection and try again.`
     );
     isUpdatingWard.value = false;
     return;
@@ -770,6 +870,14 @@ async function markAllServed() {
   const shiftLabel = shiftDisplayLabel.value;
 
   if (scannedWard.value) {
+    if (!hasWardReadyMeals(scannedWard.value.ward)) {
+      toast.warning(
+        'Kitchen Production Incomplete',
+        `Cannot mark ${servedWardName} as served yet because Kitchen Staff has not completed ${shiftLabel} production.`
+      );
+      return;
+    }
+
     const today = getLocalDateStr();
     isUpdatingWard.value = true;
     try {
@@ -778,7 +886,7 @@ async function markAllServed() {
       console.error(e);
       toast.error(
         'Meal Service Confirmation Failed',
-        'Unable to update ward serving status. Please check your connection and try again.'
+        e?.response?.data?.message || 'Unable to update ward serving status. Please check your connection and try again.'
       );
       isUpdatingWard.value = false;
       return;
@@ -791,7 +899,7 @@ async function markAllServed() {
   const pendingWards = new Set();
   allAssignments.value.forEach(m => {
     const statusField = currentShift.value + 'Status';
-    if (m[statusField] !== 'served') {
+    if (m[statusField] === 'ready') {
       const p = activeInpatients.value.find(pat => pat.id === m.patientId);
       if (p) {
         pendingWards.add(p.ward || 'Unassigned Ward');

@@ -91,12 +91,61 @@
 
     <!-- Zone 4: Primary Content Grid Workspace -->
     <div class="flex flex-col gap-6 mt-6">
-      <!-- Purchasing Dependency Banner -->
-      <div v-if="!purchasingComplete && (breakfastCount > 0 || lunchCount > 0 || dinnerCount > 0)" class="bg-amber-50 border border-amber-200 p-4 rounded-xl mb-6 flex items-start space-x-3">
-        <AlertTriangle class="text-amber-500 mt-0.5 shrink-0" :size="20" />
-        <div>
-          <h4 class="font-bold text-amber-800">Waiting for Ingredients</h4>
-          <p class="text-sm text-amber-700 mt-1">The Purchasing Officer has not logged any purchases for today's menu. Production cannot start until ingredients arrive.</p>
+      <!-- Purchasing Dependency Banner (Collapsible Dropdown, Collapsed by Default) -->
+      <div
+        v-if="!isInitialLoading && !purchasingComplete && (breakfastPendingCount > 0 || lunchPendingCount > 0 || dinnerPendingCount > 0)"
+        class="bg-amber-50 border border-amber-200 rounded-xl shadow-sm overflow-hidden transition-all"
+      >
+        <button
+          type="button"
+          @click="isWaitingBannerExpanded = !isWaitingBannerExpanded"
+          :aria-expanded="isWaitingBannerExpanded"
+          class="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-amber-100/70 transition-colors"
+          :class="{ 'border-b border-amber-200 bg-amber-100/60': isWaitingBannerExpanded }"
+        >
+          <div class="flex items-center space-x-2.5 text-amber-800">
+            <AlertTriangle class="text-amber-500 shrink-0" :size="19" />
+            <h4 class="font-bold text-sm sm:text-base">
+              {{ pendingMarketListItems.length > 0
+                ? `Waiting for Ingredients — ${pendingMarketListItems.length} Pending on Today's Market List`
+                : `Waiting for Ingredients — ${insufficientStockItems.length} Insufficient Stock` }}
+            </h4>
+          </div>
+          <div class="flex items-center space-x-1.5 text-amber-700 shrink-0 ml-3">
+            <ChevronUp v-if="isWaitingBannerExpanded" :size="18" />
+            <ChevronDown v-else :size="18" />
+          </div>
+        </button>
+
+        <div v-show="isWaitingBannerExpanded" class="p-4 bg-white">
+          <p class="text-sm text-amber-800">
+            <template v-if="pendingMarketListItems.length > 0">
+              {{ hasAnyPurchaseToday
+                ? "Today's Market List in the Purchasing Portal still has pending items. Production cannot be completed until all required market purchases are logged."
+                : "The Purchasing Officer has not completed logging purchases for today's menu. Production cannot be completed until all required ingredients arrive." }}
+            </template>
+            <template v-else>
+              Some required ingredients do not have enough stock on hand in inventory to complete today's meal production.
+            </template>
+          </p>
+          <div v-if="pendingMarketListItems.length > 0" class="flex flex-wrap gap-1.5 mt-3">
+            <span
+              v-for="item in pendingMarketListItems"
+              :key="item.key"
+              class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"
+            >
+              Pending Purchase: {{ item.name }} ({{ item.quantity.toFixed(2) }}{{ item.unit ? ` ${item.unit}` : '' }})
+            </span>
+          </div>
+          <div v-else-if="insufficientStockItems.length > 0" class="flex flex-wrap gap-1.5 mt-3">
+            <span
+              v-for="item in insufficientStockItems"
+              :key="item.key"
+              class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200"
+            >
+              Insufficient: {{ item.name }} ({{ item.onHand.toFixed(2) }} / {{ item.required.toFixed(2) }}{{ item.unit ? ` ${item.unit}` : '' }})
+            </span>
+          </div>
         </div>
       </div>
       
@@ -125,7 +174,7 @@
                 <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-orange-500 transition-colors mt-0.5"></div>
                 <div>
                   <h4 class="font-bold text-slate-800">Breakfast Preparation</h4>
-                  <p class="text-xs text-slate-500">Click to mark complete</p>
+                  <p class="text-xs" :class="purchasingComplete ? 'text-slate-500' : 'text-amber-600 font-medium'">{{ purchasingComplete ? 'Click to mark complete' : "Locked until all Today's Market List purchases are completed" }}</p>
                 </div>
               </div>
               <span class="text-sm font-semibold text-slate-500">{{ breakfastCount }} Total Patients</span>
@@ -149,7 +198,7 @@
                   <h4 class="font-bold text-slate-700">Breakfast Preparation</h4>
                   <span class="text-[10px] bg-green-200 text-green-800 px-2 py-0.5 rounded uppercase font-bold">Done</span>
                 </div>
-                <p class="text-sm text-slate-500 mt-0.5">Completed at {{ breakfastTime }}</p>
+                <p class="text-sm text-slate-500 mt-0.5">{{ resolvedBreakfastTime ? `Completed at ${resolvedBreakfastTime}` : 'Completed' }}</p>
               </div>
             </div>
             
@@ -201,7 +250,7 @@
                 <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-blue-500 transition-colors mt-0.5"></div>
                 <div>
                   <h4 class="font-bold text-slate-800">Lunch Preparation</h4>
-                  <p class="text-xs text-slate-500">Click to mark complete</p>
+                  <p class="text-xs" :class="purchasingComplete ? 'text-slate-500' : 'text-amber-600 font-medium'">{{ purchasingComplete ? 'Click to mark complete' : "Locked until all Today's Market List purchases are completed" }}</p>
                 </div>
               </div>
               <span class="text-sm font-semibold text-slate-500">{{ lunchCount }} Total Patients</span>
@@ -225,7 +274,7 @@
                   <h4 class="font-bold text-slate-700">Lunch Preparation</h4>
                   <span class="text-[10px] bg-green-200 text-green-800 px-2 py-0.5 rounded uppercase font-bold">Done</span>
                 </div>
-                <p class="text-sm text-slate-500 mt-0.5">Completed at {{ lunchTime }}</p>
+                <p class="text-sm text-slate-500 mt-0.5">{{ resolvedLunchTime ? `Completed at ${resolvedLunchTime}` : 'Completed' }}</p>
               </div>
             </div>
             
@@ -277,7 +326,7 @@
                 <div class="w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center group-hover:border-red-500 transition-colors mt-0.5"></div>
                 <div>
                   <h4 class="font-bold text-slate-800">Dinner Preparation</h4>
-                  <p class="text-xs text-slate-500">Click to mark complete</p>
+                  <p class="text-xs" :class="purchasingComplete ? 'text-slate-500' : 'text-amber-600 font-medium'">{{ purchasingComplete ? 'Click to mark complete' : "Locked until all Today's Market List purchases are completed" }}</p>
                 </div>
               </div>
               <span class="text-sm font-semibold text-slate-500">{{ dinnerCount }} Total Patients</span>
@@ -301,7 +350,7 @@
                   <h4 class="font-bold text-slate-700">Dinner Preparation</h4>
                   <span class="text-[10px] bg-green-200 text-green-800 px-2 py-0.5 rounded uppercase font-bold">Done</span>
                 </div>
-                <p class="text-sm text-slate-500 mt-0.5">Completed at {{ dinnerTime }}</p>
+                <p class="text-sm text-slate-500 mt-0.5">{{ resolvedDinnerTime ? `Completed at ${resolvedDinnerTime}` : 'Completed' }}</p>
               </div>
             </div>
             
@@ -434,7 +483,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
 import { useAuthStore } from '@/stores/authStore';
-import { CalendarClock, ChefHat, CheckCircle, Printer, Download, Loader2, X, AlertTriangle, Clock } from 'lucide-vue-next';
+import { CalendarClock, ChefHat, CheckCircle, Printer, Download, Loader2, X, AlertTriangle, Clock, ChevronDown, ChevronUp } from 'lucide-vue-next';
 import { useRealtimeClock } from '@/composables/useRealtimeClock';
 import { useDialog } from '@/composables/useDialog';
 import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
@@ -446,16 +495,23 @@ const authStore = useAuthStore();
 const dialog = useDialog();
 const { currentDate, currentTime, greeting } = useRealtimeClock();
 const isProcessing = ref(false);
+const isInitialLoading = ref(true);
+const isWaitingBannerExpanded = ref(false);
 
 onMounted(async () => {
-  await Promise.all([
-    dataStore.fetchPatients(),
-    dataStore.fetchMealAssignments(getLocalDateStr()),
-    dataStore.fetchIngredients(),
-    dataStore.fetchDishes(),
-    dataStore.fetchStockMovementLogs(),
-    dataStore.fetchPurchaseHistory()
-  ]);
+  try {
+    await Promise.all([
+      dataStore.fetchPatients(),
+      dataStore.fetchMealAssignments(getLocalDateStr()),
+      dataStore.fetchIngredients(),
+      dataStore.fetchDishes(),
+      dataStore.fetchStockMovementLogs(),
+      dataStore.fetchPurchaseHistory(),
+      dataStore.fetchBackflushHistory()
+    ]);
+  } finally {
+    isInitialLoading.value = false;
+  }
 });
 
 // Active patients and assignments
@@ -486,58 +542,174 @@ const dinnerPendingCount = computed(() => {
   return todaysAssignments.value.filter(m => m.dinnerStatus !== 'cancelled' && m.dinnerStatus !== 'ready' && m.dinnerStatus !== 'served' && m.dinner && m.dinner !== 'None Assigned').length;
 });
 
-// Dependency state: Purchasing is complete if:
-// 1. A Stock In was logged today (purchases arrived)
-// 2. OR a Purchase Order was logged today
-// 3. OR all ingredients required for today's menu are already in stock in inventory (sufficient quantity)
-// 4. OR there are no meal assignments today
-const purchasingComplete = computed(() => {
-  if (todaysAssignments.value.length === 0) return true;
-
-  // 1. Stock In logged today
-  const hasStockInToday = (dataStore.stockMovementLogs || []).some(log => {
-    const logDate = getLocalDateStr(new Date(log.timestamp || log.createdAt));
-    return logDate === todayStr && log.action === 'Stock In';
+// True if at least one purchase or stock-in was logged today (used for accurate status banner messaging)
+const hasAnyPurchaseToday = computed(() => {
+  const hasPo = (dataStore.purchaseOrders || []).some(po => {
+    if (!po || !(po.date || po.purchased_at)) return false;
+    return getLocalDateStr(new Date(po.date || po.purchased_at)) === todayStr;
   });
-  if (hasStockInToday) return true;
+  if (hasPo) return true;
 
-  // 2. Purchase Order logged today
-  const hasPurchaseToday = (dataStore.purchaseOrders || []).some(po => {
-    const poDate = getLocalDateStr(new Date(po.date || po.purchased_at));
-    return poDate === todayStr;
+  return (dataStore.stockMovementLogs || []).some(log => {
+    if (!log || !(log.timestamp || log.createdAt)) return false;
+    return getLocalDateStr(new Date(log.timestamp || log.createdAt)) === todayStr && log.action === 'Stock In';
   });
-  if (hasPurchaseToday) return true;
+});
 
-  // 3. Check if all required ingredients are in stock in inventory
-  const requiredIngredientNames = new Set();
-  todaysAssignments.value.forEach(assignment => {
-    const dishes = [
-      assignment.breakfastCarb, assignment.breakfastProtein, assignment.breakfastSide,
-      assignment.lunchCarb, assignment.lunchProtein, assignment.lunchSide,
-      assignment.dinnerCarb, assignment.dinnerProtein, assignment.dinnerSide
-    ];
-    dishes.filter(Boolean).forEach(dishName => {
-      if (dishName === 'None' || dishName === 'None Assigned') return;
-      const dish = dataStore.dishes.find(d => d.name === dishName);
-      if (dish && dish.ingredients) {
-        dish.ingredients.forEach(ing => {
-          if (ing.name) requiredIngredientNames.add(ing.name.toLowerCase());
-        });
-      }
-    });
+const hasAssignedDishesToday = computed(() => {
+  return (dataStore.mealAssignments || []).some(ma => {
+    if (!ma || ma.date !== todayStr || ma.status === 'pending' || ma.status === 'cancelled') return false;
+    const uncompletedSlots = [];
+    if (ma.breakfastStatus !== 'cancelled' && ma.breakfastStatus !== 'ready' && ma.breakfastStatus !== 'served') {
+      uncompletedSlots.push(ma.breakfastCarb, ma.breakfastProtein, ma.breakfastSide);
+    }
+    if (ma.lunchStatus !== 'cancelled' && ma.lunchStatus !== 'ready' && ma.lunchStatus !== 'served') {
+      uncompletedSlots.push(ma.lunchCarb, ma.lunchProtein, ma.lunchSide);
+    }
+    if (ma.dinnerStatus !== 'cancelled' && ma.dinnerStatus !== 'ready' && ma.dinnerStatus !== 'served') {
+      uncompletedSlots.push(ma.dinnerCarb, ma.dinnerProtein, ma.dinnerSide);
+    }
+    return uncompletedSlots.some(d => d && d !== 'None' && d !== 'None Assigned');
   });
+});
 
-  if (requiredIngredientNames.size === 0) return true;
+// Evaluate Today's Market List items (aligned with PurchasingOfficerDashboard Today's Market List)
+const marketReadinessState = computed(() => {
+  const todayActiveAssignments = (dataStore.mealAssignments || []).filter(
+    ma => ma && ma.date === todayStr && ma.status !== 'pending' && ma.status !== 'cancelled'
+  );
 
-  if (dataStore.inventory && dataStore.inventory.length > 0) {
-    const hasOutOfStock = Array.from(requiredIngredientNames).some(name => {
-      const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === name);
-      return !invItem || invItem.quantity <= 0;
-    });
-    if (!hasOutOfStock) return true;
+  if (todayActiveAssignments.length === 0) {
+    return { pendingItems: [], insufficientItems: [] };
   }
 
-  return false;
+  const aggregation = {};
+
+  todayActiveAssignments.forEach(ma => {
+    const shiftConfigs = [
+      {
+        status: ma.breakfastStatus || 'pending',
+        portion: parseFloat(ma.breakfastPortion || 1.0),
+        dishes: [ma.breakfastCarb, ma.breakfastProtein, ma.breakfastSide]
+      },
+      {
+        status: ma.lunchStatus || 'pending',
+        portion: parseFloat(ma.lunchPortion || 1.0),
+        dishes: [ma.lunchCarb, ma.lunchProtein, ma.lunchSide]
+      },
+      {
+        status: ma.dinnerStatus || 'pending',
+        portion: parseFloat(ma.dinnerPortion || 1.0),
+        dishes: [ma.dinnerCarb, ma.dinnerProtein, ma.dinnerSide]
+      }
+    ];
+
+    shiftConfigs.forEach(shift => {
+      if (shift.status === 'cancelled') return;
+      const alreadyDeducted = shift.status === 'ready' || shift.status === 'served';
+
+      shift.dishes.forEach(dishName => {
+        if (!dishName || dishName === 'None' || dishName === 'None Assigned') return;
+        const dish = (dataStore.dishes || []).find(d => d.name === dishName);
+        if (!dish || !Array.isArray(dish.ingredients)) return;
+
+        dish.ingredients.forEach(ing => {
+          const ingName = String(ing.name || '').trim();
+          if (!ingName) return;
+          const qtyRequired = parseFloat(ing.qty || 0) * shift.portion;
+          if (qtyRequired <= 0) return;
+
+          const key = ingName.toLowerCase();
+          if (!aggregation[key]) {
+            aggregation[key] = {
+              key,
+              name: ingName,
+              unit: ing.unit || ing.unit_of_measurement || '',
+              totalDayQty: 0,
+              uncompletedQty: 0
+            };
+          }
+          aggregation[key].totalDayQty += qtyRequired;
+          if (!alreadyDeducted) {
+            aggregation[key].uncompletedQty += qtyRequired;
+          }
+        });
+      });
+    });
+  });
+
+  const todayPOs = (dataStore.purchaseOrders || []).filter(po => {
+    if (!po || !(po.date || po.purchased_at)) return false;
+    return getLocalDateStr(new Date(po.date || po.purchased_at)) === todayStr;
+  });
+
+  const pendingItems = [];
+  const insufficientItems = [];
+
+  Object.values(aggregation).forEach(item => {
+    if (item.uncompletedQty <= 0) return;
+
+    let alreadyPurchased = false;
+    let purchasedQtyToday = 0;
+    todayPOs.forEach(po => {
+      (po.items || []).forEach(pi => {
+        if (String(pi.name || '').trim().toLowerCase() === item.key) {
+          alreadyPurchased = true;
+          purchasedQtyToday += parseFloat(pi.qty || 0);
+        }
+      });
+    });
+
+    const invItem = (dataStore.inventory || []).find(
+      i => String(i.name || '').trim().toLowerCase() === item.key
+    );
+    const onHand = invItem ? Number(invItem.quantity || 0) : 0;
+    const reorderLevel = invItem ? Number(invItem.reorderLevel || 0) : 0;
+    const unit = item.unit || invItem?.unit || '';
+    const needsPurchase = !invItem || (onHand - item.uncompletedQty) <= reorderLevel;
+
+    if (needsPurchase && !alreadyPurchased) {
+      pendingItems.push({
+        key: item.key,
+        name: item.name,
+        quantity: Number(item.totalDayQty.toFixed(2)),
+        unit
+      });
+      return;
+    }
+
+    const reqRounded = Number(item.uncompletedQty.toFixed(2));
+    const totalDayRounded = Number(item.totalDayQty.toFixed(2));
+    const fullMarketListPurchased = alreadyPurchased && (purchasedQtyToday + 0.01 >= totalDayRounded);
+
+    if (!fullMarketListPurchased && (onHand + 0.01 < reqRounded)) {
+      insufficientItems.push({
+        key: item.key,
+        name: item.name,
+        onHand: Number(onHand.toFixed(2)),
+        required: reqRounded,
+        unit
+      });
+    }
+  });
+
+  return { pendingItems, insufficientItems };
+});
+
+const pendingMarketListItems = computed(() => marketReadinessState.value.pendingItems);
+const insufficientStockItems = computed(() => marketReadinessState.value.insufficientItems);
+
+// Dependency state: Purchasing is complete ONLY when:
+// 1. Initial data has finished loading, AND
+// 2. Every item on Today's Market List is Purchased (zero Pending Purchase items), AND
+// 3. Physical inventory stock is sufficient for remaining uncompleted meal shifts
+const purchasingComplete = computed(() => {
+  if (isInitialLoading.value) return false;
+  if (todaysAssignments.value.length === 0) return true;
+  if (hasAssignedDishesToday.value && (!dataStore.dishes || dataStore.dishes.length === 0)) {
+    return false;
+  }
+  return pendingMarketListItems.value.length === 0 && insufficientStockItems.value.length === 0;
 });
 
 // Production states
@@ -558,6 +730,43 @@ const dinnerCompleted = computed(() => {
   return assignments.length > 0 && assignments.every(m => m.dinnerStatus === 'ready' || m.dinnerStatus === 'served');
 });
 const dinnerTime = ref('');
+
+function resolveShiftCompletionTime(shiftLabel, statusField, manualTime) {
+  if (manualTime) return manualTime;
+  const targetName = `${shiftLabel} Production`.toLowerCase();
+  const matchingHistory = (dataStore.backflushHistory || []).find(entry => {
+    if (!entry) return false;
+    const entryName = String(entry.mealName || entry.meal_name || '').trim().toLowerCase();
+    if (entryName !== targetName) return false;
+    const ts = entry.completedAt || entry.completed_at || entry.createdAt || entry.created_at;
+    if (!ts) return false;
+    return getLocalDateStr(new Date(ts)) === todayStr;
+  });
+  if (matchingHistory) {
+    const ts = matchingHistory.completedAt || matchingHistory.completed_at || matchingHistory.createdAt || matchingHistory.created_at;
+    const d = new Date(ts);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+  }
+  const completedAssignments = todaysAssignments.value.filter(
+    m => (m[statusField] === 'ready' || m[statusField] === 'served') && m.updatedAt
+  );
+  if (completedAssignments.length > 0) {
+    const latest = completedAssignments
+      .map(m => new Date(m.updatedAt))
+      .filter(d => !isNaN(d.getTime()))
+      .sort((a, b) => b - a)[0];
+    if (latest) {
+      return latest.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+  }
+  return '';
+}
+
+const resolvedBreakfastTime = computed(() => resolveShiftCompletionTime('Breakfast', 'breakfastStatus', breakfastTime.value));
+const resolvedLunchTime = computed(() => resolveShiftCompletionTime('Lunch', 'lunchStatus', lunchTime.value));
+const resolvedDinnerTime = computed(() => resolveShiftCompletionTime('Dinner', 'dinnerStatus', dinnerTime.value));
 
 const inProgressCount = computed(() => {
   if (!purchasingComplete.value) return 0;
@@ -673,6 +882,18 @@ function buildBackflushIngredientsForAssignments(assignments, mealSlotKey) {
 
 // Unified atomic shift completion — replaces 4*N sequential API calls with ONE atomic batch request
 async function completeShiftProduction(mealSlotKey, shiftLabel, timeRef) {
+  if (!purchasingComplete.value) {
+    const pendingList = pendingMarketListItems.value.map(i => i.name).join(', ');
+    showToast({
+      title: "Incomplete Today's Market List",
+      message: pendingList
+        ? `Cannot complete ${shiftLabel} production yet. Pending purchases on Today's Market List: ${pendingList}.`
+        : `Cannot complete ${shiftLabel} production until all required ingredients have sufficient inventory stock.`,
+      variant: 'warning'
+    });
+    return;
+  }
+
   const statusField = `${mealSlotKey}Status`;
   const confirmed = await dialog.confirm({
     title: `Complete ${shiftLabel} Production?`,
@@ -686,6 +907,25 @@ async function completeShiftProduction(mealSlotKey, shiftLabel, timeRef) {
   isProcessing.value = true;
 
   try {
+    // Re-sync latest purchase receipts & inventory right before completing so cross-tab changes are enforced
+    await Promise.all([
+      dataStore.fetchIngredients(),
+      dataStore.fetchPurchaseHistory(),
+      dataStore.fetchMealAssignments(todayStr)
+    ]);
+
+    if (!purchasingComplete.value) {
+      const pendingList = pendingMarketListItems.value.map(i => `${i.name} (${i.quantity.toFixed(2)}${i.unit ? ` ${i.unit}` : ''})`).join(', ');
+      showToast({
+        title: "Incomplete Today's Market List",
+        message: pendingList
+          ? `Cannot complete ${shiftLabel} production yet. Today's Market List still has pending purchases: ${pendingList}.`
+          : `Cannot complete ${shiftLabel} production because some required ingredients lack sufficient inventory stock.`,
+        variant: 'error'
+      });
+      return;
+    }
+
     const shiftAssignments = dataStore.mealAssignments.filter(
       m =>
         m.date === todayStr &&
@@ -742,9 +982,10 @@ async function completeShiftProduction(mealSlotKey, shiftLabel, timeRef) {
     }
   } catch (err) {
     console.error(`${shiftLabel} completion error:`, err);
+    const serverMessage = err?.response?.data?.message;
     showToast({
       title: 'Production Update Failed',
-      message: `Unable to complete ${shiftLabel} production. Please try again.`,
+      message: serverMessage || `Unable to complete ${shiftLabel} production. Please try again.`,
       variant: 'error'
     });
   } finally {

@@ -80,7 +80,7 @@
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr 
-              v-for="p in filteredPatients" 
+              v-for="p in paginatedPatients" 
               :key="p.id"
               class="hover:bg-gray-50/50 transition-colors"
             >
@@ -166,6 +166,17 @@
           </tbody>
         </table>
       </div>
+      <TablePagination
+        :current-page="currentPage"
+        :per-page="perPage"
+        :total-records="filteredPatients.length"
+        :total-pages="totalPages"
+        :page-size-options="[5, 10, 15, 25, 50]"
+        accent="emerald"
+        select-id="dietitian-patient-profiles-per-page"
+        @update:current-page="currentPage = $event"
+        @update:per-page="handlePerPageChange"
+      />
     </div>
 
     <!-- Patient Medical Profile Modal (STRICTLY READ-ONLY) -->
@@ -525,8 +536,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import TablePagination from '@/components/common/TablePagination.vue';
 import {
   Users,
   User,
@@ -602,6 +614,27 @@ const filteredPatients = computed(() => {
     const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
     return timeB - timeA;
   });
+});
+
+const currentPage = ref(1);
+const perPage = ref(10);
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredPatients.value.length / perPage.value)));
+const paginatedPatients = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredPatients.value.slice(start, start + perPage.value);
+});
+
+function handlePerPageChange(nextSize) {
+  perPage.value = nextSize;
+  currentPage.value = 1;
+}
+
+watch([searchQuery, genderFilter, dietFilter], () => {
+  currentPage.value = 1;
+});
+
+watch(totalPages, (nextTotal) => {
+  if (currentPage.value > nextTotal) currentPage.value = nextTotal;
 });
 
 function calculateBMI(heightCm, weightKg) {

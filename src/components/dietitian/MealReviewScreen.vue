@@ -286,7 +286,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
-            <template v-for="row in filteredRows" :key="row.patient.id">
+            <template v-for="row in paginatedRows" :key="row.patient.id">
               <!-- 1. MINIMALIST SUMMARY ROW -->
               <tr
                 class="hover:bg-gray-50/70 transition-colors"
@@ -744,6 +744,19 @@
         </table>
       </div>
 
+      <TablePagination
+        class="print:hidden"
+        :current-page="currentPage"
+        :per-page="perPage"
+        :total-records="filteredRows.length"
+        :total-pages="totalPages"
+        :page-size-options="[5, 10, 15, 25, 50]"
+        accent="emerald"
+        select-id="dietitian-meal-review-per-page"
+        @update:current-page="currentPage = $event"
+        @update:per-page="handlePerPageChange"
+      />
+
       <!-- Compact Clean Footer -->
       <div class="px-5 py-2.5 bg-gray-50/70 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
         <span>
@@ -1133,6 +1146,7 @@ import {
   extractPatientRestrictions
 } from '@/utils/conflictChecker';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
+import TablePagination from '@/components/common/TablePagination.vue';
 import {
   ClipboardCheck,
   CheckCircle2,
@@ -1780,6 +1794,27 @@ const filteredRows = computed(() => {
     );
     return timeB - timeA;
   });
+});
+
+const currentPage = ref(1);
+const perPage = ref(10);
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredRows.value.length / perPage.value)));
+const paginatedRows = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredRows.value.slice(start, start + perPage.value);
+});
+
+function handlePerPageChange(nextSize) {
+  perPage.value = nextSize;
+  currentPage.value = 1;
+}
+
+watch([searchQuery, filterWard, filterAssignmentType, filterStatus], () => {
+  currentPage.value = 1;
+});
+
+watch(totalPages, (nextTotal) => {
+  if (currentPage.value > nextTotal) currentPage.value = nextTotal;
 });
 
 // Summary KPI Statistics (Simplified: Ready, Needs Review, Proceeded, Conflict Count)

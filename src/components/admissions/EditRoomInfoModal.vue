@@ -114,7 +114,7 @@
                     Outpatient records remain within Admissions Admin only and do not occupy an inpatient ward bed.
                   </span>
                   <span v-else>
-                    {{ form.admissionType }} admissions require an active ward with available bed capacity (except Clinic) and are visible across clinical and dietary modules.
+                    {{ form.admissionType }} admissions require an active inpatient ward with available bed capacity and are visible across clinical and dietary modules.
                   </span>
                 </p>
               </div>
@@ -297,13 +297,15 @@ const form = ref({
 });
 
 function normalizeWardName(name) {
-  return String(name || '').trim().toLowerCase();
+  return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 function isClinicWard(ward) {
   if (!ward) return false;
+  if (typeof ward === 'object' && ward.is_clinic) return true;
   const name = typeof ward === 'string' ? ward : ward.name;
-  return normalizeWardName(name) === 'clinic';
+  const norm = normalizeWardName(name);
+  return norm === 'clinic' || norm === 'clinic room' || norm === 'outpatient clinic' || norm.startsWith('clinic ');
 }
 
 function isCurrentPatientWard(wardName) {
@@ -337,6 +339,9 @@ function isWardFullForSelection(ward) {
 
 function isWardDisabled(ward) {
   if (!ward) return false;
+  if (form.value.admissionType !== 'Outpatient' && isClinicWard(ward)) {
+    return true;
+  }
   const isCurrent = isCurrentPatientWard(ward.name);
   if (ward.status && ward.status !== 'Active' && !isCurrent) {
     return true;
@@ -344,13 +349,21 @@ function isWardDisabled(ward) {
   return isWardFullForSelection(ward);
 }
 
-// Dynamically pull active wards from DB; also preserve the patient's current ward if inactive/custom so retaining it remains valid
+// Dynamically pull active wards from DB; exclude Clinic / Clinic Room whenever Admission Type is not Outpatient
 const selectableWards = computed(() => {
   const allWards = dataStore.wards || [];
-  const activeWards = allWards.filter((w) => w.status === 'Active');
+  const allowClinic = form.value.admissionType === 'Outpatient';
+  const activeWards = allWards.filter(
+    (w) => w.status === 'Active' && (allowClinic || !isClinicWard(w))
+  );
   const currentWardName = String(props.patient?.ward || '').trim();
 
   if (!currentWardName || currentWardName === 'N/A') {
+    return activeWards;
+  }
+
+  // Never include Clinic / Clinic Room as a selectable/retained ward when changing to Inpatient, Emergency, or Transfer
+  if (!allowClinic && isClinicWard(currentWardName)) {
     return activeWards;
   }
 
@@ -396,6 +409,7 @@ const hasBlockingValidationError = computed(() => {
   if (!form.value.admissionType) return true;
   if (!form.value.admissionDate) return true;
   if (isWardRequired.value && !String(form.value.ward || '').trim()) return true;
+  if (form.value.admissionType !== 'Outpatient' && isClinicWard(form.value.ward)) return true;
   if (selectedWardRecord.value && isWardDisabled(selectedWardRecord.value)) return true;
   return false;
 });
@@ -428,8 +442,10 @@ function initializeForm(patientRecord) {
     ? patientRecord.admissionType
     : 'Emergency';
 
-  const currentWard =
+  const rawCurrentWard =
     patientRecord.ward && patientRecord.ward !== 'N/A' ? String(patientRecord.ward).trim() : '';
+  const currentWard =
+    currentType !== 'Outpatient' && isClinicWard(rawCurrentWard) ? '' : rawCurrentWard;
 
   const formattedDate = formatForDateTimeLocal(patientRecord.admissionDate);
   initialAdmissionDateLocal.value = formattedDate;
@@ -464,6 +480,16 @@ watch(
   { immediate: true }
 );
 
+// Automatically clear Clinic / Clinic Room whenever Admission Type is changed away from Outpatient
+watch(
+  () => form.value.admissionType,
+  (newType) => {
+    if (newType !== 'Outpatient' && isClinicWard(form.value.ward)) {
+      form.value.ward = '';
+    }
+  }
+);
+
 watch(
   () => [form.value.admissionType, form.value.ward, form.value.admissionDate],
   () => {
@@ -493,6 +519,11 @@ async function handleSave() {
   const trimmedWard = String(form.value.ward || '').trim();
   if (isWardRequired.value && !trimmedWard) {
     errorMessage.value = `Please assign an active ward for ${form.value.admissionType} admissions.`;
+    return;
+  }
+
+  if (form.value.admissionType !== 'Outpatient' && isClinicWard(trimmedWard)) {
+    errorMessage.value = `Clinic rooms are for Outpatient consultations only. Please assign an active inpatient ward for ${form.value.admissionType} admissions.`;
     return;
   }
 

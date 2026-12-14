@@ -247,8 +247,12 @@ export function buildDoctorFilterOptionLists({
     roomBedPool.push(...backendOptions.rooms_and_beds);
   }
   for (const w of wards || []) {
-    if (w && w.status === 'Active' && normalizeFilterText(w.name) !== 'clinic') {
-      roomBedPool.push(w.name);
+    if (w && w.status === 'Active') {
+      const normW = normalizeFilterText(w.name);
+      const isClinic = Boolean(w.is_clinic) || normW === 'clinic' || normW === 'clinic room' || normW === 'outpatient clinic' || normW.startsWith('clinic ');
+      if (!isClinic) {
+        roomBedPool.push(w.name);
+      }
     }
   }
   const roomsAndBeds = dedupeOptions(roomBedPool, { sort: true, exclude: ['N/A'] });

@@ -78,6 +78,19 @@
 
       <!-- Checklist Content -->
       <div class="p-5 space-y-4 bg-slate-50/50 min-h-[300px]">
+        <div
+          v-if="isSelectedShiftWaitingForKitchen"
+          class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start space-x-3"
+        >
+          <AlertCircle :size="19" class="text-amber-500 shrink-0 mt-0.5" />
+          <div>
+            <h4 class="text-sm font-bold text-amber-800">Waiting for Kitchen Production</h4>
+            <p class="text-xs text-amber-700 mt-0.5">
+              Kitchen Staff has not completed <span class="font-semibold capitalize">{{ selectedTab }}</span> production yet. Trays cannot be marked as served until Kitchen marks production complete.
+            </p>
+          </div>
+        </div>
+
         <div v-for="item in currentList" :key="item.id" :class="['rounded-xl p-5 shadow-sm border',
           item.status === 'served' ? 'bg-green-50 border-green-200' : 'bg-white border-slate-200 transition-colors']">
           
@@ -100,8 +113,10 @@
               </div>
             </div>
             
-            <div v-if="item.status === 'served'" class="text-right">
-              <span class="text-xs font-bold text-green-700 bg-green-200 px-2 py-1 rounded uppercase">Delivered</span>
+            <div class="text-right shrink-0 ml-3">
+              <span v-if="item.status === 'served'" class="text-xs font-bold text-green-700 bg-green-200 px-2.5 py-1 rounded uppercase">Delivered</span>
+              <span v-else-if="item.status === 'ready'" class="text-xs font-bold text-teal-700 bg-teal-100 border border-teal-200 px-2.5 py-1 rounded uppercase">Ready to Serve</span>
+              <span v-else class="text-xs font-bold text-amber-700 bg-amber-100 border border-amber-200 px-2.5 py-1 rounded uppercase">Waiting for Kitchen</span>
             </div>
           </div>
         </div>
@@ -195,6 +210,10 @@ const currentList = computed(() => {
 
 const totalMeals = computed(() => currentList.value.length);
 const servedCount = computed(() => currentList.value.filter(item => item.status === 'served').length);
+const isSelectedShiftWaitingForKitchen = computed(() =>
+  currentList.value.length > 0 &&
+  !currentList.value.some(item => item.status === 'ready' || item.status === 'served')
+);
 
 const completionPercentage = computed(() => {
   if (totalMeals.value === 0) return 0;

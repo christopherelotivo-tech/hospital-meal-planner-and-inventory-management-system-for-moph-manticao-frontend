@@ -102,13 +102,35 @@ const api = axios.create({
   }
 });
 
+let sessionAbortController = new AbortController();
+
+export function abortActiveSessionRequests() {
+  try {
+    sessionAbortController.abort();
+  } catch (_) {
+    // Ignore abort errors
+  }
+  sessionAbortController = new AbortController();
+}
+
 // Request interceptor to automatically attach Bearer Sanctum Token (per-tab sessionStorage)
 api.interceptors.request.use(
   (config) => {
-    const token = sessionStorage.getItem('moph_auth_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    const requestUrl = config.url || '';
+    const isAuthEndpoint = requestUrl.includes('/login') || requestUrl.includes('/logout');
+
+    if (!config.headers?.Authorization) {
+      const token = sessionStorage.getItem('moph_auth_token');
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+        config._attachedToken = token;
+      }
     }
+
+    if (!isAuthEndpoint && !config.skipSessionAbort && !config.signal) {
+      config.signal = sessionAbortController.signal;
+    }
+
     return config;
   },
   (error) => {
@@ -120,6 +142,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+      return Promise.reject(error);
+    }
+
     const isTimeout = Boolean(
       !error?.response &&
       (error?.code === 'ECONNABORTED' || (typeof error?.message === 'string' && error.message.toLowerCase().includes('timeout')))
@@ -135,34 +161,43 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       const requestUrl = error.config?.url || '';
       const isAuthEndpoint = requestUrl.includes('/login') || requestUrl.includes('/logout');
-      if (!isAuthEndpoint) {
-        const storedUserRaw = sessionStorage.getItem('moph_auth_user');
-        let preservedRole = sessionStorage.getItem('moph_selected_role');
-        if (!preservedRole && storedUserRaw) {
-          try {
-            preservedRole = JSON.parse(storedUserRaw)?.role || null;
-          } catch (_) {
-            preservedRole = null;
+      if (!isAuthEndpoint && !error.config?.skipAuthInterceptor) {
+        const currentToken = sessionStorage.getItem('moph_auth_token');
+        const requestToken = error.config?._attachedToken || null;
+
+        // Only force-redirect if the user still has an active session using the same rejected token.
+        // If they already clicked Logout (!currentToken) or already signed in with a new token, ignore stale 401s.
+        if (currentToken && (!requestToken || currentToken === requestToken)) {
+          const storedUserRaw = sessionStorage.getItem('moph_auth_user');
+          let preservedRole = sessionStorage.getItem('moph_selected_role');
+          if (!preservedRole && storedUserRaw) {
+            try {
+              preservedRole = JSON.parse(storedUserRaw)?.role || null;
+            } catch (_) {
+              preservedRole = null;
+            }
           }
-        }
 
-        // Clear per-tab auth state if backend rejects the token (e.g. password reset or session expired)
-        sessionStorage.removeItem('moph_auth_token');
-        sessionStorage.removeItem('moph_auth_user');
-        if (preservedRole) {
-          sessionStorage.setItem('moph_selected_role', preservedRole);
-        }
-        if (!sessionStorage.getItem('moph_auth_notice')) {
-          sessionStorage.setItem(
-            'moph_auth_notice',
-            'Your session has ended because your password was changed or reset, or your session expired. Please log in again.'
-          );
-          sessionStorage.setItem('moph_auth_notice_type', 'info');
-        }
+          // Clear per-tab auth state if backend rejects the active token (e.g. password reset or session expired)
+          abortActiveSessionRequests();
+          sessionStorage.removeItem('moph_auth_token');
+          sessionStorage.removeItem('moph_auth_user');
+          sessionStorage.removeItem('moph_auth_remember');
+          if (preservedRole) {
+            sessionStorage.setItem('moph_selected_role', preservedRole);
+          }
+          if (!sessionStorage.getItem('moph_auth_notice')) {
+            sessionStorage.setItem(
+              'moph_auth_notice',
+              'Your session has ended because your password was changed or reset, or your session expired. Please log in again.'
+            );
+            sessionStorage.setItem('moph_auth_notice_type', 'info');
+          }
 
-        const targetPath = preservedRole ? '/login' : '/select-role';
-        if (window.location.pathname !== targetPath) {
-          window.location.href = targetPath;
+          const targetPath = preservedRole ? '/login' : '/select-role';
+          if (window.location.pathname !== targetPath) {
+            window.location.href = targetPath;
+          }
         }
       }
     }

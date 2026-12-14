@@ -65,6 +65,8 @@
             </div>
             <input
               id="email"
+              name="username"
+              autocomplete="username"
               v-model="email"
               type="text"
               required
@@ -85,6 +87,8 @@
             </div>
             <input
               id="password"
+              name="password"
+              autocomplete="new-password"
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
               required
@@ -108,6 +112,7 @@
             id="remember-me"
             type="checkbox"
             v-model="rememberMe"
+            @change="handleRememberToggle"
             class="h-4 w-4 text-[#2D5F3F] focus:ring-[#2D5F3F] border-gray-300 rounded cursor-pointer"
           />
           <label for="remember-me" class="ml-2 block text-xs text-gray-600 font-dm-sans cursor-pointer select-none">
@@ -123,6 +128,7 @@
 
         <!-- Submit Button -->
         <button
+          type="submit"
           :disabled="loading"
           class="w-full bg-[#1b4332] hover:bg-[#2d5f3f] disabled:bg-gray-400 text-white py-3 rounded-xl font-bold text-sm tracking-wider uppercase shadow-md hover:shadow-lg transition-all duration-300 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
         >
@@ -136,9 +142,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/stores/authStore';
+import { useAuthStore, ROLE_PORTAL_MAP } from '@/stores/authStore';
 import hospitalBg from '@/assets/hospital-building.jpg';
 import {
   Mail,
@@ -164,7 +170,41 @@ const rememberMe = ref(false);
 const loading = ref(false);
 const errorMessage = ref('');
 
+function syncRememberedFields(role) {
+  const savedEmail = authStore.getRememberedEmail(role);
+  if (savedEmail) {
+    email.value = savedEmail;
+    rememberMe.value = true;
+  } else {
+    email.value = '';
+    rememberMe.value = false;
+  }
+  password.value = '';
+  errorMessage.value = '';
+}
 
+onMounted(() => {
+  if (!authStore.selectedRole) {
+    router.replace('/select-role');
+    return;
+  }
+  syncRememberedFields(authStore.selectedRole);
+});
+
+watch(
+  () => authStore.selectedRole,
+  (newRole) => {
+    if (newRole) {
+      syncRememberedFields(newRole);
+    }
+  }
+);
+
+function handleRememberToggle() {
+  if (!rememberMe.value && authStore.selectedRole) {
+    authStore.setRememberedEmail(authStore.selectedRole, '', false);
+  }
+}
 
 async function handleLogin() {
   if (!authStore.selectedRole) {
@@ -175,18 +215,15 @@ async function handleLogin() {
   loading.value = true;
   errorMessage.value = '';
 
-  const result = await authStore.login(email.value, password.value, authStore.selectedRole);
+  const result = await authStore.login(
+    email.value,
+    password.value,
+    authStore.selectedRole,
+    rememberMe.value
+  );
 
   if (result.success) {
-    const routes = {
-      'Admissions Admin': '/admissions',
-      'Doctor': '/doctor',
-      'Dietitian': '/dietitian',
-      'Purchasing Officer': '/purchasing-officer',
-      'Kitchen Staff': '/kitchen-staff',
-      'Food Server': '/food-server'
-    };
-    const route = routes[authStore.selectedRole];
+    const route = ROLE_PORTAL_MAP[authStore.selectedRole];
     if (route) {
       router.push(route);
     } else {

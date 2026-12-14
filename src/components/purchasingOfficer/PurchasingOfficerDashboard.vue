@@ -137,9 +137,6 @@
             <h3 class="font-bold text-slate-800">Today's Market List</h3>
             <p class="text-xs text-slate-500 mt-1">Automatically calculated based on Dietitian's meal assignments for today.</p>
           </div>
-          <div class="flex space-x-2">
-            <button class="text-xs font-semibold px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-600 shadow-sm">Filter</button>
-          </div>
         </div>
         <!-- Mobile Card Layout -->
         <div class="md:hidden flex flex-col gap-3 p-4 bg-slate-50">
@@ -732,25 +729,34 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.
 
   // 2. Loop and aggregate ingredients (case-insensitive key)
   todayAssignments.forEach(ma => {
-    const slots = [
-      { name: ma.breakfastCarb, portion: ma.breakfastPortion || 1.0 },
-      { name: ma.breakfastProtein, portion: ma.breakfastPortion || 1.0 },
-      { name: ma.breakfastSide, portion: ma.breakfastPortion || 1.0 },
-      { name: ma.lunchCarb, portion: ma.lunchPortion || 1.0 },
-      { name: ma.lunchProtein, portion: ma.lunchPortion || 1.0 },
-      { name: ma.lunchSide, portion: ma.lunchPortion || 1.0 },
-      { name: ma.dinnerCarb, portion: ma.dinnerPortion || 1.0 },
-      { name: ma.dinnerProtein, portion: ma.dinnerPortion || 1.0 },
-      { name: ma.dinnerSide, portion: ma.dinnerPortion || 1.0 },
-    ];
+    const slots = [];
+    if (ma.breakfastStatus !== 'cancelled') {
+      const bDeducted = ma.breakfastStatus === 'ready' || ma.breakfastStatus === 'served';
+      slots.push({ name: ma.breakfastCarb, portion: ma.breakfastPortion || 1.0, deducted: bDeducted });
+      slots.push({ name: ma.breakfastProtein, portion: ma.breakfastPortion || 1.0, deducted: bDeducted });
+      slots.push({ name: ma.breakfastSide, portion: ma.breakfastPortion || 1.0, deducted: bDeducted });
+    }
+    if (ma.lunchStatus !== 'cancelled') {
+      const lDeducted = ma.lunchStatus === 'ready' || ma.lunchStatus === 'served';
+      slots.push({ name: ma.lunchCarb, portion: ma.lunchPortion || 1.0, deducted: lDeducted });
+      slots.push({ name: ma.lunchProtein, portion: ma.lunchPortion || 1.0, deducted: lDeducted });
+      slots.push({ name: ma.lunchSide, portion: ma.lunchPortion || 1.0, deducted: lDeducted });
+    }
+    if (ma.dinnerStatus !== 'cancelled') {
+      const dDeducted = ma.dinnerStatus === 'ready' || ma.dinnerStatus === 'served';
+      slots.push({ name: ma.dinnerCarb, portion: ma.dinnerPortion || 1.0, deducted: dDeducted });
+      slots.push({ name: ma.dinnerProtein, portion: ma.dinnerPortion || 1.0, deducted: dDeducted });
+      slots.push({ name: ma.dinnerSide, portion: ma.dinnerPortion || 1.0, deducted: dDeducted });
+    }
 
     slots.forEach(slot => {
-      if (!slot.name || slot.name === 'None') return;
+      if (!slot.name || slot.name === 'None' || slot.name === 'None Assigned') return;
       const dish = dataStore.dishes.find(d => d.name === slot.name);
       if (!dish) return;
 
       (dish.ingredients || []).forEach(ing => {
         const qtyRequired = parseFloat(ing.qty || 0) * slot.portion;
+        if (qtyRequired <= 0) return;
         const ingName = String(ing.name || '').trim();
         if (!ingName) return;
         const key = ingName.toLowerCase();
@@ -761,10 +767,14 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.
             name: ingName,
             category: ing.type || 'Pantry',
             quantity: 0,
+            uncompletedQuantity: 0,
             unit: unit
           };
         }
         aggregation[key].quantity += qtyRequired;
+        if (!slot.deducted) {
+          aggregation[key].uncompletedQuantity += qtyRequired;
+        }
       });
     });
   });
@@ -791,12 +801,12 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.
       ? (matchingPO.items || []).find(pi => String(pi.name || '').trim().toLowerCase() === itemKey)
       : null;
 
-    // SMART INVENTORY CHECK: Check if there's enough stock above reorder level
-    let needsPurchase = true;
+    // SMART INVENTORY CHECK: Check if there's enough stock above reorder level for remaining uncompleted shifts
+    let needsPurchase = item.uncompletedQuantity > 0;
     const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === itemKey);
     
-    if (invItem) {
-      const remainingStock = invItem.quantity - item.quantity;
+    if (needsPurchase && invItem) {
+      const remainingStock = invItem.quantity - item.uncompletedQuantity;
       if (remainingStock > invItem.reorderLevel) {
         needsPurchase = false;
       }
@@ -965,7 +975,9 @@ async function undoPurchase(id) {
   } catch (e) {
     showToast({
       title: 'Inventory Update Failed',
-      message: 'Unable to reverse the purchase receipt. Please try again.',
+      message: e?.response?.status === 422 && e?.response?.data?.message
+        ? e.response.data.message
+        : 'Unable to reverse the purchase receipt. Please try again.',
       variant: 'error'
     });
   }
@@ -1718,7 +1730,9 @@ async function removeSubstitute(id) {
     } catch (e) {
       showToast({
         title: 'Inventory Update Failed',
-        message: 'Unable to reverse the unplanned purchase. Please try again.',
+        message: e?.response?.status === 422 && e?.response?.data?.message
+          ? e.response.data.message
+          : 'Unable to reverse the unplanned purchase. Please try again.',
         variant: 'error'
       });
       return;

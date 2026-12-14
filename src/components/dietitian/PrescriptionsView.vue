@@ -55,7 +55,7 @@
     <!-- Collapsible Accordion / Dropdown Cards -->
     <div class="space-y-4">
       <div
-        v-for="prescription in filteredPrescriptions"
+        v-for="prescription in paginatedPrescriptions"
         :key="prescription.id"
         class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden transition-all duration-300"
         :class="{ 'ring-2 ring-[#3b8c66]/70 border-transparent shadow-md': expandedId === prescription.id }"
@@ -226,6 +226,21 @@
       </div>
     </div>
 
+    <!-- Pagination Bar -->
+    <div v-if="filteredPrescriptions.length > 0" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <TablePagination
+        :current-page="currentPage"
+        :per-page="perPage"
+        :total-records="filteredPrescriptions.length"
+        :total-pages="totalPages"
+        :page-size-options="[5, 10, 15, 25, 50]"
+        accent="emerald"
+        select-id="dietitian-prescriptions-per-page"
+        @update:current-page="currentPage = $event"
+        @update:per-page="handlePerPageChange"
+      />
+    </div>
+
     <!-- Empty State -->
     <div v-if="filteredPrescriptions.length === 0" class="bg-white border border-gray-200 p-12 rounded-2xl text-center shadow-sm">
       <ClipboardList :size="48" class="mx-auto mb-4 text-gray-300" />
@@ -244,8 +259,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import TablePagination from '@/components/common/TablePagination.vue';
 import {
   Search,
   User,
@@ -365,6 +381,27 @@ const filteredPrescriptions = computed(() => {
     const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
     return timeB - timeA;
   });
+});
+
+const currentPage = ref(1);
+const perPage = ref(10);
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredPrescriptions.value.length / perPage.value)));
+const paginatedPrescriptions = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredPrescriptions.value.slice(start, start + perPage.value);
+});
+
+function handlePerPageChange(nextSize) {
+  perPage.value = nextSize;
+  currentPage.value = 1;
+}
+
+watch([searchQuery, dietTypeFilter], () => {
+  currentPage.value = 1;
+});
+
+watch(totalPages, (nextTotal) => {
+  if (currentPage.value > nextTotal) currentPage.value = nextTotal;
 });
 
 function resetFilters() {

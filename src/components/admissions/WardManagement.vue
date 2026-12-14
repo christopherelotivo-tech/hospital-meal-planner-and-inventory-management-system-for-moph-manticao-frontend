@@ -760,7 +760,8 @@ const wardForm = ref({
 
 // Helper functions for checking ward & room occupancy
 function isClinicName(name) {
-  return (name || '').trim().toLowerCase() === 'clinic';
+  const norm = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return norm === 'clinic' || norm === 'clinic room' || norm === 'outpatient clinic' || norm.startsWith('clinic ');
 }
 
 function hasActivePatients(ward) {
