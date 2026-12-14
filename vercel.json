@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://REPLACE-WITH-YOUR-RAILWAY-DOMAIN.up.railway.app/api/:path*"
+      "destination": "https://hospital-meal-planner-and-inventory-management-s-production.up.railway.app/api/:path*"
     },
     {
       "source": "/((?!api/).*)",
