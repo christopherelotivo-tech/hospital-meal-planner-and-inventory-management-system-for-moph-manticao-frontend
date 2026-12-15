@@ -53,21 +53,36 @@
     </div>
 
     <!-- Filter & Search Bar -->
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col md:flex-row gap-3">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col md:flex-row items-stretch md:items-center gap-3">
       <div class="relative flex-1">
         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
           <Search :size="15" class="text-gray-400" />
         </div>
         <input v-model="searchQuery" @input="searchQuery = toTitleCase($event.target.value)" type="text"
           placeholder="Search dishes..."
-          class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] focus:ring-2 focus:ring-[#3b8c66]/15 outline-none text-sm transition-all"
+          class="w-full h-[42px] pl-9 pr-9 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] focus:ring-2 focus:ring-[#3b8c66]/15 outline-none text-sm transition-all"
         />
+        <button
+          v-if="searchQuery"
+          type="button"
+          @click="searchQuery = ''"
+          class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+          aria-label="Clear search"
+        >
+          <X :size="14" />
+        </button>
       </div>
-      <div class="flex items-center gap-3">
-        <select v-model="dietFilter" class="px-3 py-2 border border-gray-200 rounded-xl focus:border-[#3b8c66] outline-none text-sm bg-white">
-          <option value="">All Diets</option>
-          <option v-for="diet in dietTypeOptions" :key="diet" :value="diet">{{ diet }}</option>
-        </select>
+      <div class="w-full md:w-72 shrink-0">
+        <SearchableFilterDropdown
+          v-model="dietFilter"
+          :options="dietTypeOptions"
+          default-label="All Diets"
+          search-placeholder="Search diet categories..."
+          :icon="Filter"
+          accent="emerald"
+          :sort-options="false"
+          :teleport-menu="true"
+        />
       </div>
     </div>
 
@@ -1246,6 +1261,7 @@ import { useDialog } from '@/composables/useDialog';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import ToastNotification from '@/components/common/ToastNotification.vue';
 import TablePagination from '@/components/common/TablePagination.vue';
+import SearchableFilterDropdown from '@/components/common/SearchableFilterDropdown.vue';
 import {
   evaluateIngredientMapping,
   evaluateRecipeMappingSummary,
@@ -1255,7 +1271,7 @@ import {
   isCleanCategory
 } from '@/utils/ingredientMappingValidation';
 import {
-  ChefHat, Plus, Search, Utensils, Sun, Coffee, Moon, Sunrise,
+  ChefHat, Plus, Search, Filter, Utensils, Sun, Coffee, Moon, Sunrise,
   Pencil, Trash2, X, Save, CheckCircle, CheckCircle2, BookOpen, Receipt, Package, ChevronDown,
   AlertTriangle, AlertCircle, Sparkles, Info, Check, Loader2
 } from 'lucide-vue-next';
@@ -2288,7 +2304,13 @@ watch(() => form.value.ingredients, (ingredients) => {
 const filteredDishes = computed(() => {
   let list = [...dishes.value];
   if (typeFilter.value) list = list.filter((d) => d.mealType === typeFilter.value);
-  if (dietFilter.value) list = list.filter((d) => d.dietCategories.includes(dietFilter.value));
+  if (dietFilter.value) {
+    const targetDiet = dietFilter.value.trim().toLowerCase();
+    list = list.filter((d) =>
+      Array.isArray(d.dietCategories) &&
+      d.dietCategories.some((cat) => String(cat || '').trim().toLowerCase() === targetDiet)
+    );
+  }
   if (searchQuery.value) {
     const q = searchQuery.value.toLowerCase();
     list = list.filter((d) =>
