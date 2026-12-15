@@ -1,8 +1,8 @@
 <template>
   <div class="relative w-full" ref="containerRef">
-    <!-- Combobox Mode (searchable + optional free-text new entry) -->
+    <!-- Combobox Mode (searchable free-text OR filterable ID-backed select) -->
     <div
-      v-if="searchable"
+      v-if="searchable || filterable"
       ref="triggerRef"
       class="w-full flex items-center justify-between border rounded-lg bg-white transition-all shadow-sm"
       :class="[
@@ -18,7 +18,7 @@
       <input
         ref="inputRef"
         type="text"
-        :value="modelValue"
+        :value="filterable ? filterText : modelValue"
         :placeholder="placeholder"
         :required="required"
         :disabled="disabled"
@@ -34,7 +34,7 @@
       />
       <div class="flex items-center pr-2 gap-1 shrink-0">
         <button
-          v-if="!disabled && modelValue"
+          v-if="!disabled && (filterable ? (filterText || modelValue) : modelValue)"
           type="button"
           tabindex="-1"
           @mousedown.prevent.stop
@@ -202,6 +202,10 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  filterable: {
+    type: Boolean,
+    default: false
+  },
   allowCustom: {
     type: Boolean,
     default: false
@@ -239,6 +243,7 @@ const isOpen = ref(false);
 const highlightedIndex = ref(-1);
 const menuStyle = ref({});
 const menuMaxHeight = ref(224);
+const filterText = ref('');
 
 function toTitleCase(str) {
   if (!str) return '';
@@ -266,10 +271,12 @@ const normalizedOptions = computed(() => {
   });
 });
 
-const trimmedQuery = computed(() => String(props.modelValue || '').trim());
+const trimmedQuery = computed(() =>
+  String(props.filterable ? filterText.value : (props.modelValue || '')).trim()
+);
 
 const filteredOptions = computed(() => {
-  if (!props.searchable) return normalizedOptions.value;
+  if (!props.searchable && !props.filterable) return normalizedOptions.value;
   const q = trimmedQuery.value.toLowerCase();
   if (!q) return normalizedOptions.value;
 
@@ -297,6 +304,12 @@ const displayText = computed(() => {
   return match ? match.label : current;
 });
 
+watch([() => props.modelValue, normalizedOptions], () => {
+  if (props.filterable) {
+    filterText.value = displayText.value;
+  }
+}, { immediate: true });
+
 const userHasTypedSinceOpen = ref(false);
 
 function isSelected(opt) {
@@ -315,7 +328,7 @@ function updateMenuPosition() {
   const gap = 6;
 
   // Match trigger width while respecting viewport bounds (zero horizontal overflow)
-  const desiredWidth = Math.max(rect.width, props.searchable ? 220 : 120);
+  const desiredWidth = Math.max(rect.width, (props.searchable || props.filterable) ? 220 : 120);
   const maxAllowedWidth = Math.max(120, viewportWidth - edgePadding * 2);
   const width = Math.min(desiredWidth, maxAllowedWidth);
 
@@ -365,11 +378,14 @@ function openMenu() {
   });
 }
 
-function closeMenu() {
+function closeMenu(restoreFilter = true) {
   if (!isOpen.value) return;
   isOpen.value = false;
   highlightedIndex.value = -1;
   userHasTypedSinceOpen.value = false;
+  if (props.filterable && restoreFilter) {
+    filterText.value = displayText.value;
+  }
 }
 
 function toggleMenu() {
@@ -378,7 +394,7 @@ function toggleMenu() {
     closeMenu();
   } else {
     openMenu();
-    if (props.searchable) {
+    if (props.searchable || props.filterable) {
       nextTick(() => inputRef.value?.focus());
     }
   }
@@ -390,7 +406,14 @@ function handleComboboxInput(event) {
     val = toTitleCase(val);
   }
   userHasTypedSinceOpen.value = true;
-  emit('update:modelValue', val);
+  if (props.filterable) {
+    filterText.value = val;
+    if (!val.trim()) {
+      emit('update:modelValue', '');
+    }
+  } else {
+    emit('update:modelValue', val);
+  }
   emit('input-text', val);
   if (!isOpen.value) {
     isOpen.value = true;
@@ -400,9 +423,12 @@ function handleComboboxInput(event) {
 }
 
 function selectOption(opt) {
+  if (props.filterable) {
+    filterText.value = opt.label;
+  }
   emit('update:modelValue', opt.value);
   emit('select', opt.raw);
-  closeMenu();
+  closeMenu(false);
 }
 
 function confirmCustomValue() {
@@ -412,6 +438,9 @@ function confirmCustomValue() {
 }
 
 function clearValue() {
+  if (props.filterable) {
+    filterText.value = '';
+  }
   emit('update:modelValue', '');
   emit('clear');
   userHasTypedSinceOpen.value = true;
@@ -481,14 +510,14 @@ function handleKeydown(event) {
       } else {
         closeMenu();
       }
-    } else if (!props.searchable) {
+    } else if (!props.searchable && !props.filterable) {
       event.preventDefault();
       openMenu();
     }
     return;
   }
 
-  if (event.key === ' ' && !props.searchable) {
+  if (event.key === ' ' && !props.searchable && !props.filterable) {
     event.preventDefault();
     toggleMenu();
     return;

@@ -181,8 +181,9 @@
                     <FormSelectDropdown
                       v-model="addForm.dishId"
                       :options="dishDropdownOptions"
-                      placeholder="Choose Dish"
-                      empty-text="No dishes available for this meal type."
+                      :filterable="true"
+                      placeholder="Type or choose dish..."
+                      empty-text="No matching dishes found for this meal type."
                     />
                   </div>
                 </div>
