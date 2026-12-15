@@ -168,22 +168,22 @@
                   <!-- Meal Type -->
                   <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Meal Type <span class="text-red-500">*</span></label>
-                    <select v-model="addForm.mealType" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-teal-600 outline-none text-sm bg-white transition-all">
-                      <option value="Breakfast">Breakfast</option>
-                      <option value="Lunch">Lunch</option>
-                      <option value="Dinner">Dinner</option>
-                    </select>
+                    <FormSelectDropdown
+                      v-model="addForm.mealType"
+                      :options="mealTypeOptions"
+                      placeholder="Select Meal Type"
+                    />
                   </div>
 
                   <!-- Select Dish -->
                   <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Select Dish <span class="text-red-500">*</span></label>
-                    <select v-model="addForm.dishId" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-teal-600 outline-none text-sm bg-white transition-all">
-                      <option value="">Choose Dish</option>
-                      <option v-for="d in filteredDishCatalog" :key="d.id" :value="d.id">
-                        {{ d.name }} ({{ d.dietCategories?.[0] || 'Regular Diet' }} - ₱{{ d.cost }})
-                      </option>
-                    </select>
+                    <FormSelectDropdown
+                      v-model="addForm.dishId"
+                      :options="dishDropdownOptions"
+                      placeholder="Choose Dish"
+                      empty-text="No dishes available for this meal type."
+                    />
                   </div>
                 </div>
 
@@ -194,9 +194,13 @@
 
                 <div class="flex justify-end space-x-3 pt-2">
                   <button type="button" @click="closeDayModal" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition-colors text-sm cursor-pointer">Cancel</button>
-                  <button type="submit" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors cursor-pointer">
+                  <button
+                    type="submit"
+                    :disabled="!addForm.dishId || isSavingMenu"
+                    class="px-5 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-45 disabled:cursor-not-allowed text-white rounded-lg font-bold flex items-center space-x-2 text-sm shadow-sm transition-colors cursor-pointer"
+                  >
                     <Plus :size="16" />
-                    <span>Add to Menu</span>
+                    <span>{{ isSavingMenu ? 'Adding...' : 'Add to Menu' }}</span>
                   </button>
                 </div>
               </form>
@@ -209,9 +213,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useToast } from '@/composables/useToast';
+import FormSelectDropdown from '@/components/common/FormSelectDropdown.vue';
 import {
   CalendarDays,
   ChevronLeft,
@@ -254,6 +259,8 @@ const addForm = ref({
   dishId: ''
 });
 
+const mealTypeOptions = ['Breakfast', 'Lunch', 'Dinner'];
+
 const filteredDishCatalog = computed(() => {
   if (!dataStore.dishes || !Array.isArray(dataStore.dishes)) return [];
   const selectedType = (addForm.value.mealType || '').toLowerCase();
@@ -262,6 +269,25 @@ const filteredDishCatalog = computed(() => {
     const mt = d.mealType.toLowerCase();
     return mt === selectedType || mt === 'all meals';
   }).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+});
+
+const dishDropdownOptions = computed(() =>
+  filteredDishCatalog.value.map((d) => ({
+    id: d.id,
+    value: d.id,
+    label: d.name,
+    meta: d.dietCategories?.[0] || 'Normal Diet (Regular Diet)',
+    badge: `₱${Number(d.cost || 0).toFixed(0)}`,
+    badgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+  }))
+);
+
+watch(() => addForm.value.mealType, () => {
+  if (!addForm.value.dishId) return;
+  const stillValid = filteredDishCatalog.value.some((d) => String(d.id) === String(addForm.value.dishId));
+  if (!stillValid) {
+    addForm.value.dishId = '';
+  }
 });
 
 const monthName = computed(() => new Date(currentYear.value, currentMonth.value, 1).toLocaleString('en-US', { month: 'long' }));
