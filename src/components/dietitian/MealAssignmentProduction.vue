@@ -1,38 +1,37 @@
 <template>
   <div class="space-y-5">
     <!-- Guided 3-Step Workflow Stepper Header -->
-    <div class="bg-white rounded-2xl border border-gray-200/90 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-gray-200/90 shadow-sm p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
       
       <!-- Left: Title, Icon & Description -->
-      <div class="flex items-center space-x-3.5">
+      <div class="flex items-center space-x-3.5 min-w-0 flex-1">
         <div class="w-12 h-12 rounded-xl bg-[#3b8c66] text-white flex items-center justify-center shadow-sm shrink-0">
           <component :is="currentIcon" :size="24" />
         </div>
-        <div>
-          <div class="flex items-center space-x-2.5">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
             <h1 class="text-xl font-bold text-gray-900 tracking-tight">
               {{ currentTitle }}
             </h1>
-            <span class="inline-flex items-center text-xs font-semibold text-[#2f7353]">
+            <span class="inline-flex items-center text-xs font-semibold text-[#2f7353] whitespace-nowrap">
               <span class="w-2 h-2 rounded-full bg-[#3b8c66] mr-1.5 shrink-0"></span>
               Step {{ currentStepNumber }} of 3
             </span>
           </div>
-          <p class="text-xs text-gray-500 mt-0.5">
+          <p class="text-xs text-gray-500 mt-0.5 leading-snug">
             {{ currentDesc }}
           </p>
         </div>
       </div>
 
-      <!-- Right: Step-by-Step Stepper Navigation -->
-      <!-- Right: Step-by-Step Stepper (Display-only, non-clickable as requested) -->
-      <div class="flex items-center p-1.5 bg-gray-100/90 rounded-2xl border border-gray-200/80 shadow-inner self-stretch lg:self-auto overflow-x-auto gap-1 select-none">
+      <!-- Right: Step-by-Step Stepper Navigation (Fixed, non-scrollable) -->
+      <div class="flex items-center justify-between xl:justify-start p-1.5 bg-gray-100/90 rounded-2xl border border-gray-200/80 shadow-inner w-full xl:w-auto shrink-0 overflow-hidden gap-0.5 sm:gap-1 select-none">
         
         <!-- Step 1: Individual Assignment -->
         <button
           type="button"
           @click="handleTabClick('assignment')"
-          class="flex items-center space-x-2.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
+          class="flex-1 xl:flex-initial flex items-center justify-center xl:justify-start gap-2 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
           :class="activeTab === 'assignment' 
             ? 'bg-white text-[#2f7353] shadow-sm ring-1 ring-black/5' 
             : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'"
@@ -52,14 +51,14 @@
         </button>
 
         <!-- Divider Chevron -->
-        <ChevronRight :size="16" class="text-gray-300 shrink-0" />
+        <ChevronRight :size="14" class="text-gray-300 shrink-0" />
 
         <!-- Step 2: Bulk Production (Locked until 'Proceed to Bulk Production' is pressed) -->
         <button
           type="button"
           :disabled="!isProductionUnlocked"
           @click="handleTabClick('production')"
-          class="flex items-center space-x-2.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all"
+          class="flex-1 xl:flex-initial flex items-center justify-center xl:justify-start gap-2 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all"
           :class="[
             !isProductionUnlocked
               ? 'opacity-40 cursor-not-allowed select-none text-gray-400'
@@ -93,14 +92,14 @@
         </button>
 
         <!-- Divider Chevron -->
-        <ChevronRight :size="16" class="text-gray-300 shrink-0" />
+        <ChevronRight :size="14" class="text-gray-300 shrink-0" />
 
         <!-- Step 3: Meal Review (Locked until Bulk Production is dispatched) -->
         <button
           type="button"
           :disabled="!isReviewUnlocked"
           @click="handleTabClick('review')"
-          class="flex items-center space-x-2.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all"
+          class="flex-1 xl:flex-initial flex items-center justify-center xl:justify-start gap-2 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all"
           :class="[
             !isReviewUnlocked
               ? 'opacity-40 cursor-not-allowed select-none text-gray-400'
