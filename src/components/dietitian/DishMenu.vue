@@ -894,19 +894,38 @@
 
               <!-- Allergen Preset Toggle Chips -->
               <div class="flex flex-wrap gap-1.5">
-                <button
+                <div
                   v-for="preset in availableAllergenPresets"
-                  :key="preset.name"
-                  type="button"
-                  @click="toggleAllergen(preset.name)"
+                  :key="preset.id ? `cat-${preset.id}` : preset.name"
                   :class="selectedAllergens.some(a => a.toLowerCase() === preset.name.toLowerCase())
                     ? 'bg-rose-600 text-white border-rose-700 shadow-2xs font-bold'
                     : 'bg-white hover:bg-rose-50 text-gray-700 border-gray-200 hover:border-rose-300 font-medium'"
-                  class="px-2.5 py-1 rounded-xl text-xs border transition-all cursor-pointer flex items-center space-x-1"
+                  class="inline-flex items-center rounded-xl text-xs border transition-all overflow-hidden"
                 >
-                  <span v-if="selectedAllergens.some(a => a.toLowerCase() === preset.name.toLowerCase())" class="text-[10px]">✓</span>
-                  <span>{{ preset.label }}</span>
-                </button>
+                  <button
+                    type="button"
+                    @click="toggleAllergen(preset.name)"
+                    :class="preset.deletable ? 'pl-2.5 pr-1.5 py-1' : 'px-2.5 py-1'"
+                    class="cursor-pointer flex items-center space-x-1"
+                  >
+                    <span v-if="selectedAllergens.some(a => a.toLowerCase() === preset.name.toLowerCase())" class="text-[10px]">✓</span>
+                    <span>{{ preset.label }}</span>
+                  </button>
+                  <button
+                    v-if="preset.deletable"
+                    type="button"
+                    @click.stop="handleDeleteCategory(preset)"
+                    :disabled="deletingCategoryId === preset.id"
+                    :title="`Remove '${preset.label}' from Food Allergens`"
+                    :class="selectedAllergens.some(a => a.toLowerCase() === preset.name.toLowerCase())
+                      ? 'text-rose-200 hover:text-white hover:bg-rose-700'
+                      : 'text-gray-400 hover:text-rose-600 hover:bg-rose-100'"
+                    class="pr-2 pl-1 py-1 transition-colors cursor-pointer disabled:opacity-40 flex items-center"
+                  >
+                    <Loader2 v-if="deletingCategoryId === preset.id" :size="11" class="animate-spin" />
+                    <X v-else :size="12" />
+                  </button>
+                </div>
               </div>
 
               <!-- Custom Allergen Input -->
@@ -960,19 +979,38 @@
 
               <!-- Restriction Preset Toggle Chips -->
               <div class="flex flex-wrap gap-1.5">
-                <button
+                <div
                   v-for="preset in availableRestrictionPresets"
-                  :key="preset.name"
-                  type="button"
-                  @click="toggleRestriction(preset.name)"
+                  :key="preset.id ? `cat-${preset.id}` : preset.name"
                   :class="selectedRestrictions.some(r => r.toLowerCase() === preset.name.toLowerCase())
                     ? 'bg-purple-600 text-white border-purple-700 shadow-2xs font-bold'
                     : 'bg-white hover:bg-purple-50 text-gray-700 border-gray-200 hover:border-purple-300 font-medium'"
-                  class="px-2.5 py-1 rounded-xl text-xs border transition-all cursor-pointer flex items-center space-x-1"
+                  class="inline-flex items-center rounded-xl text-xs border transition-all overflow-hidden"
                 >
-                  <span v-if="selectedRestrictions.some(r => r.toLowerCase() === preset.name.toLowerCase())" class="text-[10px]">✓</span>
-                  <span>{{ preset.label }}</span>
-                </button>
+                  <button
+                    type="button"
+                    @click="toggleRestriction(preset.name)"
+                    :class="preset.deletable ? 'pl-2.5 pr-1.5 py-1' : 'px-2.5 py-1'"
+                    class="cursor-pointer flex items-center space-x-1"
+                  >
+                    <span v-if="selectedRestrictions.some(r => r.toLowerCase() === preset.name.toLowerCase())" class="text-[10px]">✓</span>
+                    <span>{{ preset.label }}</span>
+                  </button>
+                  <button
+                    v-if="preset.deletable"
+                    type="button"
+                    @click.stop="handleDeleteCategory(preset)"
+                    :disabled="deletingCategoryId === preset.id"
+                    :title="`Remove '${preset.label}' from Dietary Restrictions`"
+                    :class="selectedRestrictions.some(r => r.toLowerCase() === preset.name.toLowerCase())
+                      ? 'text-purple-200 hover:text-white hover:bg-purple-700'
+                      : 'text-gray-400 hover:text-purple-700 hover:bg-purple-100'"
+                    class="pr-2 pl-1 py-1 transition-colors cursor-pointer disabled:opacity-40 flex items-center"
+                  >
+                    <Loader2 v-if="deletingCategoryId === preset.id" :size="11" class="animate-spin" />
+                    <X v-else :size="12" />
+                  </button>
+                </div>
               </div>
 
               <!-- Custom Restriction Input -->
@@ -1299,6 +1337,7 @@ function removeAllergen(allergenName) {
 const isMappingModalOpen = ref(false);
 const isSavingMapping = ref(false);
 const isDeletingMapping = ref(false);
+const deletingCategoryId = ref(null);
 const isApprovingMapping = ref(false);
 const isSavingDish = ref(false);
 const confirmNoRestrictionsReview = ref(false);
@@ -1328,15 +1367,25 @@ const commonAllergenPresets = [
   { name: 'Sesame', label: 'Sesame (Seeds, Sesame Oil)' },
 ];
 
+const CLEAN_CATEGORY_SET = new Set(['none', 'no restrictions', 'unrestricted', 'safe', 'clean']);
+
 const availableAllergenPresets = computed(() => {
+  const combined = commonAllergenPresets.map(p => ({ ...p, id: null, deletable: false, type: 'allergen' }));
   const dynamic = (dataStore.allergenCategories || [])
     .filter(cat => cat && (cat.type === 'allergen' || !cat.type || cat.type === 'food_allergen'))
-    .map(cat => ({ name: cat.name, label: cat.name }));
+    .filter(cat => !CLEAN_CATEGORY_SET.has(String(cat.name || '').trim().toLowerCase()));
 
-  const combined = [...commonAllergenPresets];
-  dynamic.forEach(dyn => {
-    if (!combined.some(c => c.name.toLowerCase() === dyn.name.toLowerCase())) {
-      combined.push(dyn);
+  dynamic.forEach(cat => {
+    const cleanName = String(cat.name || '').trim();
+    if (!cleanName) return;
+    if (!combined.some(c => c.name.toLowerCase() === cleanName.toLowerCase())) {
+      combined.push({
+        id: cat.id,
+        name: cleanName,
+        label: cleanName,
+        deletable: true,
+        type: 'allergen'
+      });
     }
   });
   return combined;
@@ -1352,14 +1401,22 @@ const commonRestrictionPresets = [
 ];
 
 const availableRestrictionPresets = computed(() => {
+  const combined = commonRestrictionPresets.map(p => ({ ...p, id: null, deletable: false, type: 'dietary_restriction' }));
   const dynamic = (dataStore.allergenCategories || [])
     .filter(cat => cat && (cat.type === 'dietary_restriction' || cat.type === 'restriction'))
-    .map(cat => ({ name: cat.name, label: cat.name }));
+    .filter(cat => !CLEAN_CATEGORY_SET.has(String(cat.name || '').trim().toLowerCase()));
 
-  const combined = [...commonRestrictionPresets];
-  dynamic.forEach(dyn => {
-    if (!combined.some(c => c.name.toLowerCase() === dyn.name.toLowerCase())) {
-      combined.push(dyn);
+  dynamic.forEach(cat => {
+    const cleanName = String(cat.name || '').trim();
+    if (!cleanName) return;
+    if (!combined.some(c => c.name.toLowerCase() === cleanName.toLowerCase())) {
+      combined.push({
+        id: cat.id,
+        name: cleanName,
+        label: cleanName,
+        deletable: true,
+        type: 'dietary_restriction'
+      });
     }
   });
   return combined;
@@ -1621,6 +1678,53 @@ async function handleDeleteMapping(mappingId) {
     );
   } finally {
     isDeletingMapping.value = false;
+  }
+}
+
+async function handleDeleteCategory(preset) {
+  if (!preset || !preset.deletable || !preset.id || deletingCategoryId.value) return;
+
+  const normName = String(preset.name || '').trim().toLowerCase();
+  const linkedCount = (dataStore.ingredientMappings || []).filter(
+    m => Number(m.allergen_category_id) === Number(preset.id) || String(m.category_name || '').trim().toLowerCase() === normName
+  ).length;
+
+  const typeLabel = preset.type === 'dietary_restriction' ? 'Dietary Restriction' : 'Food Allergen';
+  const confirmed = await useDialog().confirm({
+    title: `Delete ${typeLabel}?`,
+    message: `Are you sure you want to permanently remove "${preset.name}" from the ${typeLabel} options?`,
+    description: linkedCount > 0
+      ? `This will remove "${preset.name}" from the selection list and clean up ${linkedCount} linked ingredient mapping(s).`
+      : `This will remove "${preset.name}" from the selection list across the system.`,
+    confirmText: `Delete ${typeLabel}`,
+    cancelText: 'Cancel',
+    variant: 'danger',
+    showConfirmIcon: true
+  });
+  if (!confirmed) return;
+
+  deletingCategoryId.value = preset.id;
+  mappingModalError.value = '';
+  try {
+    await dataStore.deleteAllergenCategory(preset.id);
+    selectedAllergens.value = selectedAllergens.value.filter(a => a.toLowerCase() !== normName);
+    selectedRestrictions.value = selectedRestrictions.value.filter(r => r.toLowerCase() !== normName);
+    manualAllergens.value = manualAllergens.value.filter(a => a.toLowerCase() !== normName);
+
+    showToast(
+      `${typeLabel} Deleted`,
+      `"${preset.name}" has been removed from the ${typeLabel.toLowerCase()} options.`,
+      'info'
+    );
+  } catch (e) {
+    mappingModalError.value = e.response?.data?.message || `Unable to delete "${preset.name}". Please try again.`;
+    showToast(
+      `Failed to Delete ${typeLabel}`,
+      e.response?.data?.message || `Unable to delete "${preset.name}". Please try again.`,
+      'error'
+    );
+  } finally {
+    deletingCategoryId.value = null;
   }
 }
 

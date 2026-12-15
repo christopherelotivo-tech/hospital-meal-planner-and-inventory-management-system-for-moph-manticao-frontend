@@ -630,8 +630,9 @@ export const useDataStore = defineStore('data', () => {
   async function saveIngredientMapping(mappingData) {
     try {
       const response = await api.post('/ingredient-mappings', mappingData);
-      // Run dependent clinical sync fetches concurrently instead of 3 sequential blocking GETs
+      // Run dependent clinical sync fetches concurrently instead of sequential blocking GETs
       await Promise.all([
+        fetchAllergenCategories(),
         fetchIngredientMappings(),
         fetchIngredients(),
         fetchDishes()
@@ -669,6 +670,22 @@ export const useDataStore = defineStore('data', () => {
       return response.data;
     } catch (e) {
       console.error('Error deleting ingredient mapping:', e);
+      throw e;
+    }
+  }
+
+  async function deleteAllergenCategory(categoryId) {
+    try {
+      const response = await api.delete(`/allergen-categories/${categoryId}`);
+      await Promise.all([
+        fetchAllergenCategories(),
+        fetchIngredientMappings(),
+        fetchIngredients(),
+        fetchDishes()
+      ]);
+      return response.data;
+    } catch (e) {
+      console.error('Error deleting allergen category:', e);
       throw e;
     }
   }
@@ -2148,6 +2165,7 @@ export const useDataStore = defineStore('data', () => {
     allergenCategories,
     ingredientMappings,
     fetchAllergenCategories,
+    deleteAllergenCategory,
     ensureAllergenCategory,
     ensureDietaryRestrictionCategory,
     fetchIngredientMappings,
