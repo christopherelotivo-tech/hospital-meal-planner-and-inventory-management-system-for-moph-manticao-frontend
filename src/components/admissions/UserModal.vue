@@ -115,33 +115,38 @@
                     @toast="emit('toast', $event)"
                   />
                 </div>
+
+                <!-- Tier 1: Hard Block — Exact Duplicate User (Full Name + Role + Department) -->
+                <div v-if="liveExactDuplicateWarning" class="md:col-span-2 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start space-x-2.5 text-xs text-red-800">
+                  <span class="font-bold text-red-600 shrink-0">Duplicate User:</span>
+                  <span class="font-medium leading-relaxed">{{ liveExactDuplicateWarning }}</span>
+                </div>
+                <!-- Tier 2: Soft Warning — Same Full Name (Same Role + Different Department, OR Different Role/Department) -->
+                <div v-else-if="liveSameNameMatches.length > 0" class="md:col-span-2 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                  <div class="flex items-start space-x-2">
+                    <span class="font-bold text-amber-700 shrink-0">
+                      {{ hasSameRoleDifferentDeptMatch ? 'Possible Duplicate User (Same Role, Different Department):' : 'Possible Duplicate Name:' }}
+                    </span>
+                    <span class="font-medium leading-relaxed">
+                      {{ hasSameRoleDifferentDeptMatch
+                        ? 'An existing user account already has the same full name and role under a different department. You will be asked to confirm before saving.'
+                        : `${liveSameNameMatches.length === 1 ? 'An existing user account has' : `${liveSameNameMatches.length} existing user accounts have`} the same full name under a different role or department. You will be asked to confirm before saving.` }}
+                    </span>
+                  </div>
+                  <ul class="pl-4 list-disc space-y-0.5 text-[11px] text-amber-800">
+                    <li v-for="m in liveSameNameMatches.slice(0, 3)" :key="m.id">
+                      <strong>{{ m.name }}</strong> — Role: {{ m.role }}, Department: {{ m.department }}
+                    </li>
+                    <li v-if="liveSameNameMatches.length > 3" class="italic">
+                      ...and {{ liveSameNameMatches.length - 3 }} more matching account(s)
+                    </li>
+                  </ul>
+                </div>
+
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Number</label>
                   <input v-model="form.contactNumber" @input="form.contactNumber = $event.target.value.replace(/[^0-9]/g, '')" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="09123456789" />
                 </div>
-              </div>
-              <!-- Tier 1: Hard Block — Exact Duplicate User (Full Name + Role + Department) -->
-              <div v-if="liveExactDuplicateWarning" class="mt-4 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start space-x-2.5 text-xs text-red-800">
-                <span class="font-bold text-red-600 shrink-0">Duplicate User:</span>
-                <span class="font-medium leading-relaxed">{{ liveExactDuplicateWarning }}</span>
-              </div>
-              <!-- Tier 2: Soft Warning — Same Full Name (Different Role or Department) -->
-              <div v-else-if="liveSameNameMatches.length > 0" class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
-                <div class="flex items-start space-x-2">
-                  <span class="font-bold text-amber-700 shrink-0">Possible Duplicate Name:</span>
-                  <span class="font-medium leading-relaxed">
-                    {{ liveSameNameMatches.length === 1 ? 'An existing user account has' : `${liveSameNameMatches.length} existing user accounts have` }}
-                    the same full name under a different role or department. You will be asked to confirm before saving.
-                  </span>
-                </div>
-                <ul class="pl-4 list-disc space-y-0.5 text-[11px] text-amber-800">
-                  <li v-for="m in liveSameNameMatches.slice(0, 3)" :key="m.id">
-                    <strong>{{ m.name }}</strong> — Role: {{ m.role }}, Department: {{ m.department }}
-                  </li>
-                  <li v-if="liveSameNameMatches.length > 3" class="italic">
-                    ...and {{ liveSameNameMatches.length - 3 }} more matching account(s)
-                  </li>
-                </ul>
               </div>
             </section>
 
@@ -232,7 +237,8 @@ function normalizeUserIdentityName(firstName, middleName, lastName, fallbackName
     .map((p) => String(p || '').trim())
     .filter(Boolean)
     .join(' ');
-  const base = joined || String(fallbackName || '').trim();
+  const base = (joined || String(fallbackName || '').trim())
+    .replace(/^(dr\.?|mr\.?|mrs\.?|ms\.?)\s+/i, '');
   return base.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
@@ -289,6 +295,8 @@ const liveSameNameMatches = computed(() => {
   if (!firstClean || !lastClean) return [];
 
   const targetName = normalizeUserIdentityName(form.value.firstName, form.value.middleName, form.value.lastName);
+  const targetRole = normalizeTextValue(form.value.role);
+  const targetDept = normalizeTextValue(form.value.department);
   if (!targetName) return [];
 
   if (props.userToEdit) {
@@ -298,7 +306,9 @@ const liveSameNameMatches = computed(() => {
       props.userToEdit.lastName,
       props.userToEdit.name
     );
-    if (targetName === origName) return [];
+    const origRole = normalizeTextValue(props.userToEdit.role);
+    const origDept = normalizeTextValue(props.userToEdit.department);
+    if (targetName === origName && targetRole === origRole && targetDept === origDept) return [];
   }
 
   const matches = [];
@@ -321,6 +331,12 @@ const liveSameNameMatches = computed(() => {
     }
   }
   return matches;
+});
+
+const hasSameRoleDifferentDeptMatch = computed(() => {
+  const targetRole = normalizeTextValue(form.value.role);
+  if (!targetRole || liveSameNameMatches.value.length === 0) return false;
+  return liveSameNameMatches.value.some((m) => normalizeTextValue(m.role) === targetRole);
 });
 
 function formatSameNameUserDetails(matches) {
