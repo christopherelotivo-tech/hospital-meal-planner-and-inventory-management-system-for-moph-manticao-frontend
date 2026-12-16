@@ -43,7 +43,12 @@
         </div>
         
         <!-- Scrollable Form Body -->
-        <div class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-gray-50/30 custom-scrollbar">
+        <div ref="formBodyRef" class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-gray-50/30 custom-scrollbar">
+          <!-- Error Message (matches User Management duplicate/validation feedback) -->
+          <div v-if="errorMessage" class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start space-x-3">
+            <span class="text-red-600 font-bold shrink-0">Error:</span>
+            <span class="text-red-700 text-sm font-medium leading-relaxed">{{ errorMessage }}</span>
+          </div>
           <form id="admitForm" @submit.prevent="handleSubmit" class="space-y-8">
             
             <!-- Personal Information -->
@@ -67,8 +72,8 @@
                   <input v-model="form.lastName" @input="form.lastName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dela Cruz" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Date of Birth</label>
-                  <input v-model="form.dob" type="date" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
+                  <label class="block text-xs font-semibold text-gray-700 mb-1.5">Date of Birth <span v-if="!patientToEdit" class="text-red-500">*</span></label>
+                  <input v-model="form.dob" type="date" :required="!patientToEdit" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Age <span class="text-red-500">*</span></label>
@@ -90,6 +95,11 @@
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Complete Address</label>
                   <textarea v-model="form.address" @input="form.address = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" rows="2" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="123 Street Name, Barangay, City, Province"></textarea>
                 </div>
+              </div>
+              <!-- Instant Duplicate Identity Warning (Full Name + Birthdate + Gender) -->
+              <div v-if="liveDuplicateWarning" class="mt-4 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start space-x-2.5 text-xs text-red-800">
+                <span class="font-bold text-red-600 shrink-0">Duplicate Patient:</span>
+                <span class="font-medium leading-relaxed">{{ liveDuplicateWarning }}</span>
               </div>
             </section>
 
@@ -617,6 +627,72 @@ const emit = defineEmits(['close', 'admitted', 'updated']);
 const dataStore = useDataStore();
 
 const isSubmitting = ref(false);
+const errorMessage = ref('');
+const formBodyRef = ref(null);
+
+function normalizeIdentityName(firstName, middleName, lastName, fallbackFullName = '') {
+  const joined = [firstName, middleName, lastName]
+    .map((p) => String(p || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  const base = joined || String(fallbackFullName || '').trim();
+  return base.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function normalizeIdentityDob(dob) {
+  const str = String(dob || '').trim();
+  if (!str) return '';
+  return str.slice(0, 10);
+}
+
+const liveDuplicateWarning = computed(() => {
+  const targetName = normalizeIdentityName(form.value.firstName, form.value.middleName, form.value.lastName);
+  const targetDob = normalizeIdentityDob(form.value.dob);
+  const targetGender = String(form.value.gender || '').trim().toLowerCase();
+
+  if (!targetName || !targetDob || !targetGender) return '';
+
+  // In edit mode, allow saving unrelated changes on legacy records unless the identity fields themselves were changed
+  if (props.patientToEdit) {
+    const origName = normalizeIdentityName(
+      props.patientToEdit.firstName,
+      props.patientToEdit.middleName,
+      props.patientToEdit.lastName,
+      props.patientToEdit.name
+    );
+    const origDob = normalizeIdentityDob(props.patientToEdit.dob);
+    const origGender = String(props.patientToEdit.gender || '').trim().toLowerCase();
+    if (targetName === origName && targetDob === origDob && targetGender === origGender) {
+      return '';
+    }
+  }
+
+  const allKnownPatients = [
+    ...(dataStore.patients || []),
+    ...(dataStore.outpatientHistory || [])
+  ];
+
+  const match = allKnownPatients.find((p) => {
+    if (!p) return false;
+    if (props.patientToEdit && String(p.id) === String(props.patientToEdit.id)) return false;
+    const pName = normalizeIdentityName(p.firstName, p.middleName, p.lastName, p.name);
+    const pDob = normalizeIdentityDob(p.dob);
+    const pGender = String(p.gender || '').trim().toLowerCase();
+    return pName === targetName && pDob === targetDob && pGender === targetGender;
+  });
+
+  if (!match) return '';
+
+  const displayName = [form.value.firstName, form.value.middleName, form.value.lastName]
+    .map((s) => String(s || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  const isDischarged = String(match.status || '').toLowerCase() === 'discharged';
+
+  return isDischarged
+    ? `A patient record for "${displayName}" (Birthdate: ${targetDob}, Gender: ${form.value.gender}) already exists as Discharged. Please use 'Ready for Readmission' under Records and Patient History instead of creating a duplicate record.`
+    : `A patient record for "${displayName}" (Birthdate: ${targetDob}, Gender: ${form.value.gender}) already exists and is currently admitted. Duplicate patient registrations are not allowed.`;
+});
 
 onMounted(async () => {
   if (!dataStore.wards || dataStore.wards.length === 0) {
@@ -627,6 +703,7 @@ onMounted(async () => {
 
 // Watch modal visibility to refresh admissionDate to exact current time when opening for new patient
 watch(() => props.show, (isOpen) => {
+  errorMessage.value = '';
   if (isOpen) {
     if (!dataStore.medicalTerms.diagnoses || dataStore.medicalTerms.diagnoses.length === 0) {
       dataStore.fetchMedicalTerms();
@@ -807,8 +884,30 @@ watch(() => form.value.dob, (newDob) => {
   form.value.age = age >= 0 ? age : 0;
 });
 
+// Clear top-level error message when user edits patient identity fields
+watch(
+  [() => form.value.firstName, () => form.value.middleName, () => form.value.lastName, () => form.value.dob, () => form.value.gender],
+  () => {
+    if (errorMessage.value) errorMessage.value = '';
+  }
+);
+
 async function handleSubmit() {
+  errorMessage.value = '';
   if (!form.value.gender) return;
+
+  if (!props.patientToEdit && !String(form.value.dob || '').trim()) {
+    errorMessage.value = 'Date of Birth is required to prevent duplicate patient records.';
+    formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  if (liveDuplicateWarning.value) {
+    errorMessage.value = liveDuplicateWarning.value;
+    formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+    toast.error('Duplicate Patient Detected', liveDuplicateWarning.value);
+    return;
+  }
 
   if (!props.patientToEdit) {
     if (!String(form.value.chiefComplaint || '').trim()) {
@@ -910,11 +1009,24 @@ async function handleSubmit() {
     emit('close');
   } catch (error) {
     console.error("Error saving patient:", error);
+    const fieldErrors = error?.response?.data?.errors;
+    const firstFieldError = fieldErrors
+      ? Object.values(fieldErrors).flat().find(Boolean)
+      : '';
+    const serverMsg = firstFieldError || error?.response?.data?.message || '';
+    const isDuplicate = Boolean(error?.response?.data?.duplicate_patient_id) ||
+      (fieldErrors && Array.isArray(fieldErrors.duplicate) && fieldErrors.duplicate.length > 0);
+
+    errorMessage.value = serverMsg || (props.patientToEdit
+      ? 'Unable to update the patient information. Please try again.'
+      : 'Unable to admit the patient. Please try again.');
+    formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+
     toast.error(
-      props.patientToEdit ? 'Patient Information Update Failed' : 'Patient Admission Failed',
-      props.patientToEdit
-        ? 'Unable to update the patient information. Please try again.'
-        : 'Unable to admit the patient. Please try again.'
+      isDuplicate
+        ? 'Duplicate Patient Detected'
+        : (props.patientToEdit ? 'Patient Information Update Failed' : 'Patient Admission Failed'),
+      errorMessage.value
     );
   } finally {
     isSubmitting.value = false;

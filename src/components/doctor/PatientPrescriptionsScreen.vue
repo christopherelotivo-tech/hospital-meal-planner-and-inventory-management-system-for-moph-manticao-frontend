@@ -2041,8 +2041,8 @@ async function savePatientDetails() {
       };
     }
     showToast({
-      title: 'Patient Information Update Failed',
-      message: 'Unable to save the updated patient information. Please try again.',
+      title: e?.response?.data?.duplicate_patient_id ? 'Duplicate Patient Detected' : 'Patient Information Update Failed',
+      message: e?.response?.data?.message || 'Unable to save the updated patient information. Please try again.',
       variant: 'error'
     });
   } finally {
