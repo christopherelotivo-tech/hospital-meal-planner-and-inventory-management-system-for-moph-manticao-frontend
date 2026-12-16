@@ -31,13 +31,13 @@
         </div>
         
         <!-- Scrollable Form Body -->
-        <div class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-gray-50/30 custom-scrollbar">
+        <div ref="formBodyRef" class="px-6 md:px-8 py-6 overflow-y-auto flex-1 bg-gray-50/30 custom-scrollbar">
           <!-- Error Message -->
-          <div v-if="errorMessage" class="mb-6 p-4 rounded-xl bg-red-50 border border-red-100 flex items-start space-x-3">
-            <span class="text-red-500 font-bold">Error:</span>
-            <span class="text-red-700 text-sm font-medium">{{ errorMessage }}</span>
+          <div v-if="errorMessage" class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start space-x-3">
+            <span class="text-red-600 font-bold shrink-0">Error:</span>
+            <span class="text-red-700 text-sm font-medium leading-relaxed">{{ errorMessage }}</span>
           </div>
-          <form id="userForm" @submit.prevent="handleSubmit" class="space-y-8">
+          <form id="userForm" @submit.prevent="handleSubmit(false)" class="space-y-8">
             
             <!-- Personal Information -->
             <section>
@@ -120,6 +120,29 @@
                   <input v-model="form.contactNumber" @input="form.contactNumber = $event.target.value.replace(/[^0-9]/g, '')" type="text" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="09123456789" />
                 </div>
               </div>
+              <!-- Tier 1: Hard Block — Exact Duplicate User (Full Name + Role + Department) -->
+              <div v-if="liveExactDuplicateWarning" class="mt-4 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start space-x-2.5 text-xs text-red-800">
+                <span class="font-bold text-red-600 shrink-0">Duplicate User:</span>
+                <span class="font-medium leading-relaxed">{{ liveExactDuplicateWarning }}</span>
+              </div>
+              <!-- Tier 2: Soft Warning — Same Full Name (Different Role or Department) -->
+              <div v-else-if="liveSameNameMatches.length > 0" class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                <div class="flex items-start space-x-2">
+                  <span class="font-bold text-amber-700 shrink-0">Possible Duplicate Name:</span>
+                  <span class="font-medium leading-relaxed">
+                    {{ liveSameNameMatches.length === 1 ? 'An existing user account has' : `${liveSameNameMatches.length} existing user accounts have` }}
+                    the same full name under a different role or department. You will be asked to confirm before saving.
+                  </span>
+                </div>
+                <ul class="pl-4 list-disc space-y-0.5 text-[11px] text-amber-800">
+                  <li v-for="m in liveSameNameMatches.slice(0, 3)" :key="m.id">
+                    <strong>{{ m.name }}</strong> — Role: {{ m.role }}, Department: {{ m.department }}
+                  </li>
+                  <li v-if="liveSameNameMatches.length > 3" class="italic">
+                    ...and {{ liveSameNameMatches.length - 3 }} more matching account(s)
+                  </li>
+                </ul>
+              </div>
             </section>
 
             <!-- Account Credentials -->
@@ -178,6 +201,7 @@
 
 import { ref, watch, computed, nextTick } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useDialog } from '@/composables/useDialog';
 import { UserPlus, X, Save, KeyRound, Camera, Printer } from 'lucide-vue-next';
 import RoleDepartmentSelect from '@/components/common/RoleDepartmentSelect.vue';
 
@@ -194,12 +218,119 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'saved', 'toast']);
 const dataStore = useDataStore();
+const dialog = useDialog();
 
 const passwordResetSent = ref(false);
 const loading = ref(false);
 const errorMessage = ref('');
+const formBodyRef = ref(null);
 const departmentsLoading = ref(false);
 const suppressRoleDepartmentReset = ref(false);
+
+function normalizeUserIdentityName(firstName, middleName, lastName, fallbackName = '') {
+  const joined = [firstName, middleName, lastName]
+    .map((p) => String(p || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  const base = joined || String(fallbackName || '').trim();
+  return base.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function normalizeTextValue(val) {
+  return String(val || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+const liveExactDuplicateWarning = computed(() => {
+  const firstClean = String(form.value.firstName || '').trim();
+  const lastClean = String(form.value.lastName || '').trim();
+  const targetName = normalizeUserIdentityName(form.value.firstName, form.value.middleName, form.value.lastName);
+  const targetRole = normalizeTextValue(form.value.role);
+  const targetDept = normalizeTextValue(form.value.department);
+
+  if (!firstClean || !lastClean || !targetName || !targetRole) return '';
+
+  if (props.userToEdit) {
+    const origName = normalizeUserIdentityName(
+      props.userToEdit.firstName,
+      props.userToEdit.middleName,
+      props.userToEdit.lastName,
+      props.userToEdit.name
+    );
+    const origRole = normalizeTextValue(props.userToEdit.role);
+    const origDept = normalizeTextValue(props.userToEdit.department);
+    if (targetName === origName && targetRole === origRole && targetDept === origDept) {
+      return '';
+    }
+  }
+
+  const match = (dataStore.users || []).find((u) => {
+    if (!u) return false;
+    if (props.userToEdit && String(u.id) === String(props.userToEdit.id)) return false;
+    const uName = normalizeUserIdentityName(u.firstName, u.middleName, u.lastName, u.name);
+    const uRole = normalizeTextValue(u.role);
+    const uDept = normalizeTextValue(u.department);
+    return uName === targetName && uRole === targetRole && uDept === targetDept;
+  });
+
+  if (!match) return '';
+
+  const displayName = [form.value.firstName, form.value.middleName, form.value.lastName]
+    .map((s) => String(s || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  const deptLabel = String(form.value.department || '').trim() || 'None';
+  return `A user account for "${displayName}" (Role: ${form.value.role}, Department: ${deptLabel}) already exists. Duplicate user accounts with the same full name, role, and department are not allowed.`;
+});
+
+const liveSameNameMatches = computed(() => {
+  if (liveExactDuplicateWarning.value) return [];
+  const firstClean = String(form.value.firstName || '').trim();
+  const lastClean = String(form.value.lastName || '').trim();
+  if (!firstClean || !lastClean) return [];
+
+  const targetName = normalizeUserIdentityName(form.value.firstName, form.value.middleName, form.value.lastName);
+  if (!targetName) return [];
+
+  if (props.userToEdit) {
+    const origName = normalizeUserIdentityName(
+      props.userToEdit.firstName,
+      props.userToEdit.middleName,
+      props.userToEdit.lastName,
+      props.userToEdit.name
+    );
+    if (targetName === origName) return [];
+  }
+
+  const matches = [];
+  for (const u of dataStore.users || []) {
+    if (!u) continue;
+    if (props.userToEdit && String(u.id) === String(props.userToEdit.id)) continue;
+    const uName = normalizeUserIdentityName(u.firstName, u.middleName, u.lastName, u.name);
+    if (uName === targetName) {
+      const displayName = [u.firstName, u.middleName, u.lastName]
+        .map((s) => String(s || '').trim())
+        .filter(Boolean)
+        .join(' ') || u.name || 'User';
+      matches.push({
+        id: u.id,
+        name: displayName,
+        role: u.role || 'N/A',
+        department: String(u.department || '').trim() || 'None',
+        email: u.email || ''
+      });
+    }
+  }
+  return matches;
+});
+
+function formatSameNameUserDetails(matches) {
+  const summary = (matches || [])
+    .slice(0, 3)
+    .map((m) => `${m.name} (Role: ${m.role || 'N/A'}, Department: ${m.department || 'None'})`)
+    .join('; ');
+  const extra = matches && matches.length > 3 ? ` (+${matches.length - 3} more)` : '';
+  return summary + extra;
+}
 
 function parseNameParts(fullName) {
   if (!fullName) return { first: '', middle: '', last: '' };
@@ -363,17 +494,50 @@ watch(
   { immediate: true }
 );
 
-async function handleSubmit() {
+watch(
+  [() => form.value.firstName, () => form.value.middleName, () => form.value.lastName, () => form.value.role, () => form.value.department, () => form.value.username, () => form.value.email],
+  () => {
+    if (errorMessage.value) errorMessage.value = '';
+  }
+);
+
+async function handleSubmit(confirmDuplicateName = false) {
+  let isConfirmedSameName = confirmDuplicateName === true;
   const fullName = [form.value.firstName, form.value.middleName, form.value.lastName].filter(Boolean).join(' ');
   form.value.name = fullName;
 
   if (!form.value.firstName || !form.value.lastName || !form.value.role || !form.value.email || !form.value.username) return;
 
-  // Block submission if passwords mismatch when creating a new user
-  if (false) return; // Removed passwordMismatch check
+  errorMessage.value = '';
+
+  // Tier 1: Hard Block — Exact Duplicate User (Full Name + Role + Department)
+  if (liveExactDuplicateWarning.value) {
+    errorMessage.value = liveExactDuplicateWarning.value;
+    formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+    emit('toast', {
+      title: 'Duplicate User Detected',
+      message: liveExactDuplicateWarning.value,
+      variant: 'error'
+    });
+    return;
+  }
+
+  // Tier 2: Soft Warning + Confirm — Same Full Name (Different Role or Department)
+  if (!isConfirmedSameName && liveSameNameMatches.value.length > 0) {
+    const confirmed = await dialog.confirm({
+      title: 'Possible Duplicate User Name',
+      message: `A user account with the same full name already exists under a different role or department: ${formatSameNameUserDetails(liveSameNameMatches.value)}.`,
+      description: 'Please confirm that this is a different staff member or an intentional secondary role account before saving.',
+      confirmText: props.userToEdit ? 'Yes, Save Changes' : 'Yes, Create Account',
+      cancelText: 'Cancel & Review',
+      variant: 'warning',
+      showConfirmIcon: true
+    });
+    if (!confirmed) return;
+    isConfirmedSameName = true;
+  }
 
   loading.value = true;
-  errorMessage.value = '';
 
   const userData = {
     firstName: form.value.firstName,
@@ -385,7 +549,8 @@ async function handleSubmit() {
     department: form.value.department,
     contactNumber: form.value.contactNumber,
     email: form.value.email,
-    photo: form.value.photo
+    photo: form.value.photo,
+    confirmDuplicateName: isConfirmedSameName
   };
 
   if (!props.userToEdit) {
@@ -416,14 +581,41 @@ async function handleSubmit() {
     }
     emit('close');
   } catch (e) {
-    if (e.response && e.response.status === 422) {
-      errorMessage.value = Object.values(e.response.data.errors).flat().join(' ');
+    // Handle backend Tier-2 soft confirmation (HTTP 409)
+    if (e?.response?.status === 409 && e?.response?.data?.requires_confirmation && !isConfirmedSameName) {
+      loading.value = false;
+      const matches = Array.isArray(e.response.data.matching_users) ? e.response.data.matching_users : [];
+      const confirmMsg = matches.length > 0
+        ? `A user account with the same full name already exists: ${formatSameNameUserDetails(matches)}.`
+        : (e.response.data.message || 'A user account with the same full name already exists.');
+      const confirmed = await dialog.confirm({
+        title: 'Possible Duplicate User Name',
+        message: confirmMsg,
+        description: 'Please confirm that this is a different staff member or an intentional secondary role account before saving.',
+        confirmText: props.userToEdit ? 'Yes, Save Changes' : 'Yes, Create Account',
+        cancelText: 'Cancel & Review',
+        variant: 'warning',
+        showConfirmIcon: true
+      });
+      if (confirmed) {
+        await handleSubmit(true);
+      }
+      return;
+    }
+
+    const isDuplicateUser = Boolean(e?.response?.data?.duplicate_user_id) ||
+      (e?.response?.data?.errors && Array.isArray(e.response.data.errors.duplicate) && e.response.data.errors.duplicate.length > 0);
+    if (e.response && e.response.status === 422 && e.response.data?.errors) {
+      errorMessage.value = Array.from(new Set(Object.values(e.response.data.errors).flat().filter(Boolean))).join(' ');
     } else {
       errorMessage.value = e.response?.data?.message || 'Failed to save user. Please check your connection.';
     }
+    formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
     emit('toast', {
-      title: props.userToEdit ? 'User Account Update Failed' : 'User Account Creation Failed',
-      message: 'Unable to save the user account. Please review the details and try again.',
+      title: isDuplicateUser
+        ? 'Duplicate User Detected'
+        : (props.userToEdit ? 'User Account Update Failed' : 'User Account Creation Failed'),
+      message: errorMessage.value || 'Unable to save the user account. Please review the details and try again.',
       variant: 'error'
     });
   } finally {

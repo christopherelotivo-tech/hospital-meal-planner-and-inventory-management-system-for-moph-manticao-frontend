@@ -1736,7 +1736,8 @@ export const useDataStore = defineStore('data', () => {
         department: userData.department,
         contact_number: userData.contactNumber,
         photo: userData.photo,
-        force_password_change: true
+        force_password_change: true,
+        confirm_duplicate_name: Boolean(userData.confirmDuplicateName || userData.confirm_duplicate_name)
       };
       const response = await api.post('/users', payload);
       const mappedUser = upsertUserRecord(response.data);
@@ -1770,6 +1771,9 @@ export const useDataStore = defineStore('data', () => {
       }
       if (updates.forcePasswordChange !== undefined) {
         payload.force_password_change = updates.forcePasswordChange;
+      }
+      if (updates.confirmDuplicateName || updates.confirm_duplicate_name) {
+        payload.confirm_duplicate_name = true;
       }
 
       const res = await api.put(`/users/${id}`, payload);
