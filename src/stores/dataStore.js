@@ -1007,7 +1007,8 @@ export const useDataStore = defineStore('data', () => {
         ward: patient.ward || null,
         dietary_restrictions: patient.dietaryRestrictions || patient.dietary_restrictions || '',
         other_allergies: patient.otherAllergies || patient.allergies || '',
-        status: dbStatus
+        status: dbStatus,
+        confirm_duplicate_name: Boolean(patient.confirmDuplicateName || patient.confirm_duplicate_name)
       };
 
       const response = await api.post('/patients', payload);
@@ -1050,6 +1051,9 @@ export const useDataStore = defineStore('data', () => {
       if (updates.dob !== undefined) payload.dob = updates.dob || null;
       if (updates.age !== undefined) payload.age = parseInt(updates.age || 0);
       if (updates.gender !== undefined) payload.gender = updates.gender;
+      if (updates.confirmDuplicateName || updates.confirm_duplicate_name) {
+        payload.confirm_duplicate_name = true;
+      }
       if (updates.contactNumber !== undefined) payload.contact_number = updates.contactNumber || null;
       if (updates.address !== undefined) payload.address = updates.address || null;
       if (updates.physician !== undefined) payload.physician = updates.physician || null;

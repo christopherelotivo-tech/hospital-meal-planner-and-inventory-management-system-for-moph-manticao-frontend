@@ -2032,6 +2032,57 @@ async function savePatientDetails() {
       variant: 'success'
     });
   } catch (e) {
+    if (e?.response?.status === 409 && e?.response?.data?.requires_confirmation) {
+      isSavingPatient.value = false;
+      const confirmed = await useDialog().confirm({
+        title: 'Possible Duplicate Patient Name',
+        message: e.response.data.message || 'A patient with the same full name already exists with a different birthdate or gender.',
+        description: 'Please confirm that this is a different individual before saving.',
+        confirmText: 'Yes, Save Anyway',
+        cancelText: 'Cancel',
+        variant: 'warning',
+        showConfirmIcon: true
+      });
+      if (confirmed) {
+        isSavingPatient.value = true;
+        try {
+          const retryRecord = await dataStore.updatePatient(targetPatientId, {
+            ...clinicalUpdates,
+            firstName: trimmedFirstName,
+            middleName: trimmedMiddleName,
+            lastName: trimmedLastName,
+            confirmDuplicateName: true
+          });
+          const refreshedPatient = dataStore.patients.find((p) => p.id === targetPatientId);
+          if (refreshedPatient) {
+            selectedPatient.value = refreshedPatient;
+            hydratePatientForm(refreshedPatient);
+          }
+          const savedFullName =
+            buildFullNameFromRecord(retryRecord, refreshedPatient) ||
+            [trimmedFirstName, trimmedMiddleName, trimmedLastName].filter(Boolean).join(' ');
+          isEditingPatient.value = false;
+          showToast({
+            title: 'Patient Information Updated Successfully',
+            message: `The patient information for ${savedFullName} has been successfully updated and saved.`,
+            variant: 'success'
+          });
+          return;
+        } catch (retryErr) {
+          console.error('Failed to confirm patient name update:', retryErr);
+          showToast({
+            title: 'Patient Information Update Failed',
+            message: retryErr?.response?.data?.message || 'Unable to save the updated patient information. Please try again.',
+            variant: 'error'
+          });
+          return;
+        } finally {
+          isSavingPatient.value = false;
+        }
+      }
+      return;
+    }
+
     console.error('Failed to update patient details:', e);
     const fieldErrors = e?.response?.data?.errors;
     if (fieldErrors) {

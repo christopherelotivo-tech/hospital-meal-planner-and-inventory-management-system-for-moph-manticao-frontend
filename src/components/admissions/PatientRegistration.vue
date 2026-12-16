@@ -49,7 +49,7 @@
             <span class="text-red-600 font-bold shrink-0">Error:</span>
             <span class="text-red-700 text-sm font-medium leading-relaxed">{{ errorMessage }}</span>
           </div>
-          <form id="admitForm" @submit.prevent="handleSubmit" class="space-y-8">
+          <form id="admitForm" @submit.prevent="handleSubmit(false)" class="space-y-8">
             
             <!-- Personal Information -->
             <section>
@@ -96,10 +96,28 @@
                   <textarea v-model="form.address" @input="form.address = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" rows="2" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="123 Street Name, Barangay, City, Province"></textarea>
                 </div>
               </div>
-              <!-- Instant Duplicate Identity Warning (Full Name + Birthdate + Gender) -->
+              <!-- Tier 1: Hard Block — Exact Duplicate Identity (Full Name + Birthdate + Gender) -->
               <div v-if="liveDuplicateWarning" class="mt-4 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start space-x-2.5 text-xs text-red-800">
                 <span class="font-bold text-red-600 shrink-0">Duplicate Patient:</span>
                 <span class="font-medium leading-relaxed">{{ liveDuplicateWarning }}</span>
+              </div>
+              <!-- Tier 2: Soft Warning — Same Full Name (Different Birthdate or Gender) -->
+              <div v-else-if="liveSameNameMatches.length > 0" class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                <div class="flex items-start space-x-2">
+                  <span class="font-bold text-amber-700 shrink-0">Possible Duplicate Name:</span>
+                  <span class="font-medium leading-relaxed">
+                    {{ liveSameNameMatches.length === 1 ? 'An existing patient record has' : `${liveSameNameMatches.length} existing patient records have` }}
+                    the same full name with a different birthdate or gender. If this is a different person, you will be asked to confirm before saving.
+                  </span>
+                </div>
+                <ul class="pl-4 list-disc space-y-0.5 text-[11px] text-amber-800">
+                  <li v-for="m in liveSameNameMatches.slice(0, 3)" :key="m.id">
+                    <strong>{{ m.name }}</strong> — Birthdate: {{ m.dob || 'N/A' }}, Gender: {{ m.gender || 'N/A' }} ({{ m.status }})
+                  </li>
+                  <li v-if="liveSameNameMatches.length > 3" class="italic">
+                    ...and {{ liveSameNameMatches.length - 3 }} more matching record(s)
+                  </li>
+                </ul>
               </div>
             </section>
 
@@ -694,6 +712,71 @@ const liveDuplicateWarning = computed(() => {
     : `A patient record for "${displayName}" (Birthdate: ${targetDob}, Gender: ${form.value.gender}) already exists and is currently admitted. Duplicate patient registrations are not allowed.`;
 });
 
+const liveSameNameMatches = computed(() => {
+  if (liveDuplicateWarning.value) return [];
+  const firstClean = String(form.value.firstName || '').trim();
+  const lastClean = String(form.value.lastName || '').trim();
+  if (!firstClean || !lastClean) return [];
+
+  const targetName = normalizeIdentityName(form.value.firstName, form.value.middleName, form.value.lastName);
+  if (!targetName) return [];
+
+  // In edit mode, only warn if the Full Name itself was changed
+  if (props.patientToEdit) {
+    const origName = normalizeIdentityName(
+      props.patientToEdit.firstName,
+      props.patientToEdit.middleName,
+      props.patientToEdit.lastName,
+      props.patientToEdit.name
+    );
+    if (targetName === origName) return [];
+  }
+
+  const allKnownPatients = [
+    ...(dataStore.patients || []),
+    ...(dataStore.outpatientHistory || [])
+  ];
+
+  const seenIds = new Set();
+  const matches = [];
+  for (const p of allKnownPatients) {
+    if (!p) continue;
+    const pid = String(p.id);
+    if (seenIds.has(pid)) continue;
+    if (props.patientToEdit && pid === String(props.patientToEdit.id)) continue;
+
+    const pName = normalizeIdentityName(p.firstName, p.middleName, p.lastName, p.name);
+    if (pName === targetName) {
+      seenIds.add(pid);
+      const displayName = [p.firstName, p.middleName, p.lastName]
+        .map((s) => String(s || '').trim())
+        .filter(Boolean)
+        .join(' ') || p.name || 'Patient';
+      const rawStatus = String(p.status || 'Admitted');
+      const normalizedStatus = rawStatus.toLowerCase() === 'active'
+        ? 'Admitted'
+        : rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).toLowerCase();
+      matches.push({
+        id: p.id,
+        name: displayName,
+        dob: normalizeIdentityDob(p.dob) || 'N/A',
+        gender: p.gender || 'N/A',
+        status: normalizedStatus
+      });
+    }
+  }
+  return matches;
+});
+
+function formatSameNameConfirmDetails(matches) {
+  const summary = (matches || [])
+    .slice(0, 3)
+    .map((m) => `${m.name} (Birthdate: ${m.dob || 'N/A'}, Gender: ${m.gender || 'N/A'} — ${m.status || 'Existing'})`)
+    .join('; ');
+  const extra = matches && matches.length > 3 ? ` (+${matches.length - 3} more)` : '';
+  return summary + extra;
+}
+
 onMounted(async () => {
   if (!dataStore.wards || dataStore.wards.length === 0) {
     await dataStore.fetchWards();
@@ -892,7 +975,8 @@ watch(
   }
 );
 
-async function handleSubmit() {
+async function handleSubmit(confirmDuplicateName = false) {
+  let isConfirmedSameName = confirmDuplicateName === true;
   errorMessage.value = '';
   if (!form.value.gender) return;
 
@@ -907,6 +991,20 @@ async function handleSubmit() {
     formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
     toast.error('Duplicate Patient Detected', liveDuplicateWarning.value);
     return;
+  }
+
+  if (!isConfirmedSameName && liveSameNameMatches.value.length > 0) {
+    const confirmed = await dialog.confirm({
+      title: 'Possible Duplicate Patient Name',
+      message: `A patient with the same full name already exists with a different birthdate or gender: ${formatSameNameConfirmDetails(liveSameNameMatches.value)}.`,
+      description: 'Please confirm that this is a different individual before proceeding. If this is the same discharged patient returning, cancel and use "Ready for Readmission" instead.',
+      confirmText: props.patientToEdit ? 'Yes, Save as Different Patient' : 'Yes, Admit as Different Patient',
+      cancelText: 'Cancel & Review',
+      variant: 'warning',
+      showConfirmIcon: true
+    });
+    if (!confirmed) return;
+    isConfirmedSameName = true;
   }
 
   if (!props.patientToEdit) {
@@ -962,7 +1060,8 @@ async function handleSubmit() {
         allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
         age: form.value.age || 0,
         height: form.value.height || undefined,
-        weight: form.value.weight || undefined
+        weight: form.value.weight || undefined,
+        confirmDuplicateName: isConfirmedSameName
       };
 
       const savedRecord = await dataStore.updatePatient(props.patientToEdit.id, editPayload);
@@ -985,7 +1084,8 @@ async function handleSubmit() {
         allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
         age: form.value.age || 0,
         height: form.value.height || undefined,
-        weight: form.value.weight || undefined
+        weight: form.value.weight || undefined,
+        confirmDuplicateName: isConfirmedSameName
       };
 
       const newPatient = {
@@ -1008,6 +1108,28 @@ async function handleSubmit() {
     resetForm();
     emit('close');
   } catch (error) {
+    // Handle backend Tier-2 soft confirmation (HTTP 409) for same-name matches (including Discharged records not loaded in active list)
+    if (error?.response?.status === 409 && error?.response?.data?.requires_confirmation && !isConfirmedSameName) {
+      isSubmitting.value = false;
+      const matches = Array.isArray(error.response.data.matching_patients) ? error.response.data.matching_patients : [];
+      const confirmMsg = matches.length > 0
+        ? `A patient with the same full name already exists in hospital records: ${formatSameNameConfirmDetails(matches)}.`
+        : (error.response.data.message || 'A patient with the same full name already exists.');
+      const confirmed = await dialog.confirm({
+        title: 'Possible Duplicate Patient Name',
+        message: confirmMsg,
+        description: 'Please confirm that this is a different individual before proceeding. If this is the same discharged patient returning, cancel and use "Ready for Readmission" instead.',
+        confirmText: props.patientToEdit ? 'Yes, Save as Different Patient' : 'Yes, Admit as Different Patient',
+        cancelText: 'Cancel & Review',
+        variant: 'warning',
+        showConfirmIcon: true
+      });
+      if (confirmed) {
+        await handleSubmit(true);
+      }
+      return;
+    }
+
     console.error("Error saving patient:", error);
     const fieldErrors = error?.response?.data?.errors;
     const firstFieldError = fieldErrors
