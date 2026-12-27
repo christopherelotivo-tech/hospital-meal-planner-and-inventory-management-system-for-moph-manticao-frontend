@@ -1,3 +1,4 @@
+import autoTable from 'jspdf-autotable';
 import {
   authorizePdfExport,
   buildPdfFilename,
@@ -230,247 +231,431 @@ export async function exportUserCredentialsPdf({
   });
 }
 
+// Shared clean black-and-white official hospital header for Dietary Reports (V2 Simple Format)
+function drawSimpleHospitalReportHeader(doc, sealDataUrl, { agencyLine, reportTitle, monthLabel }) {
+  const pageW = doc.internal.pageSize.getWidth();
+  const margin = 16;
+
+  if (sealDataUrl) {
+    doc.addImage(sealDataUrl, 'PNG', margin, 12, 20, 20);
+  }
+
+  const cx = pageW / 2;
+  doc.setTextColor(0, 0, 0);
+  doc.setFont('DejaVuSans', 'normal');
+  doc.setFontSize(8.2);
+  doc.text('Republic of the Philippines', cx, 15.5, { align: 'center' });
+
+  doc.setFont('DejaVuSans', 'bold');
+  doc.setFontSize(8.6);
+  doc.text(agencyLine, cx, 19.5, { align: 'center' });
+
+  doc.setFontSize(10.5);
+  doc.text('MISAMIS ORIENTAL PROVINCIAL HOSPITAL – MANTICAO', cx, 24, { align: 'center' });
+
+  doc.setFont('DejaVuSans', 'normal');
+  doc.setFontSize(8);
+  doc.text('Manticao, Misamis Oriental • Dietary Department', cx, 28, { align: 'center' });
+
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.6);
+  doc.line(margin, 34, pageW - margin, 34);
+
+  doc.setFont('DejaVuSans', 'bold');
+  doc.setFontSize(11.5);
+  doc.text(reportTitle, cx, 42, { align: 'center' });
+
+  doc.setFont('DejaVuSans', 'normal');
+  doc.setFontSize(8.8);
+  doc.text(`For the Month of ${monthLabel}`, cx, 47, { align: 'center' });
+
+  return 53;
+}
+
 // ---------------------------------------------------------------------------
-// 3. Dietitian — Provincial Capitol Report
+// 3. Dietitian — Monthly Food Expense Report (Provincial Capitol)
 // ---------------------------------------------------------------------------
 export async function exportProvincialReportPdf({
   reportPeriod,
   currentMonth,
+  printedDate,
   totalExpenditure,
   categories,
-  logs,
+  itemizedRows = [],
+  logs = [],
+  budgetSummary = {},
   preparedBy
 }) {
   await authorizePdfExport('provincial-capitol-report');
 
   const { doc, sealDataUrl } = await createHospitalPdf({ orientation: 'portrait' });
-  let y = drawLetterhead(doc, sealDataUrl, {
-    line2: 'PROVINCE OF MISAMIS ORIENTAL',
-    line3: 'MISAMIS ORIENTAL PROVINCIAL HOSPITAL – MANTICAO',
-    line4: 'Manticao, Misamis Oriental',
-    accentColor: [30, 58, 138],
-    subAccentColor: [37, 99, 235]
+  const pageW = doc.internal.pageSize.getWidth();
+  const margin = 16;
+  const contentW = pageW - margin * 2;
+
+  const dailyCap = Number(budgetSummary.dailyBudgetLimit ?? 150);
+  const patientDays = Number(budgetSummary.patientDays ?? 0);
+  const allocatedBudget = Number(budgetSummary.allocatedBudget ?? 0);
+  const totalSpent = Number(budgetSummary.totalSpent ?? totalExpenditure ?? 0);
+  const remainingBudget = Number(budgetSummary.remainingBudget ?? (allocatedBudget - totalSpent));
+  const datePrintedLabel = printedDate || new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const dietitianName = preparedBy || 'Hospital Dietitian';
+
+  let y = drawSimpleHospitalReportHeader(doc, sealDataUrl, {
+    agencyLine: 'PROVINCE OF MISAMIS ORIENTAL',
+    reportTitle: 'MONTHLY FOOD EXPENSE REPORT',
+    monthLabel: currentMonth
   });
 
-  y = drawDocumentTitle(
-    doc,
-    'Monthly Report of Dietary Expenses and Purchases',
-    `For the month of: ${currentMonth}`,
-    y
-  );
-
-  // Summary Metrics Box
-  y = drawKpiRow(doc, [
-    {
-      label: 'Total Actual Sourcing Expenditure',
-      value: formatPeso(totalExpenditure),
-      desc: `Sum of all logged market purchases for ${currentMonth}`,
-      accent: [220, 38, 38],
-      valueColor: [185, 28, 28],
-      valueSize: 15
-    }
-  ], y, { cardHeight: 20 });
-
-  // Appendix 45: Liquidation Report Summary
-  y = drawSectionHeader(doc, 'I', 'Liquidation Report Summary (Appendix 45)', currentMonth, y, {
-    accentColor: [30, 58, 138]
-  });
-
-  const catBody = categories.length === 0
-    ? [['No purchase data found for ' + currentMonth, '—', '—', '—']]
-    : categories.map((cat) => [
-        cat.name || 'Uncategorized',
-        formatNumber(cat.spent),
-        `${totalExpenditure > 0 ? ((cat.spent / totalExpenditure) * 100).toFixed(1) : '0.0'}%`,
-        String(cat.volumeLabel || cat.volume || 0)
-      ]);
-
-  y = drawDataTable(doc, {
+  // Info Bar
+  autoTable(doc, {
     startY: y,
-    headColor: [30, 58, 138],
-    head: [['Particulars', 'Amount (₱)', '% of Total', 'Quantity / Volume']],
-    body: catBody,
-    foot: categories.length > 0 ? [['TOTAL', formatNumber(totalExpenditure), '100.0%', '—']] : undefined,
-    columnStyles: {
-      1: { halign: 'right', cellWidth: 34 },
-      2: { halign: 'right', cellWidth: 26 },
-      3: { halign: 'right', cellWidth: 38 }
-    }
-  });
-
-  // Appendix 44: Report of Disbursements
-  y = drawSectionHeader(doc, 'II', 'Report of Disbursements (Appendix 44)', `${logs.length} transaction${logs.length === 1 ? '' : 's'}`, y, {
-    accentColor: [30, 58, 138]
-  });
-
-  const logBody = logs.length === 0
-    ? [['—', '—', `No purchase transactions found for ${currentMonth}.`, '—', '—']]
-    : logs.map((log) => [
-        log.formattedDate || log.date || '—',
-        log.officer || 'N/A',
-        log.items || '—',
-        log.notes || '-',
-        formatPeso(log.amount)
-      ]);
-
-  y = drawDataTable(doc, {
-    startY: y,
-    fontSize: 7.4,
-    headColor: [30, 58, 138],
-    head: [['Date', 'Purchasing Officer', 'Items Purchased', 'Notes / Reference', 'Amount']],
-    body: logBody,
-    columnStyles: {
-      0: { cellWidth: 24 },
-      1: { cellWidth: 32 },
-      2: { cellWidth: 66 },
-      3: { cellWidth: 34 },
-      4: { halign: 'right', fontStyle: 'bold', cellWidth: 28 }
-    }
-  });
-
-  drawSignatureBlock(doc, {
-    startY: y + 4,
-    signatories: [
-      { caption: 'Prepared by:', name: preparedBy || 'Nutritionist-Dietitian II', role: 'Nutritionist-Dietitian II' },
-      { caption: 'Certified Correct by:', name: 'Supervising Admin Officer', role: '' },
-      { caption: 'Approved by:', name: 'Chief of Hospital / MO IV', role: '' }
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: { font: 'DejaVuSans', fontSize: 8, cellPadding: 2, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+    body: [
+      [
+        { content: 'Month:', styles: { fillColor: [243, 243, 243], fontStyle: 'bold', cellWidth: 28 } },
+        { content: currentMonth, styles: { cellWidth: 61 } },
+        { content: 'Daily Meal Budget:', styles: { fillColor: [243, 243, 243], fontStyle: 'bold', cellWidth: 34 } },
+        { content: `${formatPeso(dailyCap)} / patient`, styles: { cellWidth: 55 } }
+      ],
+      [
+        { content: 'Prepared by:', styles: { fillColor: [243, 243, 243], fontStyle: 'bold' } },
+        { content: dietitianName },
+        { content: 'Date Printed:', styles: { fillColor: [243, 243, 243], fontStyle: 'bold' } },
+        { content: datePrintedLabel }
+      ]
     ]
   });
+  y = doc.lastAutoTable.finalY + 6;
 
-  const filename = buildPdfFilename('Provincial-Capitol-Report', reportPeriod || getLocalIsoDate().slice(0, 7));
+  // 1. Expenses by Category
+  doc.setFont('DejaVuSans', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(0, 0, 0);
+  doc.text('1. Expenses by Category', margin, y);
+  y += 2.5;
+
+  const catBody = categories.length === 0
+    ? [[{ content: `No purchase records found for ${currentMonth}.`, colSpan: 4, styles: { halign: 'center' } }]]
+    : [
+        ...categories.map((cat) => [
+          cat.name || 'Other',
+          String(cat.volumeLabel || cat.volume || 0),
+          formatNumber(cat.spent),
+          `${totalSpent > 0 ? ((Number(cat.spent || 0) / totalSpent) * 100).toFixed(1) : '0.0'}%`
+        ]),
+        [
+          { content: 'TOTAL', styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: '—', styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: formatPeso(totalSpent), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: '100.0%', styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } }
+        ]
+      ];
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: { font: 'DejaVuSans', fontSize: 8, cellPadding: 2, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+    headStyles: { fillColor: [236, 236, 236], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+    head: [['Category', 'Total Quantity', 'Total Amount (₱)', '% of Total']],
+    body: catBody,
+    columnStyles: {
+      0: { cellWidth: 68 },
+      1: { halign: 'right', cellWidth: 42 },
+      2: { halign: 'right', cellWidth: 40 },
+      3: { halign: 'right', cellWidth: 28 }
+    }
+  });
+  y = doc.lastAutoTable.finalY + 6;
+
+  // 2. List of Purchases
+  y = ensurePageSpace(doc, y, 24);
+  doc.setFont('DejaVuSans', 'bold');
+  doc.setFontSize(9);
+  doc.text('2. List of Purchases', margin, y);
+  y += 2.5;
+
+  const rowsSource = itemizedRows.length > 0
+    ? itemizedRows
+    : logs.map((l) => ({
+        formattedDate: l.formattedDate || l.date || '-',
+        item: l.items || 'Purchase',
+        qtyLabel: '-',
+        unitPrice: l.amount || 0,
+        total: l.amount || 0,
+        officer: l.officer || 'N/A'
+      }));
+
+  const purchaseBody = rowsSource.length === 0
+    ? [[{ content: `No purchase transactions found for ${currentMonth}.`, colSpan: 6, styles: { halign: 'center' } }]]
+    : [
+        ...rowsSource.map((r) => [
+          r.formattedDate || r.date || '-',
+          r.item || '—',
+          r.qtyLabel || '-',
+          formatNumber(r.unitPrice),
+          formatNumber(r.total),
+          r.officer || 'N/A'
+        ]),
+        [
+          { content: 'TOTAL PURCHASES', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: formatPeso(totalSpent), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: '—', styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } }
+        ]
+      ];
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: { font: 'DejaVuSans', fontSize: 7.5, cellPadding: 1.8, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+    headStyles: { fillColor: [236, 236, 236], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+    head: [['Date', 'Item', 'Qty', 'Unit Price (₱)', 'Total (₱)', 'Bought By']],
+    body: purchaseBody,
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 24 },
+      1: { cellWidth: 54 },
+      2: { halign: 'right', cellWidth: 23 },
+      3: { halign: 'right', cellWidth: 24 },
+      4: { halign: 'right', cellWidth: 27 },
+      5: { cellWidth: 26 }
+    }
+  });
+  y = doc.lastAutoTable.finalY + 6;
+
+  // 3. Budget Summary
+  y = ensurePageSpace(doc, y, 48);
+  doc.setFont('DejaVuSans', 'bold');
+  doc.setFontSize(9);
+  doc.text('3. Budget Summary', margin, y);
+  y += 2.5;
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: { font: 'DejaVuSans', fontSize: 8.2, cellPadding: 2.1, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+    body: [
+      [
+        { content: `Total Meal Budget (${patientDays} patient-days × ${formatPeso(dailyCap)})`, styles: { fontStyle: 'bold', cellWidth: 125 } },
+        { content: formatPeso(allocatedBudget), styles: { halign: 'right', cellWidth: 53 } }
+      ],
+      [
+        { content: 'Total Spent', styles: { fontStyle: 'bold' } },
+        { content: formatPeso(totalSpent), styles: { halign: 'right' } }
+      ],
+      [
+        { content: remainingBudget >= 0 ? 'Remaining Budget / Savings' : 'Budget Excess (Over Budget)', styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: formatPeso(Math.abs(remainingBudget)), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } }
+      ]
+    ]
+  });
+  y = ensurePageSpace(doc, doc.lastAutoTable.finalY + 12, 26);
+
+  // 3-Column Signatories
+  const sigW = (contentW - 18) / 3;
+  const sigs = [
+    { cap: 'Prepared by:', name: dietitianName.toUpperCase(), role: 'Hospital Dietitian' },
+    { cap: 'Checked by:', name: 'SUPERVISING ADMIN OFFICER', role: 'Administrative Office' },
+    { cap: 'Approved by:', name: 'CHIEF OF HOSPITAL / MO IV', role: 'MOPH – Manticao' }
+  ];
+  sigs.forEach((s, idx) => {
+    const sx = margin + idx * (sigW + 9);
+    doc.setFont('DejaVuSans', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(0, 0, 0);
+    doc.text(s.cap, sx, y);
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.25);
+    doc.line(sx, y + 12, sx + sigW, y + 12);
+    doc.setFont('DejaVuSans', 'bold');
+    doc.setFontSize(7.8);
+    doc.text(s.name, sx + sigW / 2, y + 15.8, { align: 'center' });
+    doc.setFont('DejaVuSans', 'normal');
+    doc.setFontSize(7);
+    doc.text(s.role, sx + sigW / 2, y + 19.2, { align: 'center' });
+  });
+
+  const filename = buildPdfFilename('Monthly-Food-Expense-Report', reportPeriod || getLocalIsoDate().slice(0, 7));
   return finalizeAndDownloadPdf(doc, {
     filename,
-    footerLeft: `MOPH–Manticao • Provincial Capitol Report • ${currentMonth}`
+    marginX: margin,
+    footerLeft: `MOPH–Manticao • Monthly Food Expense Report • ${currentMonth}`
   });
 }
 
 // ---------------------------------------------------------------------------
-// 4. Dietitian — DOH Census Report
+// 4. Dietitian — Monthly Meal Census Report (DOH)
 // ---------------------------------------------------------------------------
 export async function exportDohCensusReportPdf({
   reportPeriod,
   currentMonth,
+  printedDate,
   dohData,
   preparedBy
 }) {
   await authorizePdfExport('doh-census-report');
 
   const { doc, sealDataUrl } = await createHospitalPdf({ orientation: 'portrait' });
-  let y = drawLetterhead(doc, sealDataUrl, {
-    line2: 'DEPARTMENT OF HEALTH – CHD NORTHERN MINDANAO',
-    line3: 'MISAMIS ORIENTAL PROVINCIAL HOSPITAL – MANTICAO',
-    line4: 'Manticao, Misamis Oriental',
-    accentColor: [6, 95, 70],
-    subAccentColor: [0, 166, 126]
+  const pageW = doc.internal.pageSize.getWidth();
+  const margin = 16;
+
+  const dailyCap = Number(dohData.dailyBudgetLimit ?? 150);
+  const admissions = Number(dohData.admissions ?? 0);
+  const mealsServed = Number(dohData.mealsServed ?? 0);
+  const patientDays = Number(dohData.patientDays ?? 0);
+  const datePrintedLabel = printedDate || new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const dietitianName = preparedBy || 'Hospital Dietitian';
+
+  let y = drawSimpleHospitalReportHeader(doc, sealDataUrl, {
+    agencyLine: 'DEPARTMENT OF HEALTH – CHD NORTHERN MINDANAO',
+    reportTitle: 'MONTHLY MEAL CENSUS REPORT',
+    monthLabel: currentMonth
   });
 
-  y = drawDocumentTitle(
-    doc,
-    'Monthly Nutrition and Dietetics Service (NDS) Census Report',
-    `For the month of: ${currentMonth}`,
-    y
-  );
-
-  // 4-Card Summary Row
-  y = drawKpiRow(doc, [
-    {
-      label: 'Inpatient Admissions',
-      value: dohData.admissions ?? 0,
-      desc: `Therapeutic: ${dohData.therapeuticCount || 0} | Regular: ${dohData.regularCount || 0}`,
-      accent: [30, 58, 138],
-      valueColor: [30, 58, 138],
-      valueSize: 13
-    },
-    {
-      label: 'Total Patient Days',
-      value: dohData.patientDays ?? 0,
-      desc: `Avg Daily: ${dohData.avgDailyCensus || 0} pts/day`,
-      accent: [71, 85, 105],
-      valueColor: [15, 23, 42],
-      valueSize: 13
-    },
-    {
-      label: 'Total Meals Served',
-      value: dohData.mealsServed ?? 0,
-      desc: `B: ${dohData.meals?.breakfast || 0} | L: ${dohData.meals?.lunch || 0} | D: ${dohData.meals?.dinner || 0}`,
-      accent: [0, 166, 126],
-      valueColor: [6, 95, 70],
-      valueSize: 13
-    },
-    {
-      label: 'Total Meal Costs',
-      value: formatPeso(dohData.totalMealCost || 0),
-      desc: `Avg: ₱${Number(dohData.avgCostPerMeal || 0).toFixed(2)}/meal`,
-      accent: [126, 34, 206],
-      valueColor: [107, 33, 168],
-      valueSize: 11.5
-    }
-  ], y, { cardHeight: 21 });
-
-  // Distribution by Clinical Diet Prescription
-  y = drawSectionHeader(doc, 'I', 'Distribution by Clinical Diet Prescription', currentMonth, y);
-  const diets = Array.isArray(dohData.diets) ? dohData.diets : [];
-  const admissions = Number(dohData.admissions || 0);
-  const dietBody = diets.length === 0
-    ? [['No diet prescription records for ' + currentMonth, '0', '0.0%']]
-    : diets.map((d) => [
-        d.type || 'Regular Diet',
-        String(d.count ?? 0),
-        `${admissions > 0 ? ((d.count / admissions) * 100).toFixed(1) : '0.0'}%`
-      ]);
-
-  y = drawDataTable(doc, {
+  // Info Bar
+  autoTable(doc, {
     startY: y,
-    head: [['Prescribed Diet Type', 'Total Patients', '% of Total Census']],
-    body: dietBody,
-    foot: [['TOTAL', String(admissions), '100.0%']],
-    columnStyles: {
-      1: { halign: 'center', fontStyle: 'bold', cellWidth: 34 },
-      2: { halign: 'right', cellWidth: 38 }
-    }
-  });
-
-  // Clinical Compliance Indicators
-  y = drawSectionHeader(doc, 'II', 'Clinical Compliance Indicators', 'Automated Hospital Clinical Rules', y);
-  y = drawKpiRow(doc, [
-    {
-      label: 'Therapeutic Diet Ratio',
-      value: `${dohData.compliance?.therapeuticRatio ?? 0}%`,
-      desc: 'From doctor therapeutic prescriptions',
-      accent: [29, 78, 216],
-      valueColor: [29, 78, 216],
-      valueSize: 14
-    },
-    {
-      label: 'Food Safety Incident Rate',
-      value: `${dohData.compliance?.safetyIncidentRate ?? 0}%`,
-      desc: 'Zero food-safety / allergen incidents',
-      accent: [0, 166, 126],
-      valueColor: [6, 95, 70],
-      valueSize: 14
-    },
-    {
-      label: 'Budget Compliance Rate',
-      value: `${dohData.compliance?.budgetCompliance ?? 100}%`,
-      desc: 'Meal plans within daily budget limit',
-      accent: [126, 34, 206],
-      valueColor: [107, 33, 168],
-      valueSize: 14
-    }
-  ], y, { cardHeight: 20 });
-
-  drawSignatureBlock(doc, {
-    startY: y + 4,
-    signatories: [
-      { caption: 'Prepared by:', name: preparedBy || 'Nutritionist-Dietitian II', role: 'Nutritionist-Dietitian II' },
-      { caption: 'Noted by:', name: 'Chief of Hospital / MO IV', role: 'Misamis Oriental Provincial Hospital – Manticao' }
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: { font: 'DejaVuSans', fontSize: 8, cellPadding: 2, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+    body: [
+      [
+        { content: 'Month:', styles: { fillColor: [243, 243, 243], fontStyle: 'bold', cellWidth: 28 } },
+        { content: currentMonth, styles: { cellWidth: 61 } },
+        { content: 'Date Printed:', styles: { fillColor: [243, 243, 243], fontStyle: 'bold', cellWidth: 34 } },
+        { content: datePrintedLabel, styles: { cellWidth: 55 } }
+      ],
+      [
+        { content: 'Prepared by:', styles: { fillColor: [243, 243, 243], fontStyle: 'bold' } },
+        { content: dietitianName },
+        { content: 'Daily Meal Budget:', styles: { fillColor: [243, 243, 243], fontStyle: 'bold' } },
+        { content: `${formatPeso(dailyCap)} / patient` }
+      ]
     ]
   });
+  y = doc.lastAutoTable.finalY + 6;
 
-  const filename = buildPdfFilename('DOH-Census-Report', reportPeriod || getLocalIsoDate().slice(0, 7));
+  // 1. Monthly Summary
+  doc.setFont('DejaVuSans', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(0, 0, 0);
+  doc.text('1. Monthly Summary', margin, y);
+  y += 2.5;
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: { font: 'DejaVuSans', fontSize: 8, cellPadding: 2.2, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+    body: [
+      [
+        { content: 'Total Patients', styles: { fillColor: [243, 243, 243], fontStyle: 'bold', cellWidth: 42 } },
+        { content: `${admissions} (Reg: ${dohData.regularCount || 0} | Ther: ${dohData.therapeuticCount || 0})`, styles: { cellWidth: 47 } },
+        { content: 'Total Meal Cost', styles: { fillColor: [243, 243, 243], fontStyle: 'bold', cellWidth: 44 } },
+        { content: formatPeso(dohData.totalMealCost || 0), styles: { halign: 'right', fontStyle: 'bold', cellWidth: 45 } }
+      ],
+      [
+        { content: 'Total Meals Served', styles: { fillColor: [243, 243, 243], fontStyle: 'bold' } },
+        { content: `${mealsServed} meals`, styles: { fontStyle: 'bold' } },
+        { content: 'Average Cost per Meal', styles: { fillColor: [243, 243, 243], fontStyle: 'bold' } },
+        { content: formatPeso(dohData.avgCostPerMeal || 0), styles: { halign: 'right' } }
+      ],
+      [
+        { content: 'Total Patient-Days', styles: { fillColor: [243, 243, 243], fontStyle: 'bold' } },
+        { content: `${patientDays} (Avg: ${dohData.avgDailyCensus || 0}/day)` },
+        { content: 'Average Daily Cost', styles: { fillColor: [243, 243, 243], fontStyle: 'bold' } },
+        { content: `${formatPeso(dohData.avgDailyCost || 0)} / patient`, styles: { halign: 'right' } }
+      ]
+    ]
+  });
+  y = doc.lastAutoTable.finalY + 7;
+
+  // 2. Meals Served by Diet Type
+  doc.setFont('DejaVuSans', 'bold');
+  doc.setFontSize(9);
+  doc.text('2. Meals Served by Diet Type', margin, y);
+  y += 2.5;
+
+  const diets = Array.isArray(dohData.diets) ? dohData.diets : [];
+  const dietBody = diets.length === 0
+    ? [[{ content: `No inpatient census records found for ${currentMonth}.`, colSpan: 7, styles: { halign: 'center' } }]]
+    : [
+        ...diets.map((d) => {
+          const share = mealsServed > 0
+            ? (((d.totalMeals ?? 0) / mealsServed) * 100).toFixed(1)
+            : (admissions > 0 ? (((d.count ?? 0) / admissions) * 100).toFixed(1) : '0.0');
+          return [
+            d.type || 'Regular Diet',
+            String(d.count ?? 0),
+            String(d.breakfast ?? 0),
+            String(d.lunch ?? 0),
+            String(d.dinner ?? 0),
+            String(d.totalMeals ?? 0),
+            `${share}%`
+          ];
+        }),
+        [
+          { content: 'TOTAL', styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: String(admissions), styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: String(dohData.meals?.breakfast || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: String(dohData.meals?.lunch || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: String(dohData.meals?.dinner || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: String(mealsServed), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+          { content: '100.0%', styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } }
+        ]
+      ];
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: { font: 'DejaVuSans', fontSize: 8, cellPadding: 2.1, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+    headStyles: { fillColor: [236, 236, 236], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+    head: [['Diet Type', 'Patients', 'Breakfast', 'Lunch', 'Dinner', 'Total Meals', '%']],
+    body: dietBody,
+    columnStyles: {
+      0: { cellWidth: 56 },
+      1: { halign: 'center', cellWidth: 20 },
+      2: { halign: 'right', cellWidth: 22 },
+      3: { halign: 'right', cellWidth: 20 },
+      4: { halign: 'right', cellWidth: 20 },
+      5: { halign: 'right', fontStyle: 'bold', cellWidth: 24 },
+      6: { halign: 'right', cellWidth: 16 }
+    }
+  });
+  y = ensurePageSpace(doc, doc.lastAutoTable.finalY + 14, 26);
+
+  // 2-Column Signatories
+  const sigW2 = 68;
+  const sigs2 = [
+    { x: margin + 10, cap: 'Prepared by:', name: dietitianName.toUpperCase(), role: 'Hospital Dietitian' },
+    { x: pageW - margin - sigW2 - 10, cap: 'Noted by:', name: 'CHIEF OF HOSPITAL / MO IV', role: 'Misamis Oriental Provincial Hospital – Manticao' }
+  ];
+  sigs2.forEach((s) => {
+    doc.setFont('DejaVuSans', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(0, 0, 0);
+    doc.text(s.cap, s.x, y);
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.25);
+    doc.line(s.x, y + 13, s.x + sigW2, y + 13);
+    doc.setFont('DejaVuSans', 'bold');
+    doc.setFontSize(8);
+    doc.text(s.name, s.x + sigW2 / 2, y + 16.8, { align: 'center' });
+    doc.setFont('DejaVuSans', 'normal');
+    doc.setFontSize(7.2);
+    doc.text(s.role, s.x + sigW2 / 2, y + 20.2, { align: 'center' });
+  });
+
+  const filename = buildPdfFilename('Monthly-Meal-Census-Report', reportPeriod || getLocalIsoDate().slice(0, 7));
   return finalizeAndDownloadPdf(doc, {
     filename,
-    footerLeft: `MOPH–Manticao • DOH NDS Census Report • ${currentMonth}`
+    marginX: margin,
+    footerLeft: `MOPH–Manticao • Monthly Meal Census Report • ${currentMonth}`
   });
 }
 
