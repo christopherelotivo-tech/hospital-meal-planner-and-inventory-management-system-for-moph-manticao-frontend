@@ -1,5 +1,5 @@
 /**
- * Clinical Conflict Checker Utility for MOPH-Manticao Hospital Meal Planner
+ * Clinical Conflict Checker Utility for iPAWDIMS: Integrated Patient Admission, Ward, Dietary, and Inventory Management System for MOPH-Manticao
  * 
  * Strict Clinical Safety Rules:
  * 1. Checks BOTH Patient Allergies AND Patient Dietary Restrictions.
@@ -416,7 +416,7 @@ export function evaluateDishConflicts(dish, patientAllergies = [], patientRestri
         composition = m.composition.toLowerCase();
       }
     });
-    
+
     let allergens = Array.isArray(inv?.allergens) ? inv.allergens.map(a => String(a).toLowerCase().trim()) : [];
     matchedMappings.forEach(mapping => {
       if (mapping && mapping.status === 'confirmed' && mapping.category_name) {

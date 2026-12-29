@@ -1,19 +1,19 @@
 <template>
   <div class="reports-container p-6 bg-gray-50 min-h-screen">
-    <!-- Non-printable UI -->
+    <!-- Non-printable Controls -->
     <div class="no-print mb-6">
-      <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-5">
         <div class="flex items-center space-x-4">
           <h1 class="text-2xl font-bold text-gray-800">Dietary Service Reports</h1>
-          <input 
-            type="month" 
-            v-model="reportPeriod" 
-            class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 bg-white outline-none focus:ring-2 focus:ring-blue-500"
+          <input
+            type="month"
+            v-model="reportPeriod"
+            class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 bg-white outline-none focus:ring-2 focus:ring-gray-700"
           />
         </div>
         <div class="flex flex-wrap items-center gap-2 mt-4 md:mt-0">
-          <button 
-            @click="downloadCSV" 
+          <button
+            @click="downloadCSV"
             class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow-sm flex items-center transition-colors text-sm cursor-pointer"
           >
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
@@ -22,8 +22,8 @@
           <PrintDownloadActions
             print-label="Print"
             download-label="Download PDF"
-            :print-tooltip="`Print ${activeTab === 'provincial' ? 'Provincial Capitol Report' : 'DOH Census Report'}`"
-            :download-tooltip="`Download ${activeTab === 'provincial' ? 'Provincial Capitol Report' : 'DOH Census Report'} as PDF`"
+            :print-tooltip="`Print ${activeTab === 'provincial' ? 'Monthly Food Expense Report' : 'Monthly Meal Census Report'}`"
+            :download-tooltip="`Download ${activeTab === 'provincial' ? 'Monthly Food Expense Report' : 'Monthly Meal Census Report'} as PDF`"
             theme="blue"
             size="sm"
             :loading="isGeneratingPdf"
@@ -33,257 +33,341 @@
         </div>
       </div>
 
-      <!-- Tab Switcher -->
-      <div class="flex space-x-2 border-b border-gray-200">
-        <button 
-          @click="activeTab = 'provincial'" 
-          :class="['px-4 py-2 font-medium rounded-t-lg transition-colors', activeTab === 'provincial' ? 'bg-white text-blue-700 border-t border-l border-r border-gray-200' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100']"
+      <!-- Clean Tab Switcher (No Emojis) -->
+      <div class="flex space-x-2 border-b border-gray-300">
+        <button
+          @click="activeTab = 'provincial'"
+          :class="[
+            'px-4 py-2 text-sm font-semibold rounded-t-lg transition-colors cursor-pointer',
+            activeTab === 'provincial'
+              ? 'bg-white text-gray-900 border-t border-l border-r border-gray-300'
+              : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
+          ]"
         >
-          📄 Provincial Capitol Report
+          Monthly Food Expense Report (Provincial)
         </button>
-        <button 
-          @click="activeTab = 'doh'" 
-          :class="['px-4 py-2 font-medium rounded-t-lg transition-colors', activeTab === 'doh' ? 'bg-white text-blue-700 border-t border-l border-r border-gray-200' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100']"
+        <button
+          @click="activeTab = 'doh'"
+          :class="[
+            'px-4 py-2 text-sm font-semibold rounded-t-lg transition-colors cursor-pointer',
+            activeTab === 'doh'
+              ? 'bg-white text-gray-900 border-t border-l border-r border-gray-300'
+              : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
+          ]"
         >
-          🏥 DOH Census Report
+          Monthly Meal Census Report (DOH)
         </button>
       </div>
     </div>
 
-    <!-- Printable Area: Provincial -->
-    <div v-if="activeTab === 'provincial'" id="print-provincial" class="print-area bg-white shadow-lg p-8 mx-auto border border-gray-200" style="max-width: 210mm; min-height: 297mm;">
+    <!-- ==================== TAB 1: MONTHLY FOOD EXPENSE REPORT ==================== -->
+    <div
+      v-if="activeTab === 'provincial'"
+      id="print-provincial"
+      class="print-area bg-white shadow-md p-8 mx-auto border border-gray-300 text-black"
+      style="max-width: 210mm; min-height: 297mm; font-family: Arial, Helvetica, sans-serif;"
+    >
       <div class="report-content">
-        <!-- Header -->
-        <div class="flex items-center justify-center mb-6 border-b-2 border-gray-800 pb-4 print:text-black print:border-black">
-          <div class="w-24 h-24 mr-6 flex-shrink-0">
-            <img src="@/assets/hospital-seal.png" alt="MOPH Seal" class="w-full h-full object-contain" />
+        <!-- Formal Hospital Letterhead -->
+        <div class="flex items-center justify-between border-b-2 border-black pb-3 mb-5">
+          <div class="w-20 h-20 flex-shrink-0">
+            <img src="@/assets/hospital-seal.png" alt="MOPH-Manticao Seal" class="w-full h-full object-contain" />
           </div>
-          <div class="text-center">
-            <p class="text-sm">Republic of the Philippines</p>
-            <p class="text-sm font-semibold uppercase">PROVINCE OF MISAMIS ORIENTAL</p>
-            <p class="text-base font-bold uppercase mt-1">Misamis Oriental Provincial Hospital - Manticao</p>
-            <p class="text-xs">Manticao, Misamis Oriental</p>
+          <div class="text-center flex-1 px-4">
+            <p class="text-xs">Republic of the Philippines</p>
+            <p class="text-xs font-bold uppercase">Province of Misamis Oriental</p>
+            <p class="text-sm font-bold uppercase mt-0.5">Misamis Oriental Provincial Hospital – Manticao</p>
+            <p class="text-xs">Manticao, Misamis Oriental • Dietary Department</p>
           </div>
-          <div class="w-24 h-24 ml-6 flex-shrink-0">
-            <!-- Empty div for flex centering balance -->
-          </div>
-        </div>
-        <div class="text-center mb-8 print:text-black">
-          <h2 class="text-lg font-bold underline uppercase">Monthly Report of Dietary Expenses and Purchases</h2>
-          <p class="text-sm mt-1">For the month of: <span class="font-bold underline">{{ currentMonth }}</span></p>
+          <div class="w-20 flex-shrink-0"></div>
         </div>
 
-        <!-- Summary Metrics Box -->
-        <div class="grid grid-cols-2 gap-4 mb-8">
-          <div class="border border-gray-400 p-4 print:bg-transparent col-span-2">
-            <p class="text-sm text-gray-600 print:text-black">Total Actual Sourcing Expenditure</p>
-            <p class="text-xl font-bold text-red-600 print:text-black">₱{{ formatCurrency(provincialData.totalExpenditure) }}</p>
-            <p class="text-xs text-gray-500 print:text-gray-700">Sum of all logged market purchases for {{ currentMonth }}</p>
-          </div>
+        <!-- Report Title -->
+        <div class="text-center mb-5">
+          <h2 class="text-base font-bold uppercase tracking-wide">Monthly Food Expense Report</h2>
+          <p class="text-xs mt-1">For the Month of <span class="font-bold">{{ currentMonth }}</span></p>
         </div>
 
-        <!-- Category Breakdown Table -->
-        <div class="mb-8">
-          <h4 class="font-bold mb-2 uppercase text-sm border-b border-gray-300 pb-1">Liquidation Report Summary (Appendix 45)</h4>
-          <div v-if="provincialData.categories.length === 0" class="text-center py-6 text-gray-400 text-sm border border-dashed border-gray-300 rounded">
-            No purchase data found for {{ currentMonth }}.
+        <!-- Simple Info Bar -->
+        <table class="w-full text-xs border-collapse border border-black mb-6">
+          <tbody>
+            <tr>
+              <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold w-1/6">Month:</td>
+              <td class="border border-black px-2.5 py-1.5 w-2/6">{{ currentMonth }}</td>
+              <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold w-1/6">Daily Meal Budget:</td>
+              <td class="border border-black px-2.5 py-1.5 w-2/6">₱{{ formatCurrency(provincialBudget.dailyBudgetLimit) }} / patient</td>
+            </tr>
+            <tr>
+              <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold">Prepared by:</td>
+              <td class="border border-black px-2.5 py-1.5">{{ preparedByName }}</td>
+              <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold">Date Printed:</td>
+              <td class="border border-black px-2.5 py-1.5">{{ printedDate }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Section 1: Expenses by Category -->
+        <div class="mb-6">
+          <h4 class="font-bold text-xs uppercase mb-2">1. Expenses by Category</h4>
+          <div v-if="provincialData.categories.length === 0" class="text-center py-5 text-gray-500 text-xs border border-black">
+            No purchase records found for {{ currentMonth }}.
           </div>
-          <table v-else class="w-full text-sm border-collapse border border-gray-400">
+          <table v-else class="w-full text-xs border-collapse border border-black">
             <thead>
-              <tr class="bg-gray-100 print:bg-transparent">
-                <th class="border border-gray-400 px-3 py-2 text-left">Particulars</th>
-                <th class="border border-gray-400 px-3 py-2 text-right">Amount (₱)</th>
-                <th class="border border-gray-400 px-3 py-2 text-right">% of Total</th>
-                <th class="border border-gray-400 px-3 py-2 text-right">Quantity / Volume</th>
+              <tr class="bg-gray-100">
+                <th class="border border-black px-2.5 py-1.5 text-left">Category</th>
+                <th class="border border-black px-2.5 py-1.5 text-right">Total Quantity</th>
+                <th class="border border-black px-2.5 py-1.5 text-right">Total Amount (₱)</th>
+                <th class="border border-black px-2.5 py-1.5 text-right">% of Total</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="cat in provincialData.categories" :key="cat.name">
-                <td class="border border-gray-400 px-3 py-1">{{ cat.name }}</td>
-                <td class="border border-gray-400 px-3 py-1 text-right">{{ formatCurrency(cat.spent) }}</td>
-                <td class="border border-gray-400 px-3 py-1 text-right">{{ provincialData.totalExpenditure > 0 ? ((cat.spent / provincialData.totalExpenditure) * 100).toFixed(1) : '0.0' }}%</td>
-                <td class="border border-gray-400 px-3 py-1 text-right">{{ cat.volumeLabel || cat.volume }}</td>
+                <td class="border border-black px-2.5 py-1.5">{{ cat.name }}</td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">{{ cat.volumeLabel || cat.volume }}</td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">{{ formatCurrency(cat.spent) }}</td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">
+                  {{ provincialData.totalExpenditure > 0 ? ((cat.spent / provincialData.totalExpenditure) * 100).toFixed(1) : '0.0' }}%
+                </td>
               </tr>
             </tbody>
             <tfoot>
-              <tr class="font-bold bg-gray-50 print:bg-transparent">
-                <td class="border border-gray-400 px-3 py-1">TOTAL</td>
-                <td class="border border-gray-400 px-3 py-1 text-right">{{ formatCurrency(provincialData.totalExpenditure) }}</td>
-                <td class="border border-gray-400 px-3 py-1 text-right">100.0%</td>
-                <td class="border border-gray-400 px-3 py-1 text-right">-</td>
+              <tr class="font-bold bg-gray-100">
+                <td class="border border-black px-2.5 py-1.5">TOTAL</td>
+                <td class="border border-black px-2.5 py-1.5 text-center">—</td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">₱{{ formatCurrency(provincialData.totalExpenditure) }}</td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">100.0%</td>
               </tr>
             </tfoot>
           </table>
         </div>
 
-        <!-- Itemized Purchase Log Table -->
-        <div class="mb-12">
-          <h4 class="font-bold mb-2 uppercase text-sm border-b border-gray-300 pb-1">Report of Disbursements (Appendix 44)</h4>
-          <div v-if="provincialData.logs.length === 0" class="text-center py-6 text-gray-400 text-sm border border-dashed border-gray-300 rounded">
+        <!-- Section 2: List of Purchases -->
+        <div class="mb-6">
+          <h4 class="font-bold text-xs uppercase mb-2">2. List of Purchases</h4>
+          <div v-if="itemizedPurchases.length === 0" class="text-center py-5 text-gray-500 text-xs border border-black">
             No purchase transactions found for {{ currentMonth }}.
           </div>
-          <table v-else class="w-full text-xs border-collapse border border-gray-400">
+          <table v-else class="w-full text-xs border-collapse border border-black">
             <thead>
-              <tr class="bg-gray-100 print:bg-transparent">
-                <th class="border border-gray-400 px-2 py-1 text-left">Date</th>
-                <th class="border border-gray-400 px-2 py-1 text-left">Purchasing Officer</th>
-                <th class="border border-gray-400 px-2 py-1 text-left w-1/3">Items Purchased</th>
-                <th class="border border-gray-400 px-2 py-1 text-left">Notes/Reference</th>
-                <th class="border border-gray-400 px-2 py-1 text-right">Amount</th>
+              <tr class="bg-gray-100">
+                <th class="border border-black px-2 py-1.5 text-center">Date</th>
+                <th class="border border-black px-2 py-1.5 text-left">Item</th>
+                <th class="border border-black px-2 py-1.5 text-right">Qty</th>
+                <th class="border border-black px-2 py-1.5 text-right">Unit Price (₱)</th>
+                <th class="border border-black px-2 py-1.5 text-right">Total (₱)</th>
+                <th class="border border-black px-2 py-1.5 text-left">Bought By</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="log in provincialData.logs" :key="log.id">
-                <td class="border border-gray-400 px-2 py-1 whitespace-nowrap">{{ formatLogDate(log.date) }}</td>
-                <td class="border border-gray-400 px-2 py-1">{{ log.officer }}</td>
-                <td class="border border-gray-400 px-2 py-1 truncate max-w-xs">{{ log.items }}</td>
-                <td class="border border-gray-400 px-2 py-1">{{ log.notes || '-' }}</td>
-                <td class="border border-gray-400 px-2 py-1 text-right font-medium">₱{{ formatCurrency(log.amount) }}</td>
+              <tr v-for="(row, idx) in itemizedPurchases" :key="`${row.purchase_id || row.id}-${idx}`">
+                <td class="border border-black px-2 py-1 text-center whitespace-nowrap">{{ formatLogDate(row.date) }}</td>
+                <td class="border border-black px-2 py-1">{{ row.item }}</td>
+                <td class="border border-black px-2 py-1 text-right whitespace-nowrap tabular-nums">{{ row.qtyLabel }}</td>
+                <td class="border border-black px-2 py-1 text-right tabular-nums">{{ formatCurrency(row.unitPrice) }}</td>
+                <td class="border border-black px-2 py-1 text-right font-medium tabular-nums">{{ formatCurrency(row.total) }}</td>
+                <td class="border border-black px-2 py-1">{{ row.officer }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="font-bold bg-gray-100">
+                <td colspan="4" class="border border-black px-2 py-1.5 text-right">TOTAL PURCHASES</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">₱{{ formatCurrency(provincialData.totalExpenditure) }}</td>
+                <td class="border border-black px-2 py-1.5 text-center">—</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Section 3: Budget Summary -->
+        <div class="mb-10">
+          <h4 class="font-bold text-xs uppercase mb-2">3. Budget Summary</h4>
+          <table class="w-full text-xs border-collapse border border-black">
+            <tbody>
+              <tr>
+                <td class="border border-black px-2.5 py-1.5 font-bold w-2/3">
+                  Total Meal Budget ({{ provincialBudget.patientDays }} patient-days × ₱{{ formatCurrency(provincialBudget.dailyBudgetLimit) }})
+                </td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">₱{{ formatCurrency(provincialBudget.allocatedBudget) }}</td>
+              </tr>
+              <tr>
+                <td class="border border-black px-2.5 py-1.5 font-bold">Total Spent</td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">₱{{ formatCurrency(provincialBudget.totalSpent) }}</td>
+              </tr>
+              <tr class="bg-gray-100 font-bold">
+                <td class="border border-black px-2.5 py-1.5">
+                  {{ provincialBudget.remainingBudget >= 0 ? 'Remaining Budget / Savings' : 'Budget Excess (Over Budget)' }}
+                </td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">
+                  ₱{{ formatCurrency(Math.abs(provincialBudget.remainingBudget)) }}
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <!-- Sign-off Footer -->
-        <div class="flex justify-between mt-16 pt-8">
-          <div class="text-center w-1/4">
-            <p class="text-left text-xs mb-6">Prepared by:</p>
+        <div class="grid grid-cols-3 gap-6 mt-12 pt-4 text-xs">
+          <div>
+            <p class="mb-8">Prepared by:</p>
             <div class="border-b border-black mb-1"></div>
-            <p class="font-bold text-xs uppercase text-gray-900">{{ authStore.currentUser?.name || 'Nutritionist-Dietitian II' }}</p>
-            <p class="text-[10px] text-gray-500 uppercase">Nutritionist-Dietitian II</p>
+            <p class="font-bold uppercase text-center">{{ preparedByName }}</p>
+            <p class="text-[11px] text-center">Hospital Dietitian</p>
           </div>
-          <div class="text-center w-1/4">
-            <p class="text-left text-xs mb-6">Certified Correct by:</p>
+          <div>
+            <p class="mb-8">Checked by:</p>
             <div class="border-b border-black mb-1"></div>
-            <p class="font-bold text-xs uppercase">Supervising Admin Officer</p>
+            <p class="font-bold uppercase text-center">Supervising Admin Officer</p>
+            <p class="text-[11px] text-center">Administrative Office</p>
           </div>
-          <div class="text-center w-1/4">
-            <p class="text-left text-xs mb-6">Approved by:</p>
+          <div>
+            <p class="mb-8">Approved by:</p>
             <div class="border-b border-black mb-1"></div>
-            <p class="font-bold text-xs uppercase">Chief of Hospital / MO IV</p>
+            <p class="font-bold uppercase text-center">Chief of Hospital / MO IV</p>
+            <p class="text-[11px] text-center">MOPH – Manticao</p>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Printable Area: DOH -->
-    <div v-if="activeTab === 'doh'" id="print-doh" class="print-area bg-white shadow-lg p-8 mx-auto border border-gray-200" style="max-width: 210mm; min-height: 297mm;">
+    <!-- ==================== TAB 2: MONTHLY MEAL CENSUS REPORT (DOH) ==================== -->
+    <div
+      v-if="activeTab === 'doh'"
+      id="print-doh"
+      class="print-area bg-white shadow-md p-8 mx-auto border border-gray-300 text-black"
+      style="max-width: 210mm; min-height: 297mm; font-family: Arial, Helvetica, sans-serif;"
+    >
       <div class="report-content">
-        <!-- Header -->
-        <div class="flex items-center justify-center mb-6 border-b-2 border-gray-800 pb-4 print:text-black print:border-black">
-          <div class="w-24 h-24 mr-6 flex-shrink-0">
-            <img src="@/assets/hospital-seal.png" alt="MOPH Seal" class="w-full h-full object-contain" />
+        <!-- Formal Hospital Letterhead -->
+        <div class="flex items-center justify-between border-b-2 border-black pb-3 mb-5">
+          <div class="w-20 h-20 flex-shrink-0">
+            <img src="@/assets/hospital-seal.png" alt="MOPH-Manticao Seal" class="w-full h-full object-contain" />
           </div>
-          <div class="text-center">
-            <p class="text-sm">Republic of the Philippines</p>
-            <p class="text-sm font-semibold uppercase">Department of Health - CHD Northern Mindanao</p>
-            <p class="text-base font-bold uppercase mt-1">Misamis Oriental Provincial Hospital - Manticao</p>
-            <p class="text-xs">Manticao, Misamis Oriental</p>
+          <div class="text-center flex-1 px-4">
+            <p class="text-xs">Republic of the Philippines</p>
+            <p class="text-xs font-bold uppercase">Department of Health – CHD Northern Mindanao</p>
+            <p class="text-sm font-bold uppercase mt-0.5">Misamis Oriental Provincial Hospital – Manticao</p>
+            <p class="text-xs">Manticao, Misamis Oriental • Dietary Department</p>
           </div>
-          <div class="w-24 h-24 ml-6 flex-shrink-0">
-            <!-- Empty div for flex centering balance -->
-          </div>
-        </div>
-        <div class="text-center mb-8 print:text-black">
-          <h2 class="text-lg font-bold underline uppercase">Monthly Nutrition and Dietetics Service (NDS) Census Report</h2>
-          <p class="text-sm mt-1">For the month of: <span class="font-bold underline">{{ currentMonth }}</span></p>
+          <div class="w-20 flex-shrink-0"></div>
         </div>
 
-        <!-- Patient Meal Service Census Summary (100% Pre-Calculated & Automated) -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-          <div class="border border-gray-400 p-3 text-center rounded bg-gray-50 print:bg-transparent">
-            <p class="text-xs text-gray-600 print:text-black mb-1">Total Inpatient Admissions</p>
-            <p class="text-2xl font-bold text-blue-900 print:text-black">{{ dohData.admissions }}</p>
-            <p class="text-[10px] text-gray-500 mt-1">Therapeutic: {{ dohData.therapeuticCount || 0 }} | Regular: {{ dohData.regularCount || 0 }}</p>
-          </div>
-          <div class="border border-gray-400 p-3 text-center rounded bg-gray-50 print:bg-transparent">
-            <p class="text-xs text-gray-600 print:text-black mb-1">Total Patient Days</p>
-            <p class="text-2xl font-bold text-gray-900 print:text-black">{{ dohData.patientDays }}</p>
-            <p class="text-[10px] text-gray-500 mt-1">Avg Daily: {{ dohData.avgDailyCensus || 0 }} pts/day</p>
-          </div>
-          <div class="border border-gray-400 p-3 text-center rounded bg-gray-50 print:bg-transparent">
-            <p class="text-xs text-gray-600 print:text-black mb-1">Total Meals Served</p>
-            <p class="text-2xl font-bold text-emerald-700 print:text-black">{{ dohData.mealsServed }}</p>
-            <p class="text-[10px] text-gray-500 mt-1">B: {{ dohData.meals.breakfast }} | L: {{ dohData.meals.lunch }} | D: {{ dohData.meals.dinner }}</p>
-          </div>
-          <div class="border border-gray-400 p-3 text-center rounded bg-gray-50 print:bg-transparent">
-            <p class="text-xs text-gray-600 print:text-black mb-1">Total Meal Costs</p>
-            <p class="text-2xl font-bold text-purple-800 print:text-black">₱{{ formatCurrency(dohData.totalMealCost || 0) }}</p>
-            <p class="text-[10px] text-gray-500 mt-1">Avg: ₱{{ formatCurrency(dohData.avgCostPerMeal || 0) }}/meal</p>
-          </div>
+        <!-- Report Title -->
+        <div class="text-center mb-5">
+          <h2 class="text-base font-bold uppercase tracking-wide">Monthly Meal Census Report</h2>
+          <p class="text-xs mt-1">For the Month of <span class="font-bold">{{ currentMonth }}</span></p>
         </div>
 
-        <!-- Distribution by Clinical Diet Prescription Table -->
-        <div class="mb-8">
-          <h4 class="font-bold mb-2 uppercase text-sm border-b border-gray-300 pb-1">Distribution by Clinical Diet Prescription</h4>
-          <table class="w-full text-sm border-collapse border border-gray-400">
+        <!-- Simple Info Bar -->
+        <table class="w-full text-xs border-collapse border border-black mb-6">
+          <tbody>
+            <tr>
+              <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold w-1/6">Month:</td>
+              <td class="border border-black px-2.5 py-1.5 w-2/6">{{ currentMonth }}</td>
+              <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold w-1/6">Date Printed:</td>
+              <td class="border border-black px-2.5 py-1.5 w-2/6">{{ printedDate }}</td>
+            </tr>
+            <tr>
+              <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold">Prepared by:</td>
+              <td class="border border-black px-2.5 py-1.5">{{ preparedByName }}</td>
+              <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold">Daily Meal Budget:</td>
+              <td class="border border-black px-2.5 py-1.5">₱{{ formatCurrency(dohData.dailyBudgetLimit ?? 150) }} / patient</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Section 1: Monthly Summary -->
+        <div class="mb-6">
+          <h4 class="font-bold text-xs uppercase mb-2">1. Monthly Summary</h4>
+          <table class="w-full text-xs border-collapse border border-black">
+            <tbody>
+              <tr>
+                <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold w-1/4">Total Patients</td>
+                <td class="border border-black px-2.5 py-1.5 w-1/4">
+                  <span class="font-bold">{{ dohData.admissions }}</span>
+                  <span class="text-[11px]"> (Regular: {{ dohData.regularCount || 0 }} | Therapeutic: {{ dohData.therapeuticCount || 0 }})</span>
+                </td>
+                <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold w-1/4">Total Meal Cost</td>
+                <td class="border border-black px-2.5 py-1.5 text-right font-bold tabular-nums w-1/4">₱{{ formatCurrency(dohData.totalMealCost || 0) }}</td>
+              </tr>
+              <tr>
+                <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold">Total Meals Served</td>
+                <td class="border border-black px-2.5 py-1.5 font-bold">{{ dohData.mealsServed }} meals</td>
+                <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold">Average Cost per Meal</td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">₱{{ formatCurrency(dohData.avgCostPerMeal || 0) }}</td>
+              </tr>
+              <tr>
+                <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold">Total Patient-Days</td>
+                <td class="border border-black px-2.5 py-1.5">
+                  {{ dohData.patientDays }} patient-days
+                  <span class="text-[11px]"> (Avg: {{ dohData.avgDailyCensus || 0 }}/day)</span>
+                </td>
+                <td class="border border-black bg-gray-100 px-2.5 py-1.5 font-bold">Average Daily Cost</td>
+                <td class="border border-black px-2.5 py-1.5 text-right tabular-nums">₱{{ formatCurrency(dohData.avgDailyCost || 0) }} / patient</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 2: Meals Served by Diet Type -->
+        <div class="mb-10">
+          <h4 class="font-bold text-xs uppercase mb-2">2. Meals Served by Diet Type</h4>
+          <div v-if="!dohData.diets || dohData.diets.length === 0" class="text-center py-5 text-gray-500 text-xs border border-black">
+            No inpatient census records found for {{ currentMonth }}.
+          </div>
+          <table v-else class="w-full text-xs border-collapse border border-black">
             <thead>
-              <tr class="bg-gray-100 print:bg-transparent">
-                <th class="border border-gray-400 px-3 py-2 text-left">Prescribed Diet Type</th>
-                <th class="border border-gray-400 px-3 py-2 text-center">Total Patients</th>
-                <th class="border border-gray-400 px-3 py-2 text-right">% of Total Census</th>
+              <tr class="bg-gray-100">
+                <th class="border border-black px-2.5 py-1.5 text-left">Diet Type</th>
+                <th class="border border-black px-2 py-1.5 text-center">Patients</th>
+                <th class="border border-black px-2 py-1.5 text-right">Breakfast</th>
+                <th class="border border-black px-2 py-1.5 text-right">Lunch</th>
+                <th class="border border-black px-2 py-1.5 text-right">Dinner</th>
+                <th class="border border-black px-2 py-1.5 text-right">Total Meals</th>
+                <th class="border border-black px-2 py-1.5 text-right">%</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="diet in dohData.diets" :key="diet.type">
-                <td class="border border-gray-400 px-3 py-2 font-medium">{{ diet.type }}</td>
-                <td class="border border-gray-400 px-3 py-2 text-center">{{ diet.count }}</td>
-                <td class="border border-gray-400 px-3 py-2 text-right">{{ dohData.admissions > 0 ? ((diet.count / dohData.admissions) * 100).toFixed(1) : '0.0' }}%</td>
+                <td class="border border-black px-2.5 py-1.5">{{ diet.type }}</td>
+                <td class="border border-black px-2 py-1.5 text-center tabular-nums">{{ diet.count }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">{{ diet.breakfast ?? 0 }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">{{ diet.lunch ?? 0 }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">{{ diet.dinner ?? 0 }}</td>
+                <td class="border border-black px-2 py-1.5 text-right font-bold tabular-nums">{{ diet.totalMeals ?? 0 }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">{{ formatDietShare(diet) }}%</td>
               </tr>
             </tbody>
             <tfoot>
-              <tr class="font-bold bg-gray-50 print:bg-transparent">
-                <td class="border border-gray-400 px-3 py-2 text-right">TOTAL</td>
-                <td class="border border-gray-400 px-3 py-2 text-center">{{ dohData.admissions }}</td>
-                <td class="border border-gray-400 px-3 py-2 text-right">100.0%</td>
+              <tr class="font-bold bg-gray-100">
+                <td class="border border-black px-2.5 py-1.5">TOTAL</td>
+                <td class="border border-black px-2 py-1.5 text-center tabular-nums">{{ dohData.admissions }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">{{ dohData.meals?.breakfast || 0 }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">{{ dohData.meals?.lunch || 0 }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">{{ dohData.meals?.dinner || 0 }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">{{ dohData.mealsServed }}</td>
+                <td class="border border-black px-2 py-1.5 text-right tabular-nums">100.0%</td>
               </tr>
             </tfoot>
           </table>
         </div>
 
-        <!-- Clinical Compliance Indicators (100% Pre-Calculated & Automated) -->
-        <div class="mb-12">
-          <div class="flex items-center justify-between mb-2 border-b border-gray-300 pb-1">
-            <h4 class="font-bold uppercase text-sm">Clinical Compliance Indicators</h4>
-            <span class="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 print:hidden">
-              ✓ Pre-Calculated by Hospital Clinical Rules
-            </span>
-          </div>
-          <div class="grid grid-cols-3 gap-4">
-            <div class="border border-gray-300 p-4 rounded text-center bg-gray-50/50 print:bg-transparent">
-              <p class="text-xs text-gray-600 uppercase mb-1 font-semibold">Therapeutic Diet Ratio</p>
-              <p class="text-2xl font-bold text-blue-700 print:text-black">{{ dohData.compliance?.therapeuticRatio ?? 0 }}%</p>
-              <p class="text-[10px] text-gray-500 mt-1 print:hidden">Calculated from doctor therapeutic diet prescriptions</p>
-            </div>
-            <div class="border border-gray-300 p-4 rounded text-center bg-gray-50/50 print:bg-transparent">
-              <p class="text-xs text-gray-600 uppercase mb-1 font-semibold">Food Safety Incident Rate</p>
-              <p class="text-2xl font-bold text-emerald-600 print:text-black">{{ dohData.compliance?.safetyIncidentRate ?? 0 }}%</p>
-              <p class="text-[10px] text-gray-500 mt-1 print:hidden">Zero food-safety / allergen reaction incidents</p>
-            </div>
-            <div class="border border-gray-300 p-4 rounded text-center bg-gray-50/50 print:bg-transparent">
-              <p class="text-xs text-gray-600 uppercase mb-1 font-semibold">Budget Compliance Rate</p>
-              <p class="text-2xl font-bold text-purple-700 print:text-black">{{ dohData.compliance?.budgetCompliance ?? 100 }}%</p>
-              <p class="text-[10px] text-gray-500 mt-1 print:hidden">Meal plans within admin daily budget limit</p>
-            </div>
-          </div>
-        </div>
-
         <!-- Sign-off Footer -->
-        <div class="flex justify-between mt-16 pt-8">
-          <div class="text-center w-1/3">
-            <p class="text-left text-xs mb-6">Prepared by:</p>
+        <div class="grid grid-cols-2 gap-16 mt-14 pt-4 px-8 text-xs">
+          <div>
+            <p class="mb-8">Prepared by:</p>
             <div class="border-b border-black mb-1"></div>
-            <p class="font-bold text-xs uppercase text-gray-900">{{ authStore.currentUser?.name || 'Nutritionist-Dietitian II' }}</p>
-            <p class="text-[10px] text-gray-500 uppercase">Nutritionist-Dietitian II</p>
+            <p class="font-bold uppercase text-center">{{ preparedByName }}</p>
+            <p class="text-[11px] text-center">Hospital Dietitian</p>
           </div>
-          <div class="text-center w-1/3">
-            <p class="text-left text-xs mb-6">Noted by:</p>
+          <div>
+            <p class="mb-8">Noted by:</p>
             <div class="border-b border-black mb-1"></div>
-            <p class="font-bold text-xs uppercase">Chief of Hospital / MO IV</p>
+            <p class="font-bold uppercase text-center">Chief of Hospital / MO IV</p>
+            <p class="text-[11px] text-center">Misamis Oriental Provincial Hospital – Manticao</p>
           </div>
         </div>
       </div>
-      
     </div>
 
     <!-- Download PDF Toast Notification -->
@@ -307,7 +391,6 @@ import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
 import ToastNotification from '@/components/common/ToastNotification.vue';
 import { exportProvincialReportPdf, exportDohCensusReportPdf } from '@/utils/pdfDocuments';
 
-// State
 const authStore = useAuthStore();
 const activeTab = ref('provincial');
 const isGeneratingPdf = ref(false);
@@ -332,16 +415,28 @@ function showToast({ title, message, variant = 'success' }) {
 function closeToast() {
   toastState.value.show = false;
 }
+
+// Default to current month so newly recorded purchases and served meals appear immediately
 const today = new Date();
-// Default to previous month — hospitals typically report on the completed prior month.
-// This also ensures existing data is visible immediately on first load.
-const prevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-const currentYm = `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, '0')}`;
+const currentYm = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 const reportPeriod = ref(currentYm);
 
-// Utils
+const preparedByName = computed(() => authStore.currentUser?.name || 'Hospital Dietitian');
+
+const printedDate = computed(() => {
+  return new Date().toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+});
+
 const formatCurrency = (val) => {
-  return Number(val).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = Number(val || 0);
+  return (Number.isFinite(num) ? num : 0).toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 };
 
 const formatLogDate = (dateVal) => {
@@ -352,24 +447,92 @@ const formatLogDate = (dateVal) => {
     ? new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]))
     : new Date(str);
   if (isNaN(d.getTime())) return str;
-  return d.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: '2-digit' });
+  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
 };
 
 const currentMonth = computed(() => {
   if (!reportPeriod.value) return 'Current Month';
   const [year, month] = reportPeriod.value.split('-');
-  const date = new Date(year, month - 1);
+  const date = new Date(Number(year), Number(month) - 1, 1);
   return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 });
 
-// Print trigger using isolated iframe to bypass Chrome render bugs
+const formatDietShare = (diet) => {
+  if (dohData.value.mealsServed > 0) {
+    return (((diet.totalMeals ?? 0) / dohData.value.mealsServed) * 100).toFixed(1);
+  }
+  if (dohData.value.admissions > 0) {
+    return (((diet.count ?? 0) / dohData.value.admissions) * 100).toFixed(1);
+  }
+  return '0.0';
+};
+
+// --- DATA REFS ---
+const provincialData = ref({
+  totalExpenditure: 0,
+  categories: [],
+  itemizedRows: [],
+  logs: [],
+  budgetSummary: {
+    patientDays: 0,
+    dailyBudgetLimit: 150,
+    allocatedBudget: 0,
+    totalSpent: 0,
+    remainingBudget: 0
+  }
+});
+
+const dohData = ref({
+  dailyBudgetLimit: 150,
+  elapsedDays: 0,
+  admissions: 0,
+  patientDays: 0,
+  avgDailyCensus: 0,
+  mealsServed: 0,
+  totalMealCost: 0,
+  avgCostPerMeal: 0,
+  avgDailyCost: 0,
+  therapeuticCount: 0,
+  regularCount: 0,
+  meals: { breakfast: 0, lunch: 0, dinner: 0 },
+  diets: [],
+  compliance: { therapeuticRatio: 0, budgetCompliance: 100 }
+});
+
+const provincialBudget = computed(() => {
+  const b = provincialData.value.budgetSummary || {};
+  return {
+    patientDays: Number(b.patientDays || 0),
+    dailyBudgetLimit: Number(b.dailyBudgetLimit ?? 150),
+    allocatedBudget: Number(b.allocatedBudget || 0),
+    totalSpent: Number(b.totalSpent ?? provincialData.value.totalExpenditure ?? 0),
+    remainingBudget: Number(b.remainingBudget ?? 0)
+  };
+});
+
+const itemizedPurchases = computed(() => {
+  if (Array.isArray(provincialData.value.itemizedRows) && provincialData.value.itemizedRows.length > 0) {
+    return provincialData.value.itemizedRows;
+  }
+  // Fallback if legacy API response only has grouped logs
+  return (provincialData.value.logs || []).map((l) => ({
+    id: l.id,
+    purchase_id: l.id,
+    date: l.date,
+    item: l.items || 'Purchase',
+    qtyLabel: '-',
+    unitPrice: l.amount || 0,
+    total: l.amount || 0,
+    officer: l.officer || 'N/A'
+  }));
+});
+
+// Print trigger using isolated iframe
 const printReport = () => {
   const printElementId = activeTab.value === 'provincial' ? 'print-provincial' : 'print-doh';
   const contentToPrint = document.getElementById(printElementId);
-  
   if (!contentToPrint) return;
 
-  // Create a hidden iframe
   const iframe = document.createElement('iframe');
   iframe.style.position = 'absolute';
   iframe.style.width = '0px';
@@ -377,14 +540,12 @@ const printReport = () => {
   iframe.style.border = 'none';
   document.body.appendChild(iframe);
 
-  // Extract all stylesheets from the current page
   const styleTags = document.querySelectorAll('style, link[rel="stylesheet"]');
   let headHtml = '';
-  styleTags.forEach(tag => {
+  styleTags.forEach((tag) => {
     headHtml += tag.outerHTML;
   });
 
-  // Write content to the iframe
   const doc = iframe.contentWindow.document;
   doc.open();
   doc.write(`
@@ -394,8 +555,7 @@ const printReport = () => {
         <title>Print Report</title>
         ${headHtml}
         <style>
-          /* Normalize print environment */
-          body { background: white; margin: 0; padding: 0; }
+          body { background: white; margin: 0; padding: 0; color: #000; }
           .print-area { box-shadow: none !important; margin: 0 auto !important; border: none !important; }
           .no-print { display: none !important; }
         </style>
@@ -407,7 +567,6 @@ const printReport = () => {
   `);
   doc.close();
 
-  // Wait for iframe to render, then print
   setTimeout(() => {
     iframe.contentWindow.focus();
     iframe.contentWindow.print();
@@ -417,31 +576,38 @@ const printReport = () => {
   }, 250);
 };
 
-// Download PDF trigger (independent vector PDF matching active tab & period)
+// Download PDF trigger (matching simple black-and-white V2 template)
 const downloadPdfReport = async () => {
   if (isGeneratingPdf.value) return;
   isGeneratingPdf.value = true;
-  const docLabel = activeTab.value === 'provincial' ? 'Provincial Capitol Report' : 'DOH Census Report';
+  const docLabel = activeTab.value === 'provincial' ? 'Monthly Food Expense Report' : 'Monthly Meal Census Report';
 
   try {
     if (activeTab.value === 'provincial') {
       await exportProvincialReportPdf({
         reportPeriod: reportPeriod.value,
         currentMonth: currentMonth.value,
+        printedDate: printedDate.value,
         totalExpenditure: provincialData.value.totalExpenditure || 0,
         categories: provincialData.value.categories || [],
+        itemizedRows: itemizedPurchases.value.map((r) => ({
+          ...r,
+          formattedDate: formatLogDate(r.date)
+        })),
         logs: (provincialData.value.logs || []).map((l) => ({
           ...l,
           formattedDate: formatLogDate(l.date)
         })),
-        preparedBy: authStore.currentUser?.name || 'Nutritionist-Dietitian II'
+        budgetSummary: provincialBudget.value,
+        preparedBy: preparedByName.value
       });
     } else {
       await exportDohCensusReportPdf({
         reportPeriod: reportPeriod.value,
         currentMonth: currentMonth.value,
+        printedDate: printedDate.value,
         dohData: dohData.value,
-        preparedBy: authStore.currentUser?.name || 'Nutritionist-Dietitian II'
+        preparedBy: preparedByName.value
       });
     }
 
@@ -464,94 +630,72 @@ const downloadPdfReport = async () => {
 
 // Download CSV trigger
 const downloadCSV = () => {
-  let csvContent = "data:text/csv;charset=utf-8,";
-  
+  let csvContent = 'data:text/csv;charset=utf-8,';
+
   if (activeTab.value === 'provincial') {
-    csvContent += "Provincial Capitol Liquidation Report\n";
-    csvContent += `Period:,${currentMonth.value}\n\n`;
-    csvContent += "Category Breakdown\n";
-    csvContent += "Category,Total Spent (PHP),% of Total,Quantity / Volume\n";
-    provincialData.value.categories.forEach(c => {
+    csvContent += 'Monthly Food Expense Report\n';
+    csvContent += `Month:,${currentMonth.value}\n`;
+    csvContent += `Prepared By:,"${String(preparedByName.value).replace(/"/g, '""')}"\n\n`;
+    csvContent += '1. Expenses by Category\n';
+    csvContent += 'Category,Total Quantity,Total Amount (PHP),% of Total\n';
+    provincialData.value.categories.forEach((c) => {
       const pct = provincialData.value.totalExpenditure > 0
         ? ((c.spent / provincialData.value.totalExpenditure) * 100).toFixed(1)
         : '0.0';
       const safeVol = String(c.volumeLabel || c.volume || 0).replace(/"/g, '""');
-      csvContent += `"${String(c.name || '').replace(/"/g, '""')}",${c.spent},${pct}%,"${safeVol}"\n`;
+      csvContent += `"${String(c.name || '').replace(/"/g, '""')}","${safeVol}",${Number(c.spent || 0).toFixed(2)},${pct}%\n`;
     });
-    csvContent += "\nItemized Purchase Log\n";
-    csvContent += "Date,Purchasing Officer,Items Purchased,Notes/Reference,Total Amount\n";
-    provincialData.value.logs.forEach(l => {
-      const safeDate = formatLogDate(l.date);
-      const safeOfficer = String(l.officer || 'N/A').replace(/"/g, '""');
-      const safeItems = String(l.items || '').replace(/"/g, '""');
-      const safeNotes = String(l.notes || '-').replace(/"/g, '""');
-      csvContent += `"${safeDate}","${safeOfficer}","${safeItems}","${safeNotes}",${l.amount}\n`;
+    csvContent += `TOTAL,,${Number(provincialData.value.totalExpenditure || 0).toFixed(2)},100.0%\n\n`;
+
+    csvContent += '2. List of Purchases\n';
+    csvContent += 'Date,Item,Qty,Unit Price (PHP),Total (PHP),Bought By\n';
+    itemizedPurchases.value.forEach((r) => {
+      const safeDate = formatLogDate(r.date);
+      const safeItem = String(r.item || '').replace(/"/g, '""');
+      const safeQty = String(r.qtyLabel || '').replace(/"/g, '""');
+      const safeOfficer = String(r.officer || 'N/A').replace(/"/g, '""');
+      csvContent += `"${safeDate}","${safeItem}","${safeQty}",${Number(r.unitPrice || 0).toFixed(2)},${Number(r.total || 0).toFixed(2)},"${safeOfficer}"\n`;
     });
+
+    csvContent += '\n3. Budget Summary\n';
+    csvContent += `Total Meal Budget (${provincialBudget.value.patientDays} patient-days x PHP ${provincialBudget.value.dailyBudgetLimit.toFixed(2)}),${provincialBudget.value.allocatedBudget.toFixed(2)}\n`;
+    csvContent += `Total Spent,${provincialBudget.value.totalSpent.toFixed(2)}\n`;
+    csvContent += `${provincialBudget.value.remainingBudget >= 0 ? 'Remaining Budget / Savings' : 'Budget Excess'},${Math.abs(provincialBudget.value.remainingBudget).toFixed(2)}\n`;
   } else {
-    csvContent += "DOH Statistical & Dietary Census Report\n";
-    csvContent += `Period:,${currentMonth.value}\n\n`;
-    csvContent += "Summary Metrics\n";
-    csvContent += `Total Inpatient Admissions,${dohData.value.admissions}\n`;
-    csvContent += `Therapeutic Diet Patients,${dohData.value.therapeuticCount || 0}\n`;
+    csvContent += 'Monthly Meal Census Report\n';
+    csvContent += `Month:,${currentMonth.value}\n`;
+    csvContent += `Prepared By:,"${String(preparedByName.value).replace(/"/g, '""')}"\n\n`;
+    csvContent += '1. Monthly Summary\n';
+    csvContent += `Total Patients,${dohData.value.admissions}\n`;
     csvContent += `Regular Diet Patients,${dohData.value.regularCount || 0}\n`;
-    csvContent += `Total Patient Days,${dohData.value.patientDays}\n`;
-    csvContent += `Average Daily Census,${dohData.value.avgDailyCensus || 0} patients/day\n`;
+    csvContent += `Therapeutic Diet Patients,${dohData.value.therapeuticCount || 0}\n`;
+    csvContent += `Total Patient-Days,${dohData.value.patientDays}\n`;
+    csvContent += `Average Daily Census,${dohData.value.avgDailyCensus || 0}\n`;
     csvContent += `Total Meals Served,${dohData.value.mealsServed}\n`;
-    csvContent += `Breakfast Meals,${dohData.value.meals?.breakfast || 0}\n`;
-    csvContent += `Lunch Meals,${dohData.value.meals?.lunch || 0}\n`;
-    csvContent += `Dinner Meals,${dohData.value.meals?.dinner || 0}\n`;
-    csvContent += `Total Meal Expenditure,PHP ${(dohData.value.totalMealCost || 0).toFixed(2)}\n`;
-    csvContent += `Average Cost Per Meal,PHP ${(dohData.value.avgCostPerMeal || 0).toFixed(2)}\n\n`;
-    csvContent += "Diet Distribution\n";
-    csvContent += "Diet Type,Count,% of Census\n";
-    dohData.value.diets.forEach(d => {
-      csvContent += `"${d.type}",${d.count},${(dohData.value.admissions > 0 ? (d.count/dohData.value.admissions*100).toFixed(1) : '0.0')}%\n`;
+    csvContent += `Total Meal Cost (PHP),${Number(dohData.value.totalMealCost || 0).toFixed(2)}\n`;
+    csvContent += `Average Cost per Meal (PHP),${Number(dohData.value.avgCostPerMeal || 0).toFixed(2)}\n`;
+    csvContent += `Average Daily Cost per Patient (PHP),${Number(dohData.value.avgDailyCost || 0).toFixed(2)}\n\n`;
+    csvContent += '2. Meals Served by Diet Type\n';
+    csvContent += 'Diet Type,Patients,Breakfast,Lunch,Dinner,Total Meals,%\n';
+    (dohData.value.diets || []).forEach((d) => {
+      csvContent += `"${String(d.type || '').replace(/"/g, '""')}",${d.count || 0},${d.breakfast || 0},${d.lunch || 0},${d.dinner || 0},${d.totalMeals || 0},${formatDietShare(d)}%\n`;
     });
-    csvContent += "\nClinical Compliance Indicators\n";
-    csvContent += `Therapeutic Diet Ratio,${dohData.value.compliance?.therapeuticRatio ?? 0}%\n`;
-    csvContent += `Food Safety Incident Rate,${dohData.value.compliance?.safetyIncidentRate ?? 0}%\n`;
-    csvContent += `Budget Compliance Rate,${dohData.value.compliance?.budgetCompliance ?? 100}%\n`;
+    csvContent += `TOTAL,${dohData.value.admissions},${dohData.value.meals?.breakfast || 0},${dohData.value.meals?.lunch || 0},${dohData.value.meals?.dinner || 0},${dohData.value.mealsServed},100.0%\n`;
   }
 
   const encodedUri = encodeURI(csvContent);
-  const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  link.setAttribute("download", `${activeTab.value}_report_${reportPeriod.value}.csv`);
+  const link = document.createElement('a');
+  link.setAttribute('href', encodedUri);
+  link.setAttribute('download', `${activeTab.value === 'provincial' ? 'food_expense' : 'meal_census'}_report_${reportPeriod.value}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
 };
 
-// --- DATA REFS ---
-
-const provincialData = ref({
-  totalExpenditure: 0,
-  categories: [],
-  logs: []
-});
-
-const dohData = ref({
-  admissions: 0,
-  patientDays: 0,
-  avgDailyCensus: 0,
-  mealsServed: 0,
-  totalMealCost: 0,
-  avgCostPerMeal: 0,
-  therapeuticCount: 0,
-  regularCount: 0,
-  meals: { breakfast: 0, lunch: 0, dinner: 0 },
-  diets: [],
-  compliance: { therapeuticRatio: 0, safetyIncidentRate: 0, budgetCompliance: 100 }
-});
-
 // --- FETCH FUNCTIONS ---
-
 const fetchProvincialData = async () => {
   try {
     const res = await api.get('/reports/provincial', { params: { period: reportPeriod.value } });
-    if (res.data && Array.isArray(res.data.logs)) {
-      res.data.logs.sort((a, b) => new Date(b.updated_at || b.updatedAt || b.date || 0) - new Date(a.updated_at || a.updatedAt || a.date || 0));
-    }
     provincialData.value = res.data;
   } catch (error) {
     console.error('Failed to fetch Provincial report data:', error);
@@ -581,29 +725,18 @@ onMounted(() => {
   if (activeTab.value === 'doh') fetchDohData();
   else fetchProvincialData();
 });
-
-function toTitleCase(str) {
-  if (!str) return '';
-  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-}
 </script>
 
 <style scoped>
-/* Print Styles */
 @media print {
-  /* Hide everything outside of print area */
   .no-print {
     display: none !important;
   }
-  
-  /* Reset background and padding of the container */
   .reports-container {
     background-color: white !important;
     padding: 0 !important;
     min-height: auto !important;
   }
-
-  /* Make sure the print area takes the whole page */
   .print-area {
     box-shadow: none !important;
     border: none !important;
@@ -611,22 +744,16 @@ function toTitleCase(str) {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    font-family: Arial, sans-serif !important;
+    font-family: Arial, Helvetica, sans-serif !important;
   }
-
-  /* Force elements to be printed with proper margins */
   @page {
     size: A4;
-    margin: 20mm;
+    margin: 16mm;
   }
-
-  /* Force background colors to print if needed */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-  
-  /* Adjust text colors to pure black for better contrast in print */
   body {
     color: #000 !important;
   }
