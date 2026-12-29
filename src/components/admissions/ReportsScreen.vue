@@ -646,7 +646,7 @@ function buildReportHtml() {
   </div>
 
   <div class="certify">
-    <p>I hereby certify that the information contained in this report was generated from the Hospital Meal Planner and Inventory Management System records of Misamis Oriental Provincial Hospital – Manticao and is true and correct as of the date and time indicated above.</p>
+    <p>I hereby certify that the information contained in this report was generated from iPAWDIMS: Integrated Patient Admission, Ward, Dietary, and Inventory Management System for MOPH-Manticao records and is true and correct as of the date and time indicated above.</p>
     <table class="signs">
       <tr>
         <td>

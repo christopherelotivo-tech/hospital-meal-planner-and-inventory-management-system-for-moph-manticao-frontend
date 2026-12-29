@@ -1451,7 +1451,7 @@ function buildMealHistoryHtml() {
   </div>
 
   <div class="certify">
-    <p>I hereby certify that this Meal Service History &amp; Delivery Audit Report was generated from the Hospital Meal Planner and Inventory Management System of Misamis Oriental Provincial Hospital – Manticao and accurately reflects the recorded inpatient meal assignments and delivery statuses as of the date and time indicated above.</p>
+    <p>I hereby certify that this Meal Service History &amp; Delivery Audit Report was generated from iPAWDIMS: Integrated Patient Admission, Ward, Dietary, and Inventory Management System for MOPH-Manticao and accurately reflects the recorded inpatient meal assignments and delivery statuses as of the date and time indicated above.</p>
     <table class="signs">
       <tr>
         <td>

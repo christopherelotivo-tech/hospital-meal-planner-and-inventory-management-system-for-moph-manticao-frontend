@@ -108,12 +108,12 @@ export async function exportHospitalReportPdf({
   const logBody = logs.length === 0
     ? [['—', '—', 'No activity has been recorded yet.', '—', '—']]
     : logs.map((log, idx) => [
-        String(idx + 1),
-        log.formattedDateTime || '—',
-        log.name || '—',
-        log.humanType || 'Activity',
-        log.details || '—'
-      ]);
+      String(idx + 1),
+      log.formattedDateTime || '—',
+      log.name || '—',
+      log.humanType || 'Activity',
+      log.details || '—'
+    ]);
 
   y = drawDataTable(doc, {
     startY: y,
@@ -131,7 +131,7 @@ export async function exportHospitalReportPdf({
 
   drawSignatureBlock(doc, {
     startY: y + 2,
-    certificationText: 'I hereby certify that the information contained in this report was generated from the Hospital Meal Planner and Inventory Management System records of Misamis Oriental Provincial Hospital – Manticao and is true and correct as of the date and time indicated above.',
+    certificationText: 'I hereby certify that the information contained in this report was generated from iPAWDIMS: Integrated Patient Admission, Ward, Dietary, and Inventory Management System for MOPH-Manticao records and is true and correct as of the date and time indicated above.',
     signatories: [
       { caption: 'Prepared by:', name: preparedBy, role: 'Admissions Admin' },
       { caption: 'Noted by:', name: 'Chief of Hospital / MO IV', role: 'Misamis Oriental Provincial Hospital – Manticao' }
@@ -340,19 +340,19 @@ export async function exportProvincialReportPdf({
   const catBody = categories.length === 0
     ? [[{ content: `No purchase records found for ${currentMonth}.`, colSpan: 4, styles: { halign: 'center' } }]]
     : [
-        ...categories.map((cat) => [
-          cat.name || 'Other',
-          String(cat.volumeLabel || cat.volume || 0),
-          formatNumber(cat.spent),
-          `${totalSpent > 0 ? ((Number(cat.spent || 0) / totalSpent) * 100).toFixed(1) : '0.0'}%`
-        ]),
-        [
-          { content: 'TOTAL', styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: '—', styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: formatPeso(totalSpent), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: '100.0%', styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } }
-        ]
-      ];
+      ...categories.map((cat) => [
+        cat.name || 'Other',
+        String(cat.volumeLabel || cat.volume || 0),
+        formatNumber(cat.spent),
+        `${totalSpent > 0 ? ((Number(cat.spent || 0) / totalSpent) * 100).toFixed(1) : '0.0'}%`
+      ]),
+      [
+        { content: 'TOTAL', styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: '—', styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: formatPeso(totalSpent), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: '100.0%', styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } }
+      ]
+    ];
 
   autoTable(doc, {
     startY: y,
@@ -381,31 +381,31 @@ export async function exportProvincialReportPdf({
   const rowsSource = itemizedRows.length > 0
     ? itemizedRows
     : logs.map((l) => ({
-        formattedDate: l.formattedDate || l.date || '-',
-        item: l.items || 'Purchase',
-        qtyLabel: '-',
-        unitPrice: l.amount || 0,
-        total: l.amount || 0,
-        officer: l.officer || 'N/A'
-      }));
+      formattedDate: l.formattedDate || l.date || '-',
+      item: l.items || 'Purchase',
+      qtyLabel: '-',
+      unitPrice: l.amount || 0,
+      total: l.amount || 0,
+      officer: l.officer || 'N/A'
+    }));
 
   const purchaseBody = rowsSource.length === 0
     ? [[{ content: `No purchase transactions found for ${currentMonth}.`, colSpan: 6, styles: { halign: 'center' } }]]
     : [
-        ...rowsSource.map((r) => [
-          r.formattedDate || r.date || '-',
-          r.item || '—',
-          r.qtyLabel || '-',
-          formatNumber(r.unitPrice),
-          formatNumber(r.total),
-          r.officer || 'N/A'
-        ]),
-        [
-          { content: 'TOTAL PURCHASES', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: formatPeso(totalSpent), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: '—', styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } }
-        ]
-      ];
+      ...rowsSource.map((r) => [
+        r.formattedDate || r.date || '-',
+        r.item || '—',
+        r.qtyLabel || '-',
+        formatNumber(r.unitPrice),
+        formatNumber(r.total),
+        r.officer || 'N/A'
+      ]),
+      [
+        { content: 'TOTAL PURCHASES', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: formatPeso(totalSpent), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: '—', styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } }
+      ]
+    ];
 
   autoTable(doc, {
     startY: y,
@@ -584,30 +584,30 @@ export async function exportDohCensusReportPdf({
   const dietBody = diets.length === 0
     ? [[{ content: `No inpatient census records found for ${currentMonth}.`, colSpan: 7, styles: { halign: 'center' } }]]
     : [
-        ...diets.map((d) => {
-          const share = mealsServed > 0
-            ? (((d.totalMeals ?? 0) / mealsServed) * 100).toFixed(1)
-            : (admissions > 0 ? (((d.count ?? 0) / admissions) * 100).toFixed(1) : '0.0');
-          return [
-            d.type || 'Regular Diet',
-            String(d.count ?? 0),
-            String(d.breakfast ?? 0),
-            String(d.lunch ?? 0),
-            String(d.dinner ?? 0),
-            String(d.totalMeals ?? 0),
-            `${share}%`
-          ];
-        }),
-        [
-          { content: 'TOTAL', styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: String(admissions), styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: String(dohData.meals?.breakfast || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: String(dohData.meals?.lunch || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: String(dohData.meals?.dinner || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: String(mealsServed), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
-          { content: '100.0%', styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } }
-        ]
-      ];
+      ...diets.map((d) => {
+        const share = mealsServed > 0
+          ? (((d.totalMeals ?? 0) / mealsServed) * 100).toFixed(1)
+          : (admissions > 0 ? (((d.count ?? 0) / admissions) * 100).toFixed(1) : '0.0');
+        return [
+          d.type || 'Regular Diet',
+          String(d.count ?? 0),
+          String(d.breakfast ?? 0),
+          String(d.lunch ?? 0),
+          String(d.dinner ?? 0),
+          String(d.totalMeals ?? 0),
+          `${share}%`
+        ];
+      }),
+      [
+        { content: 'TOTAL', styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: String(admissions), styles: { halign: 'center', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: String(dohData.meals?.breakfast || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: String(dohData.meals?.lunch || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: String(dohData.meals?.dinner || 0), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: String(mealsServed), styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } },
+        { content: '100.0%', styles: { halign: 'right', fontStyle: 'bold', fillColor: [240, 240, 240] } }
+      ]
+    ];
 
   autoTable(doc, {
     startY: y,
@@ -717,27 +717,27 @@ export async function exportMealServiceHistoryPdf({
   const tableBody = records.length === 0
     ? [['—', '—', 'No meal service records match the selected filters.', '—', '—', '—', '—', '—']]
     : records.map((rec, idx) => [
-        String(idx + 1),
-        rec.formattedDate,
-        `${rec.patientName}\n${rec.ward} • ${rec.dietType}`,
-        rec.breakfastText,
-        rec.lunchText,
-        rec.dinnerText,
-        `${rec.progress}/3\n(${Math.round((rec.progress / 3) * 100)}%)`,
-        `${formatPeso(rec.totalCost)}${rec.totalCost > budgetCap ? '\n(Over cap)' : ''}`
-      ]);
+      String(idx + 1),
+      rec.formattedDate,
+      `${rec.patientName}\n${rec.ward} • ${rec.dietType}`,
+      rec.breakfastText,
+      rec.lunchText,
+      rec.dinnerText,
+      `${rec.progress}/3\n(${Math.round((rec.progress / 3) * 100)}%)`,
+      `${formatPeso(rec.totalCost)}${rec.totalCost > budgetCap ? '\n(Over cap)' : ''}`
+    ]);
 
   const tableFoot = records.length > 0
     ? [[
-        '',
-        '',
-        `TOTAL (${totalRecs} record${totalRecs === 1 ? '' : 's'})`,
-        '',
-        '',
-        'Shifts Served:',
-        `${totalShiftsServed}/${totalPossibleShifts}`,
-        formatPeso(costTotal)
-      ]]
+      '',
+      '',
+      `TOTAL (${totalRecs} record${totalRecs === 1 ? '' : 's'})`,
+      '',
+      '',
+      'Shifts Served:',
+      `${totalShiftsServed}/${totalPossibleShifts}`,
+      formatPeso(costTotal)
+    ]]
     : undefined;
 
   y = drawDataTable(doc, {
@@ -762,7 +762,7 @@ export async function exportMealServiceHistoryPdf({
   drawSignatureBlock(doc, {
     startY: y + 2,
     marginX: 11,
-    certificationText: 'I hereby certify that this Meal Service History & Delivery Audit Report was generated from the Hospital Meal Planner and Inventory Management System of Misamis Oriental Provincial Hospital – Manticao and accurately reflects the recorded inpatient meal assignments and delivery statuses as of the date and time indicated above.',
+    certificationText: 'I hereby certify that this Meal Service History & Delivery Audit Report was generated from iPAWDIMS: Integrated Patient Admission, Ward, Dietary, and Inventory Management System for MOPH-Manticao and accurately reflects the recorded inpatient meal assignments and delivery statuses as of the date and time indicated above.',
     signatories: [
       { caption: 'Prepared by:', name: preparedBy, role: 'Nutritionist-Dietitian II' },
       { caption: 'Noted by:', name: 'Chief of Hospital / MO IV', role: 'Misamis Oriental Provincial Hospital – Manticao' }
@@ -817,10 +817,10 @@ export async function exportDietitianPrepSheetPdf({
   const body = ingredients.length === 0
     ? [['—', 'No ingredients mapped for the selected dishes.', '—']]
     : ingredients.map((ing, idx) => [
-        String(idx + 1),
-        ing.name,
-        `${Number(ing.totalQty || 0).toFixed(2)} ${ing.unit || ''}`.trim()
-      ]);
+      String(idx + 1),
+      ing.name,
+      `${Number(ing.totalQty || 0).toFixed(2)} ${ing.unit || ''}`.trim()
+    ]);
 
   y = drawDataTable(doc, {
     startY: y,
@@ -1042,13 +1042,13 @@ export async function exportMarketListPdf({
   const itemBody = items.length === 0
     ? [['', '', 'All market list items are already purchased.', '', '', '']]
     : items.map((item, idx) => [
-        item.bought ? '[X]' : '[ ]',
-        String(idx + 1),
-        `${item.name}${item.category ? `\n${item.category.toUpperCase()}` : ''}${item.isCritical ? ' • URGENT' : ''}`,
-        item.qtyDisplay,
-        item.bought && item.cost > 0 ? formatPeso(item.cost) : '₱ ____________',
-        item.notesDisplay || '—'
-      ]);
+      item.bought ? '[X]' : '[ ]',
+      String(idx + 1),
+      `${item.name}${item.category ? `\n${item.category.toUpperCase()}` : ''}${item.isCritical ? ' • URGENT' : ''}`,
+      item.qtyDisplay,
+      item.bought && item.cost > 0 ? formatPeso(item.cost) : '₱ ____________',
+      item.notesDisplay || '—'
+    ]);
 
   y = drawDataTable(doc, {
     startY: y,
@@ -1147,12 +1147,12 @@ export async function exportKitchenPrepSheetPdf({
   const dishBody = dishes.length === 0
     ? [['—', '—', '—', 'All shifts completed or no meals dispatched yet.', '—']]
     : dishes.map((d, idx) => [
-        '[ ]',
-        String(idx + 1),
-        String(d.shift || '').toUpperCase(),
-        d.name,
-        `${d.servings} serving${d.servings === 1 ? '' : 's'}`
-      ]);
+      '[ ]',
+      String(idx + 1),
+      String(d.shift || '').toUpperCase(),
+      d.name,
+      `${d.servings} serving${d.servings === 1 ? '' : 's'}`
+    ]);
 
   y = drawDataTable(doc, {
     startY: y,
@@ -1176,15 +1176,15 @@ export async function exportKitchenPrepSheetPdf({
   const ingBody = ingredients.length === 0
     ? [['—', '—', 'No ingredients required for remaining shifts.', '—', '—', '—']]
     : ingredients.map((ing, idx) => [
-        '[ ]',
-        String(idx + 1),
-        ing.name,
-        `${Number(ing.totalQty || 0).toFixed(2)} ${ing.unit || ''}`.trim(),
-        ing.currentStock !== null && ing.currentStock !== undefined
-          ? `${Number(ing.currentStock).toFixed(2)} ${ing.unit || ''}`.trim()
-          : 'Unlisted',
-        ing.isLow ? 'LOW STOCK' : 'In Stock'
-      ]);
+      '[ ]',
+      String(idx + 1),
+      ing.name,
+      `${Number(ing.totalQty || 0).toFixed(2)} ${ing.unit || ''}`.trim(),
+      ing.currentStock !== null && ing.currentStock !== undefined
+        ? `${Number(ing.currentStock).toFixed(2)} ${ing.unit || ''}`.trim()
+        : 'Unlisted',
+      ing.isLow ? 'LOW STOCK' : 'In Stock'
+    ]);
 
   y = drawDataTable(doc, {
     startY: y,

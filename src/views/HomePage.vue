@@ -51,11 +51,11 @@
         <span class="font-dm-mono text-xs sm:text-sm tracking-widest text-[#d1f2d6] uppercase border border-[#8ce397] rounded-full px-3 py-1 mb-6 bg-white/10 backdrop-blur-sm shadow-sm">
           ● AI-POWERED HEALTHCARE TECHNOLOGY
         </span>
-        <h2 class="font-caprasimo font-normal text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-white mb-6 leading-tight" style="text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.7);">
-          Hospital Meal Planner <br class="hidden sm:inline"/> & <br class="hidden sm:inline"/> Inventory Management System
+        <h2 class="font-caprasimo font-normal text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white mb-4 leading-tight tracking-wide" style="text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.7);">
+          iPAWDIMS
         </h2>
-        <p class="font-dm-serif text-base sm:text-xl md:text-2xl text-[#d1f2d6] mb-2" style="text-shadow: 1px 1px 4px rgba(0,0,0,0.6);">
-          Misamis Oriental Provincial Hospital — Manticao
+        <p class="font-dm-serif text-base sm:text-xl md:text-2xl lg:text-3xl text-[#d1f2d6] max-w-4xl leading-snug mb-2" style="text-shadow: 1px 1px 4px rgba(0,0,0,0.6);">
+          Integrated Patient Admission, Ward, Dietary, and Inventory Management System for MOPH-Manticao
         </p>
         <p class="font-dm-serif italic text-sm sm:text-lg md:text-xl text-[#fbbf24] mb-8 md:mb-10" style="text-shadow: 1px 1px 4px rgba(0,0,0,0.6);">
           “Pag MOPH - Manticao ko, secure ka!”
@@ -235,14 +235,14 @@
           <img src="@/assets/hospital-seal.png" alt="MOPH Logo" class="w-12 h-12 md:w-14 md:h-14 shrink-0" />
           <div>
             <h3 class="font-dm-serif text-xl md:text-2xl text-gray-900 leading-tight">About the System</h3>
-            <p class="font-dm-mono text-[9px] md:text-[10px] text-gray-500 mt-1">MOPH Manticao – Hospital Meal Planner & Inventory Management System</p>
+            <p class="font-dm-mono text-[9px] md:text-[10px] text-gray-500 mt-1">iPAWDIMS: Integrated Patient Admission, Ward, Dietary, and Inventory Management System for MOPH-Manticao</p>
           </div>
         </div>
 
         <!-- Body (Scrollable) -->
         <div class="flex-1 overflow-y-auto pr-2.5 space-y-4 font-dm-sans text-gray-600 text-xs md:text-sm leading-relaxed mb-5 scrollbar-thin">
           <p>
-            The <strong class="font-bold text-gray-800">MOPH Manticao Hospital Meal Planner and Inventory Management System</strong> is a digital tool made specially for the Misamis Oriental Provincial Hospital in Manticao. It was built specifically for the hospital's Dietary Department to digitize and automate how they manage patient meals.
+            <strong class="font-bold text-gray-800">iPAWDIMS: Integrated Patient Admission, Ward, Dietary, and Inventory Management System for MOPH-Manticao</strong> is a digital tool made specially for the Misamis Oriental Provincial Hospital in Manticao. It was built to digitize and integrate patient admission, ward management, clinical dietary planning, and inventory operations.
           </p>
           <p>
             This system connects everyone involved in feeding patients — from the doctor who orders the diet to the food server who delivers it. It uses a smart Rule-Based Expert System to make sure every meal is safe from allergies, matches the doctor's orders, and stays within the hospital's daily budget. With real-time inventory tracking and QR-code scanning for deliveries, the system prevents mistakes, reduces food waste, and ensures patients get the exact nutrition they need to recover.
