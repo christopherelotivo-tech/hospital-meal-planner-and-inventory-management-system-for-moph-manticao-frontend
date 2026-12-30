@@ -432,6 +432,7 @@ export const useDataStore = defineStore('data', () => {
       department: user.department || '',
       contactNumber: user.contact_number || '',
       photo: user.photo || '',
+      activeAssignedPatientsCount: Number(user.active_assigned_patients_count ?? 0),
       status: 'Active',
       createdAt: user.created_at || null,
       updatedAt: user.updated_at || user.created_at || null
@@ -1779,9 +1780,13 @@ export const useDataStore = defineStore('data', () => {
       if (updates.confirmDuplicateName || updates.confirm_duplicate_name) {
         payload.confirm_duplicate_name = true;
       }
+      if (updates.confirmRoleChange || updates.confirm_role_change) {
+        payload.confirm_role_change = true;
+      }
 
       const res = await api.put(`/users/${id}`, payload);
       const updatedUser = upsertUserRecord(res.data);
+      Promise.allSettled([fetchActivityLogs()]);
 
       // If the updated user is the current logged in user, update authStore, sessionStorage, and remembered session
       const authStore = useAuthStore();

@@ -100,6 +100,23 @@
                   <span class="w-2 h-2 rounded-full mr-1.5 shrink-0" :class="getRoleDotClass(user.role)"></span>
                   {{ user.role }}
                 </span>
+                <span
+                  v-if="String(user.role || '').trim().toLowerCase() === 'doctor'"
+                  :title="(user.activeAssignedPatientsCount || 0) > 0 ? 'Protected: Reassign or discharge all active patients before deleting or changing role' : 'No active patients assigned'"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border"
+                  :class="(user.activeAssignedPatientsCount || 0) > 0
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-gray-50 text-gray-600 border-gray-200'"
+                >
+                  {{ user.activeAssignedPatientsCount || 0 }} Active Patient{{ (user.activeAssignedPatientsCount || 0) === 1 ? '' : 's' }}
+                </span>
+                <span
+                  v-else-if="isLastAdmissionsAdmin(user)"
+                  title="At least one Admissions Admin account must remain in the system"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                >
+                  Last Admin (Protected)
+                </span>
               </div>
               <p class="text-[13px] text-gray-500 mt-1 flex items-center gap-x-2 flex-wrap">
                 <span v-if="user.username" class="text-gray-500 font-medium">@{{ user.username }}</span>
@@ -122,8 +139,8 @@
             <button
               @click.stop="handleDelete(user)"
               :disabled="isCurrentUser(user)"
-              :class="isCurrentUser(user) ? 'text-gray-300 p-1.5 rounded-lg cursor-not-allowed' : 'text-red-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors'"
-              :title="isCurrentUser(user) ? 'You cannot delete your own account' : 'Delete User'"
+              :class="getDeleteButtonClass(user)"
+              :title="getDeleteBlockInfo(user)?.message || 'Delete User'"
             >
               <Trash2 :size="18" />
             </button>
@@ -275,6 +292,60 @@ function isCurrentUser(user) {
   return Boolean(authStore.currentUser && user && String(authStore.currentUser.id) === String(user.id));
 }
 
+const admissionsAdminCount = computed(() =>
+  (dataStore.users || []).filter(
+    (u) => String(u?.role || '').trim().toLowerCase() === 'admissions admin'
+  ).length
+);
+
+function isDoctorWithActivePatients(user) {
+  return (
+    String(user?.role || '').trim().toLowerCase() === 'doctor' &&
+    Number(user?.activeAssignedPatientsCount || 0) > 0
+  );
+}
+
+function isLastAdmissionsAdmin(user) {
+  return (
+    String(user?.role || '').trim().toLowerCase() === 'admissions admin' &&
+    admissionsAdminCount.value <= 1
+  );
+}
+
+function getDeleteBlockInfo(user) {
+  if (!user) return null;
+  if (isCurrentUser(user)) {
+    return {
+      title: 'Account Deletion Restricted',
+      message: 'You cannot delete your own active account while currently logged in.'
+    };
+  }
+  if (isLastAdmissionsAdmin(user)) {
+    return {
+      title: 'Last Admin Protected',
+      message: 'Cannot delete this account: at least one Admissions Admin account must remain in the system.'
+    };
+  }
+  if (isDoctorWithActivePatients(user)) {
+    const count = Number(user.activeAssignedPatientsCount || 0);
+    return {
+      title: 'Doctor Deletion Blocked',
+      message: `Cannot delete Doctor ${user.name}: ${count} active patient${count === 1 ? ' is' : 's are'} currently assigned. Reassign or discharge all assigned patients first (0 active patients required).`
+    };
+  }
+  return null;
+}
+
+function getDeleteButtonClass(user) {
+  if (isCurrentUser(user)) {
+    return 'text-gray-300 p-1.5 rounded-lg cursor-not-allowed';
+  }
+  if (isDoctorWithActivePatients(user) || isLastAdmissionsAdmin(user)) {
+    return 'text-gray-300 hover:text-amber-600 p-1.5 rounded-lg hover:bg-amber-50 transition-colors cursor-not-allowed';
+  }
+  return 'text-red-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors';
+}
+
 const selectedRoleFilter = ref('ALL');
 const searchQuery = ref('');
 
@@ -411,8 +482,19 @@ async function closeCredentialsSlip() {
   }
 }
 
-function handleSaved(savedUser) {
+async function handleSaved(savedUser) {
   const displayName = savedUser?.name || 'Staff member';
+  if (savedUser?._selfRoleChanged) {
+    closeModal();
+    await authStore.logout({
+      preserveRole: false,
+      notice: `Your account role has been changed to ${savedUser.role}. Please log in again through the ${savedUser.role} portal.`,
+      noticeType: 'info'
+    });
+    router.replace('/login');
+    return;
+  }
+
   if (savedUser?._isNew) {
     actionNotice.value = `Account created for ${displayName}. On their first login, they will be prompted to set a private password and sign in again with it.`;
     showToast({
@@ -425,6 +507,12 @@ function handleSaved(savedUser) {
       credentialsSlipData.value = savedUser._credentials;
       showCredentialsSlip.value = true;
     }
+  } else if (savedUser?._roleChanged) {
+    showToast({
+      title: 'User Role Changed Successfully',
+      message: `${displayName}'s role has been changed from ${savedUser._oldRole} to ${savedUser.role}. Active sessions were signed out.`,
+      variant: 'success'
+    });
   } else {
     showToast({
       title: 'User Account Updated Successfully',
@@ -433,15 +521,17 @@ function handleSaved(savedUser) {
     });
   }
   closeModal();
+  await dataStore.fetchUsers();
 }
 
 function handleDelete(user) {
   if (isDeletingUser.value) return;
 
-  if (isCurrentUser(user)) {
+  const blockInfo = getDeleteBlockInfo(user);
+  if (blockInfo) {
     showToast({
-      title: 'Account Deletion Restricted',
-      message: 'You cannot delete your own active account while currently logged in.',
+      title: blockInfo.title,
+      message: blockInfo.message,
       variant: 'warning'
     });
     return;
@@ -512,12 +602,28 @@ async function handleConfirmDelete() {
         message: 'You cannot delete your own active account while currently logged in.',
         variant: 'warning'
       });
+    } else if (errCode === 'doctor_has_active_patients') {
+      deleteError.value = errMessage || 'Cannot delete this Doctor while active patients are assigned.';
+      dataStore.fetchUsers();
+      showToast({
+        title: 'Doctor Deletion Blocked',
+        message: deleteError.value,
+        variant: 'warning'
+      });
+    } else if (errCode === 'last_admin_restricted') {
+      deleteError.value = errMessage || 'Cannot delete: at least one Admissions Admin must remain in the system.';
+      dataStore.fetchUsers();
+      showToast({
+        title: 'Last Admin Protected',
+        message: deleteError.value,
+        variant: 'warning'
+      });
     } else {
       // Keep confirmation dialog open so Admissions Admin sees the reason and can safely retry or cancel
       deleteError.value = errMessage || 'Unable to delete the user account. Please try again.';
       showToast({
         title: 'User Account Deletion Failed',
-        message: 'Unable to delete the user account. Please try again.',
+        message: deleteError.value,
         variant: 'error'
       });
     }

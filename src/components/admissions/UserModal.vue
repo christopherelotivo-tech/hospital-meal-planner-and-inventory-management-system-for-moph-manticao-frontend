@@ -95,7 +95,13 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Role <span class="text-red-500">*</span></label>
-                  <select v-model="form.role" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
+                  <select
+                    v-model="form.role"
+                    required
+                    :disabled="isRoleLocked"
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                    :class="isRoleLocked ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : 'bg-white'"
+                  >
                     <option value="">Select Role</option>
                     <option value="Admissions Admin">Admissions Admin</option>
                     <option value="Doctor">Doctor</option>
@@ -114,6 +120,18 @@
                     :loading="departmentsLoading"
                     @toast="emit('toast', $event)"
                   />
+                </div>
+
+                <!-- Role Protection / Double-Confirmation Notice -->
+                <div v-if="roleLockMessage" class="md:col-span-2 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start space-x-2.5 text-xs text-amber-900">
+                  <span class="font-bold text-amber-700 shrink-0">Role Locked:</span>
+                  <span class="font-medium leading-relaxed">{{ roleLockMessage }}</span>
+                </div>
+                <div v-else-if="isRoleChanged" class="md:col-span-2 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start space-x-2.5 text-xs text-amber-900">
+                  <span class="font-bold text-amber-700 shrink-0">Role Change Requires Double Confirmation:</span>
+                  <span class="font-medium leading-relaxed">
+                    Changing role from <strong>{{ originalRole }}</strong> to <strong>{{ form.role }}</strong> will prompt for 2-step confirmation and sign out active sessions for this account.
+                  </span>
                 </div>
 
                 <!-- Tier 1: Hard Block — Exact Duplicate User (Full Name + Role + Department) -->
@@ -206,6 +224,7 @@
 
 import { ref, watch, computed, nextTick } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { useAuthStore } from '@/stores/authStore';
 import { useDialog } from '@/composables/useDialog';
 import { UserPlus, X, Save, KeyRound, Camera, Printer } from 'lucide-vue-next';
 import RoleDepartmentSelect from '@/components/common/RoleDepartmentSelect.vue';
@@ -223,6 +242,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'saved', 'toast']);
 const dataStore = useDataStore();
+const authStore = useAuthStore();
 const dialog = useDialog();
 
 const passwordResetSent = ref(false);
@@ -338,6 +358,97 @@ const hasSameRoleDifferentDeptMatch = computed(() => {
   if (!targetRole || liveSameNameMatches.value.length === 0) return false;
   return liveSameNameMatches.value.some((m) => normalizeTextValue(m.role) === targetRole);
 });
+
+const liveEditingUser = computed(() => {
+  if (!props.userToEdit) return null;
+  const found = (dataStore.users || []).find((u) => String(u.id) === String(props.userToEdit.id));
+  return found || props.userToEdit;
+});
+
+const originalRole = computed(() =>
+  String(liveEditingUser.value?.role || props.userToEdit?.role || '').trim()
+);
+
+const assignedActivePatientsCount = computed(() =>
+  Number(liveEditingUser.value?.activeAssignedPatientsCount || 0)
+);
+
+const admissionsAdminCount = computed(() =>
+  (dataStore.users || []).filter(
+    (u) => String(u?.role || '').trim().toLowerCase() === 'admissions admin'
+  ).length
+);
+
+const isDoctorWithActivePatients = computed(() =>
+  Boolean(
+    props.userToEdit &&
+    originalRole.value.toLowerCase() === 'doctor' &&
+    assignedActivePatientsCount.value > 0
+  )
+);
+
+const isLastAdmissionsAdmin = computed(() =>
+  Boolean(
+    props.userToEdit &&
+    originalRole.value.toLowerCase() === 'admissions admin' &&
+    admissionsAdminCount.value <= 1
+  )
+);
+
+const isRoleLocked = computed(() => isDoctorWithActivePatients.value || isLastAdmissionsAdmin.value);
+
+const isRoleChanged = computed(() =>
+  Boolean(
+    props.userToEdit &&
+    form.value.role &&
+    originalRole.value &&
+    form.value.role.toLowerCase() !== originalRole.value.toLowerCase()
+  )
+);
+
+const roleLockMessage = computed(() => {
+  if (isDoctorWithActivePatients.value) {
+    const count = assignedActivePatientsCount.value;
+    return `Role change is locked: this Doctor currently has ${count} active assigned patient${count === 1 ? '' : 's'}. Reassign or discharge all assigned patients first so no active patient is orphaned.`;
+  }
+  if (isLastAdmissionsAdmin.value) {
+    return 'Role change is locked: at least one Admissions Admin account must remain in the system. Create or promote another Admissions Admin first.';
+  }
+  return '';
+});
+
+async function confirmRoleChangeTwice(fullName, fromRole, toRole) {
+  const step1 = await dialog.confirm({
+    title: 'Confirm Role Change (Step 1 of 2)',
+    message: `You are about to change the role of "${fullName}" from "${fromRole}" to "${toRole}".`,
+    description: "Changing a user's role immediately updates their portal access and permissions and revokes all active login sessions. Proceed to final confirmation?",
+    confirmText: 'Continue (Step 1 of 2)',
+    cancelText: 'Cancel',
+    variant: 'warning',
+    showConfirmIcon: true
+  });
+  if (!step1) return false;
+
+  let safetyDescription = 'This change takes effect immediately and will sign out all active sessions for this account.';
+  if (String(fromRole || '').trim().toLowerCase() === 'doctor') {
+    safetyDescription = 'Safety check verified: 0 active patients are assigned to this doctor (no active patient will be orphaned). Active sessions will be revoked.';
+  } else if (String(fromRole || '').trim().toLowerCase() === 'admissions admin') {
+    const remaining = Math.max(0, admissionsAdminCount.value - 1);
+    safetyDescription = `Safety check verified: ${remaining} other Admissions Admin account(s) will remain active. Active sessions will be revoked.`;
+  }
+
+  const step2 = await dialog.confirm({
+    title: 'Final Confirmation: Apply Role Change (Step 2 of 2)',
+    message: `Please confirm a second time to permanently change "${fullName}" from "${fromRole}" to "${toRole}".`,
+    description: safetyDescription,
+    confirmText: 'Yes, Confirm Role Change',
+    cancelText: 'Cancel',
+    variant: 'danger',
+    showConfirmIcon: true
+  });
+
+  return Boolean(step2);
+}
 
 function formatSameNameUserDetails(matches) {
   const summary = (matches || [])
@@ -517,14 +628,27 @@ watch(
   }
 );
 
-async function handleSubmit(confirmDuplicateName = false) {
+async function handleSubmit(confirmDuplicateName = false, confirmRoleChange = false) {
   let isConfirmedSameName = confirmDuplicateName === true;
+  let isConfirmedRoleChange = confirmRoleChange === true;
   const fullName = [form.value.firstName, form.value.middleName, form.value.lastName].filter(Boolean).join(' ');
   form.value.name = fullName;
 
   if (!form.value.firstName || !form.value.lastName || !form.value.role || !form.value.email || !form.value.username) return;
 
   errorMessage.value = '';
+
+  // Guard: Blocked role change (Doctor with active patients or last Admissions Admin)
+  if (isRoleChanged.value && isRoleLocked.value) {
+    errorMessage.value = roleLockMessage.value;
+    formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+    emit('toast', {
+      title: 'Role Change Blocked',
+      message: roleLockMessage.value,
+      variant: 'warning'
+    });
+    return;
+  }
 
   // Tier 1: Hard Block — Exact Duplicate User (Full Name + Role + Department)
   if (liveExactDuplicateWarning.value) {
@@ -553,6 +677,13 @@ async function handleSubmit(confirmDuplicateName = false) {
     isConfirmedSameName = true;
   }
 
+  // Double Confirmation when changing any user's role
+  if (isRoleChanged.value && !isConfirmedRoleChange) {
+    const confirmedTwice = await confirmRoleChangeTwice(fullName, originalRole.value, form.value.role);
+    if (!confirmedTwice) return;
+    isConfirmedRoleChange = true;
+  }
+
   loading.value = true;
 
   const userData = {
@@ -566,7 +697,8 @@ async function handleSubmit(confirmDuplicateName = false) {
     contactNumber: form.value.contactNumber,
     email: form.value.email,
     photo: form.value.photo,
-    confirmDuplicateName: isConfirmedSameName
+    confirmDuplicateName: isConfirmedSameName,
+    confirmRoleChange: isConfirmedRoleChange
   };
 
   if (!props.userToEdit) {
@@ -576,8 +708,20 @@ async function handleSubmit(confirmDuplicateName = false) {
 
   try {
     if (props.userToEdit) {
+      const selfRoleChanged = Boolean(
+        isRoleChanged.value &&
+        authStore.currentUser &&
+        String(authStore.currentUser.id) === String(props.userToEdit.id)
+      );
       await dataStore.updateUser(props.userToEdit.id, userData);
-      emit('saved', { ...props.userToEdit, ...userData, _isNew: false });
+      emit('saved', {
+        ...props.userToEdit,
+        ...userData,
+        _isNew: false,
+        _roleChanged: isRoleChanged.value,
+        _oldRole: originalRole.value,
+        _selfRoleChanged: selfRoleChanged
+      });
       
     } else {
       const newUser = await dataStore.addUser(userData);
@@ -614,9 +758,24 @@ async function handleSubmit(confirmDuplicateName = false) {
         showConfirmIcon: true
       });
       if (confirmed) {
-        await handleSubmit(true);
+        await handleSubmit(true, isConfirmedRoleChange);
       }
       return;
+    }
+
+    // Handle backend role-change double confirmation (HTTP 409)
+    if (e?.response?.status === 409 && e?.response?.data?.requires_role_change_confirmation && !isConfirmedRoleChange) {
+      loading.value = false;
+      const confirmedTwice = await confirmRoleChangeTwice(fullName, originalRole.value, form.value.role);
+      if (confirmedTwice) {
+        await handleSubmit(isConfirmedSameName, true);
+      }
+      return;
+    }
+
+    const errCode = e?.response?.data?.code;
+    if (errCode === 'doctor_has_active_patients' || errCode === 'last_admin_restricted') {
+      dataStore.fetchUsers();
     }
 
     const isDuplicateUser = Boolean(e?.response?.data?.duplicate_user_id) ||
@@ -628,11 +787,13 @@ async function handleSubmit(confirmDuplicateName = false) {
     }
     formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
     emit('toast', {
-      title: isDuplicateUser
-        ? 'Duplicate User Detected'
-        : (props.userToEdit ? 'User Account Update Failed' : 'User Account Creation Failed'),
+      title: errCode === 'doctor_has_active_patients' || errCode === 'last_admin_restricted'
+        ? 'Role Change Blocked'
+        : (isDuplicateUser
+          ? 'Duplicate User Detected'
+          : (props.userToEdit ? 'User Account Update Failed' : 'User Account Creation Failed')),
       message: errorMessage.value || 'Unable to save the user account. Please review the details and try again.',
-      variant: 'error'
+      variant: errCode === 'doctor_has_active_patients' || errCode === 'last_admin_restricted' ? 'warning' : 'error'
     });
   } finally {
     loading.value = false;
