@@ -24,6 +24,7 @@
           leave-to-class="transform scale-95 opacity-0 translate-y-1"
         >
           <div
+            :key="active.id"
             ref="dialogCardRef"
             class="bg-white rounded-[1.5rem] w-full shadow-[0_20px_60px_-15px_rgba(0,0,0,0.22)] border border-gray-100 flex flex-col relative max-h-[90vh] overflow-hidden my-auto"
             :class="active.maxWidth"
@@ -256,7 +257,7 @@ const iconComponent = computed(() => {
   if (cur.variant === 'success') return CheckCircle2;
   if (cur.variant === 'warning') return AlertTriangle;
   if (cur.variant === 'danger') {
-    return cur.type === 'confirm' ? Trash2 : ShieldAlert;
+    return cur.type === 'confirm' && cur.showConfirmIcon ? Trash2 : ShieldAlert;
   }
   if (cur.variant === 'error') return AlertCircle;
   return Info;

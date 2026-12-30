@@ -131,6 +131,9 @@
                   <span class="font-bold text-amber-700 shrink-0">Role Change Requires Double Confirmation:</span>
                   <span class="font-medium leading-relaxed">
                     Changing role from <strong>{{ originalRole }}</strong> to <strong>{{ form.role }}</strong> will prompt for 2-step confirmation and sign out active sessions for this account.
+                    <template v-if="originalRole.toLowerCase() === 'doctor'">
+                      (0 active patients assigned — no active patient will be orphaned.)
+                    </template>
                   </span>
                 </div>
 
@@ -421,30 +424,47 @@ async function confirmRoleChangeTwice(fullName, fromRole, toRole) {
   const step1 = await dialog.confirm({
     title: 'Confirm Role Change (Step 1 of 2)',
     message: `You are about to change the role of "${fullName}" from "${fromRole}" to "${toRole}".`,
-    description: "Changing a user's role immediately updates their portal access and permissions and revokes all active login sessions. Proceed to final confirmation?",
-    confirmText: 'Continue (Step 1 of 2)',
+    details: [
+      { label: 'Staff Account', value: fullName },
+      { label: 'Current Role', value: fromRole },
+      { label: 'New Role', value: toRole }
+    ],
+    warningNote: 'Portal access and permissions will update immediately and all active sessions will be signed out.',
+    confirmText: 'Continue to Step 2 of 2',
     cancelText: 'Cancel',
     variant: 'warning',
-    showConfirmIcon: true
+    showConfirmIcon: false
   });
   if (!step1) return false;
 
-  let safetyDescription = 'This change takes effect immediately and will sign out all active sessions for this account.';
+  await new Promise((resolve) => setTimeout(resolve, 120));
+
+  const details = [
+    { label: 'Staff Account', value: fullName },
+    { label: 'Role Change', value: `${fromRole} → ${toRole}` }
+  ];
   if (String(fromRole || '').trim().toLowerCase() === 'doctor') {
-    safetyDescription = 'Safety check verified: 0 active patients are assigned to this doctor (no active patient will be orphaned). Active sessions will be revoked.';
+    details.push({
+      label: 'Active Assigned Patients',
+      value: '0 (No active patient orphaned)'
+    });
   } else if (String(fromRole || '').trim().toLowerCase() === 'admissions admin') {
     const remaining = Math.max(0, admissionsAdminCount.value - 1);
-    safetyDescription = `Safety check verified: ${remaining} other Admissions Admin account(s) will remain active. Active sessions will be revoked.`;
+    details.push({
+      label: 'Remaining Admissions Admins',
+      value: `${remaining} account(s) will remain`
+    });
   }
 
   const step2 = await dialog.confirm({
     title: 'Final Confirmation: Apply Role Change (Step 2 of 2)',
     message: `Please confirm a second time to permanently change "${fullName}" from "${fromRole}" to "${toRole}".`,
-    description: safetyDescription,
-    confirmText: 'Yes, Confirm Role Change',
+    details,
+    warningNote: 'This is your second and final confirmation. Click below to permanently apply the role change.',
+    confirmText: 'Yes, Confirm Role Change (Final)',
     cancelText: 'Cancel',
     variant: 'danger',
-    showConfirmIcon: true
+    showConfirmIcon: false
   });
 
   return Boolean(step2);
@@ -614,6 +634,7 @@ watch(
     if (!isShowing) return;
     if (user) {
       populateFormFromUser(user);
+      dataStore.fetchUsers();
     } else {
       resetForm();
     }

@@ -1019,7 +1019,8 @@ export const useDataStore = defineStore('data', () => {
       upsertPatientRecord(response.data);
       Promise.allSettled([
         fetchWards(),
-        fetchActivityLogs()
+        fetchActivityLogs(),
+        fetchUsers()
       ]);
       return response.data;
     } catch (e) {
@@ -1116,10 +1117,11 @@ export const useDataStore = defineStore('data', () => {
       if (
         payload.status !== undefined ||
         payload.ward !== undefined ||
+        payload.physician !== undefined ||
         payload.admission_type !== undefined ||
         payload.admission_date !== undefined
       ) {
-        bgRefreshes.push(fetchWards(), fetchOutpatientHistory());
+        bgRefreshes.push(fetchWards(), fetchOutpatientHistory(), fetchUsers());
       }
       Promise.allSettled(bgRefreshes);
       return response.data;
@@ -1176,7 +1178,8 @@ export const useDataStore = defineStore('data', () => {
       Promise.allSettled([
         fetchOutpatientHistory(),
         fetchActivityLogs(),
-        fetchWards()
+        fetchWards(),
+        fetchUsers()
       ]);
       return response.data;
     } catch (e) {
@@ -1200,7 +1203,8 @@ export const useDataStore = defineStore('data', () => {
       }
       Promise.allSettled([
         fetchActivityLogs(),
-        fetchOutpatientHistory()
+        fetchOutpatientHistory(),
+        fetchUsers()
       ]);
       return response.data;
     } catch (e) {
