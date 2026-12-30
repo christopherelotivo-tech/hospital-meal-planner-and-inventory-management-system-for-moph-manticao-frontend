@@ -445,6 +445,12 @@ export const useDataStore = defineStore('data', () => {
       photo: user.photo || '',
       activeAssignedPatientsCount: Number(user.active_assigned_patients_count ?? 0),
       hasBackendActiveAssignedCount: user.active_assigned_patients_count !== undefined && user.active_assigned_patients_count !== null,
+      historicalDependencies: user.historical_dependencies || {
+        purchase_history: 0,
+        calorie_target_audits: 0,
+        patient_update_requests: 0,
+        total: 0
+      },
       status: 'Active',
       createdAt: user.created_at || null,
       updatedAt: user.updated_at || user.created_at || null

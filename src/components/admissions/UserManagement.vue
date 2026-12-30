@@ -117,6 +117,13 @@
                 >
                   Last Admin (Protected)
                 </span>
+                <span
+                  v-if="getHistoricalDependencyBadge(user)"
+                  title="Protected: Account is linked to financial or clinical audit records and cannot be deleted"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                >
+                  {{ getHistoricalDependencyBadge(user) }}
+                </span>
               </div>
               <p class="text-[13px] text-gray-500 mt-1 flex items-center gap-x-2 flex-wrap">
                 <span v-if="user.username" class="text-gray-500 font-medium">@{{ user.username }}</span>
@@ -300,6 +307,18 @@ const admissionsAdminCount = computed(() =>
 
 function getDoctorActivePatientCount(user) {
   return dataStore.getActiveAssignedPatientsCountForDoctor(user);
+}
+
+function getHistoricalDependencyBadge(user) {
+  const deps = user?.historicalDependencies;
+  if (!deps || !deps.total) return '';
+  if ((deps.purchase_history || 0) > 0 && (deps.calorie_target_audits || 0) === 0 && (deps.patient_update_requests || 0) === 0) {
+    return `${deps.purchase_history} Purchase Receipt${deps.purchase_history === 1 ? '' : 's'}`;
+  }
+  if ((deps.calorie_target_audits || 0) > 0 && (deps.purchase_history || 0) === 0 && (deps.patient_update_requests || 0) === 0) {
+    return `${deps.calorie_target_audits} Calorie Audit${deps.calorie_target_audits === 1 ? '' : 's'}`;
+  }
+  return `${deps.total} Linked Record${deps.total === 1 ? '' : 's'}`;
 }
 
 function isDoctorWithActivePatients(user) {
@@ -622,6 +641,14 @@ async function handleConfirmDelete() {
       dataStore.fetchUsers();
       showToast({
         title: 'Last Admin Protected',
+        message: deleteError.value,
+        variant: 'warning'
+      });
+    } else if (errCode === 'has_dependencies') {
+      deleteError.value = errMessage || 'Cannot delete this account because it is linked to historical hospital records.';
+      dataStore.fetchUsers();
+      showToast({
+        title: 'Deletion Blocked — Historical Records Protected',
         message: deleteError.value,
         variant: 'warning'
       });
