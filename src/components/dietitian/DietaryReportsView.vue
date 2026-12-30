@@ -645,7 +645,8 @@ const downloadCSV = () => {
       const safeVol = String(c.volumeLabel || c.volume || 0).replace(/"/g, '""');
       csvContent += `"${String(c.name || '').replace(/"/g, '""')}","${safeVol}",${Number(c.spent || 0).toFixed(2)},${pct}%\n`;
     });
-    csvContent += `TOTAL,,${Number(provincialData.value.totalExpenditure || 0).toFixed(2)},100.0%\n\n`;
+    const provTotalPct = Number(provincialData.value.totalExpenditure || 0) > 0 ? '100.0%' : '0.0%';
+    csvContent += `TOTAL,,${Number(provincialData.value.totalExpenditure || 0).toFixed(2)},${provTotalPct}\n\n`;
 
     csvContent += '2. List of Purchases\n';
     csvContent += 'Date,Item,Qty,Unit Price (PHP),Total (PHP),Bought By\n';
@@ -680,7 +681,8 @@ const downloadCSV = () => {
     (dohData.value.diets || []).forEach((d) => {
       csvContent += `"${String(d.type || '').replace(/"/g, '""')}",${d.count || 0},${d.breakfast || 0},${d.lunch || 0},${d.dinner || 0},${d.totalMeals || 0},${formatDietShare(d)}%\n`;
     });
-    csvContent += `TOTAL,${dohData.value.admissions},${dohData.value.meals?.breakfast || 0},${dohData.value.meals?.lunch || 0},${dohData.value.meals?.dinner || 0},${dohData.value.mealsServed},100.0%\n`;
+    const dohTotalPct = (dohData.value.mealsServed > 0 || dohData.value.admissions > 0) ? '100.0%' : '0.0%';
+    csvContent += `TOTAL,${dohData.value.admissions},${dohData.value.meals?.breakfast || 0},${dohData.value.meals?.lunch || 0},${dohData.value.meals?.dinner || 0},${dohData.value.mealsServed},${dohTotalPct}\n`;
   }
 
   const encodedUri = encodeURI(csvContent);
