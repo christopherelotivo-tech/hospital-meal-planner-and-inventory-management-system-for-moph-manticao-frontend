@@ -148,24 +148,54 @@
                 <span v-if="item.isSubstitute" class="text-[10px] font-bold text-orange-600 mt-0.5 block">UNPLANNED / SUBSTITUTE</span>
               </div>
               <div class="text-right">
-                <span class="text-lg font-bold text-purple-700">{{ item.quantity }} <span class="text-sm font-medium text-purple-500">{{ item.unit }}</span></span>
+                <span class="text-lg font-bold" :class="item.netToBuy > 0 ? 'text-purple-700' : 'text-emerald-600'">
+                  {{ item.isSubstitute ? item.quantity : (item.netToBuy ?? item.quantity) }} <span class="text-sm font-medium">{{ item.unit }}</span>
+                </span>
+                <span v-if="!item.isSubstitute" class="block text-[10px] text-slate-500">Net to Buy</span>
               </div>
             </div>
 
-            <div class="flex justify-between items-center mt-4">
+            <div v-if="!item.isSubstitute" class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-lg p-2 my-2 border border-slate-100 text-xs">
+              <div>
+                <span class="block text-[10px] text-slate-400 uppercase font-semibold">Required</span>
+                <span class="font-bold text-slate-700">{{ item.requiredQty ?? item.quantity }} {{ item.unit }}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-400 uppercase font-semibold">On-Hand</span>
+                <span class="font-bold text-slate-700">{{ item.onHandQty ?? 0 }} {{ item.unit }}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-400 uppercase font-semibold">Bought</span>
+                <span class="font-bold text-emerald-700">{{ item.purchasedTodayQty ?? 0 }} {{ item.unit }}</span>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center mt-4 gap-2">
               <span v-if="item.status === 'Pending'" class="flex items-center space-x-1 text-amber-600 font-medium text-xs">
                 <Clock :size="14" />
                 <span>Pending Purchase</span>
+              </span>
+              <span v-else-if="item.status === 'Partial'" class="flex items-center space-x-1 text-orange-600 font-bold text-xs">
+                <Clock :size="14" />
+                <span>Partial ({{ item.netToBuy }} {{ item.unit }} left)</span>
               </span>
               <span v-else class="flex items-center space-x-1 text-emerald-600 font-bold text-xs">
                 <CheckCircle :size="14" />
                 <span>Purchased</span>
               </span>
 
-              <div>
+              <div class="flex items-center gap-2">
                 <button v-if="item.status === 'Pending'" @click="openReceiptModal(item)" class="text-xs font-semibold px-4 py-2 rounded-lg bg-purple-600 text-white shadow-sm">
                   Log Purchase
                 </button>
+                <template v-else-if="item.status === 'Partial'">
+                  <button @click="openReceiptModal(item)" class="text-xs font-semibold px-3 py-2 rounded-lg bg-purple-600 text-white shadow-sm">
+                    Log Remaining
+                  </button>
+                  <button @click="undoPurchase(item.id)" class="text-xs font-semibold px-3 py-2 rounded-lg bg-slate-200 text-slate-700 shadow-sm">
+                    Undo
+                  </button>
+                </template>
                 <button v-else-if="!item.isSubstitute" @click="undoPurchase(item.id)" class="text-xs font-semibold px-4 py-2 rounded-lg bg-slate-200 text-slate-700 shadow-sm">
                   Undo
                 </button>
@@ -186,13 +216,15 @@
             <thead>
               <tr class="bg-white border-b border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 <th class="py-3 px-5">Ingredient Name</th>
-                <th class="py-3 px-5">Required Quantity</th>
+                <th class="py-3 px-5">Required</th>
+                <th class="py-3 px-5">On-Hand</th>
+                <th class="py-3 px-5">Net to Buy</th>
                 <th class="py-3 px-5">Status</th>
                 <th class="py-3 px-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="item in filteredList" :key="item.id" class="hover:bg-slate-50 transition-colors" :class="{'bg-emerald-50/30': item.status === 'Purchased', 'bg-orange-50/30': item.isSubstitute}">
+              <tr v-for="item in filteredList" :key="item.id" class="hover:bg-slate-50 transition-colors" :class="{'bg-emerald-50/30': item.status === 'Purchased', 'bg-orange-50/30': item.isSubstitute || item.status === 'Partial'}">
                 <td class="py-3 px-5">
                   <div class="flex flex-col">
                     <span class="text-sm font-medium" :class="item.status === 'Purchased' && !item.isSubstitute ? 'text-slate-500 line-through' : 'text-slate-800'">
@@ -201,13 +233,28 @@
                     <span v-if="item.isSubstitute" class="text-[10px] font-bold text-orange-600 mt-0.5">UNPLANNED / SUBSTITUTE</span>
                   </div>
                 </td>
-                <td class="py-3 px-5 text-sm font-bold text-purple-700">
-                  {{ item.quantity }} {{ item.unit }}
+                <td class="py-3 px-5 text-sm font-semibold text-slate-700">
+                  {{ item.requiredQty ?? item.quantity }} {{ item.unit }}
+                </td>
+                <td class="py-3 px-5 text-sm font-semibold text-slate-600">
+                  {{ item.isSubstitute ? '—' : `${item.onHandQty ?? 0} ${item.unit}` }}
+                </td>
+                <td class="py-3 px-5">
+                  <span class="text-sm font-bold" :class="(item.netToBuy ?? 0) > 0 ? 'text-purple-700' : 'text-emerald-600'">
+                    {{ item.isSubstitute ? `${item.quantity} ${item.unit}` : `${item.netToBuy ?? 0} ${item.unit}` }}
+                  </span>
+                  <span v-if="!item.isSubstitute && (item.purchasedTodayQty ?? 0) > 0" class="block text-[11px] text-emerald-700 font-medium">
+                    Bought today: {{ item.purchasedTodayQty }} {{ item.unit }}
+                  </span>
                 </td>
                 <td class="py-3 px-5 text-sm">
                   <span v-if="item.status === 'Pending'" class="flex items-center space-x-1 text-amber-600 font-medium text-xs">
                     <Clock :size="14" />
                     <span>Pending Purchase</span>
+                  </span>
+                  <span v-else-if="item.status === 'Partial'" class="flex items-center space-x-1 text-orange-600 font-bold text-xs">
+                    <Clock :size="14" />
+                    <span>Partial ({{ item.netToBuy }} {{ item.unit }} left)</span>
                   </span>
                   <span v-else class="flex items-center space-x-1 text-emerald-600 font-bold text-xs">
                     <CheckCircle :size="14" />
@@ -215,24 +262,38 @@
                   </span>
                 </td>
                 <td class="py-3 px-5 text-right">
-                  <button 
-                    v-if="item.status === 'Pending'"
-                    @click="openReceiptModal(item)" 
-                    class="text-xs font-semibold px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition-all active:scale-95">
-                    Log Purchase
-                  </button>
-                  <button 
-                    v-else-if="!item.isSubstitute"
-                    @click="undoPurchase(item.id)" 
-                    class="text-xs font-semibold px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 shadow-sm transition-all active:scale-95">
-                    Undo
-                  </button>
-                  <button 
-                    v-else
-                    @click="removeSubstitute(item.id)" 
-                    class="text-xs font-semibold px-4 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 shadow-sm transition-all active:scale-95">
-                    Remove
-                  </button>
+                  <div class="inline-flex items-center justify-end gap-2">
+                    <button 
+                      v-if="item.status === 'Pending'"
+                      @click="openReceiptModal(item)" 
+                      class="text-xs font-semibold px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition-all active:scale-95">
+                      Log Purchase
+                    </button>
+                    <template v-else-if="item.status === 'Partial'">
+                      <button 
+                        @click="openReceiptModal(item)" 
+                        class="text-xs font-semibold px-3.5 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition-all active:scale-95">
+                        Log Remaining
+                      </button>
+                      <button 
+                        @click="undoPurchase(item.id)" 
+                        class="text-xs font-semibold px-3.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 shadow-sm transition-all active:scale-95">
+                        Undo
+                      </button>
+                    </template>
+                    <button 
+                      v-else-if="!item.isSubstitute"
+                      @click="undoPurchase(item.id)" 
+                      class="text-xs font-semibold px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 shadow-sm transition-all active:scale-95">
+                      Undo
+                    </button>
+                    <button 
+                      v-else
+                      @click="removeSubstitute(item.id)" 
+                      class="text-xs font-semibold px-4 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 shadow-sm transition-all active:scale-95">
+                      Remove
+                    </button>
+                  </div>
                 </td>
               </tr>
               <tr v-if="filteredList.length === 0">
@@ -403,10 +464,49 @@
 
         <!-- modal body -->
         <form @submit.prevent="handleReceiptSubmit" novalidate class="p-6 space-y-5">
-          <div v-if="selectedReceiptItem" class="bg-slate-50 p-4 rounded-lg border border-slate-100">
-            <p class="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Purchasing</p>
-            <h4 class="text-lg font-bold text-slate-800">{{ selectedReceiptItem.name }}</h4>
-            <p class="text-sm font-medium text-purple-600 mt-1">Required: {{ selectedReceiptItem.quantity }} {{ selectedReceiptItem.unit }}</p>
+          <div v-if="selectedReceiptItem" class="bg-slate-50 p-4 rounded-lg border border-slate-100 space-y-2.5">
+            <div>
+              <p class="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Purchasing</p>
+              <h4 class="text-lg font-bold text-slate-800">{{ selectedReceiptItem.name }}</h4>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center pt-2 border-t border-slate-200/70 text-xs">
+              <div>
+                <span class="block text-[10px] text-slate-400 uppercase font-semibold">Required</span>
+                <span class="font-bold text-slate-700">{{ selectedReceiptItem.requiredQty ?? selectedReceiptItem.quantity }} {{ selectedReceiptItem.unit }}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-400 uppercase font-semibold">On-Hand</span>
+                <span class="font-bold text-slate-700">{{ selectedReceiptItem.onHandQty ?? 0 }} {{ selectedReceiptItem.unit }}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-400 uppercase font-semibold">Net to Buy</span>
+                <span class="font-bold text-purple-700">{{ selectedReceiptItem.netToBuy ?? selectedReceiptItem.quantity }} {{ selectedReceiptItem.unit }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">
+              Quantity Purchased ({{ selectedReceiptItem?.unit || 'unit' }}) *
+            </label>
+            <input
+              type="number"
+              step="any"
+              v-model.number="receiptForm.quantity"
+              required
+              min="0.01"
+              max="100000"
+              @input="receiptError = ''"
+              class="w-full px-4 py-2.5 border rounded-xl outline-none text-base font-bold text-slate-800 shadow-sm transition-all"
+              :class="receiptError ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-slate-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200'"
+            />
+            <p
+              v-if="selectedReceiptItem && Number(receiptForm.quantity) > 0 && Number(receiptForm.quantity) < Number(selectedReceiptItem.netToBuy || 0)"
+              class="text-[11px] text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1.5 mt-2 font-medium"
+            >
+              Partial purchase: logging {{ Number(receiptForm.quantity).toFixed(2) }} of {{ Number(selectedReceiptItem.netToBuy).toFixed(2) }} {{ selectedReceiptItem.unit }} needed will leave
+              <strong>{{ Math.max(0, Number(selectedReceiptItem.netToBuy) - Number(receiptForm.quantity)).toFixed(2) }} {{ selectedReceiptItem.unit }}</strong> remaining on Today's Market List.
+            </p>
           </div>
 
           <div>
@@ -810,37 +910,58 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.
   Object.values(aggregation).forEach((item, index) => {
     const itemKey = item.name.toLowerCase();
 
-    // Check if an active (non-voided) receipt was already logged for this ingredient today
-    const matchingPO = todayPOs.find(po =>
-      (po.items || []).some(pi => String(pi.name || '').trim().toLowerCase() === itemKey)
-    );
-    const alreadyPurchased = Boolean(matchingPO);
-    const purchasedLine = matchingPO
-      ? (matchingPO.items || []).find(pi => String(pi.name || '').trim().toLowerCase() === itemKey)
-      : null;
+    // Sum ALL active (non-voided) purchase lines logged today for this ingredient
+    let purchasedTodayQty = 0;
+    let purchasedTodayCost = 0;
+    todayPOs.forEach(po => {
+      (po.items || []).forEach(pi => {
+        if (String(pi.name || '').trim().toLowerCase() === itemKey) {
+          purchasedTodayQty += Number(pi.qty || 0);
+          purchasedTodayCost += Number(pi.cost || 0);
+        }
+      });
+    });
+
+    const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === itemKey);
+    const requiredQty = parseFloat(item.quantity.toFixed(2));
+    const uncompletedQty = parseFloat(item.uncompletedQuantity.toFixed(2));
+    const onHandQty = parseFloat(Number(invItem?.quantity ?? 0).toFixed(2));
+    const netToBuy = parseFloat(Math.max(0, uncompletedQty - onHandQty).toFixed(2));
+    const boughtQtyRounded = parseFloat(purchasedTodayQty.toFixed(2));
 
     // SMART INVENTORY CHECK: Check if there's enough stock above reorder level for remaining uncompleted shifts
-    let needsPurchase = item.uncompletedQuantity > 0;
-    const invItem = dataStore.inventory.find(i => i.name.toLowerCase() === itemKey);
-    
+    let needsPurchase = uncompletedQty > 0;
     if (needsPurchase && invItem) {
-      const remainingStock = invItem.quantity - item.uncompletedQuantity;
-      if (remainingStock > invItem.reorderLevel) {
+      const remainingStock = onHandQty - uncompletedQty;
+      if (remainingStock > invItem.reorderLevel && netToBuy <= 0) {
         needsPurchase = false;
       }
     }
 
-    // Keep item visible if it needs purchasing OR was already purchased today
-    if (needsPurchase || alreadyPurchased) {
+    // Keep item visible if there is still a deficit, reorder-buffer need, or any purchase logged today
+    if (netToBuy > 0 || boughtQtyRounded > 0 || needsPurchase) {
+      let itemStatus = 'Pending';
+      if (netToBuy <= 0 && boughtQtyRounded > 0) {
+        itemStatus = 'Purchased';
+      } else if (netToBuy > 0 && boughtQtyRounded > 0) {
+        itemStatus = 'Partial';
+      } else if (netToBuy <= 0 && !needsPurchase) {
+        itemStatus = 'Purchased';
+      }
+
       includedNames.add(itemKey);
       generatedItems.push({
         id: `M${String(index + 1).padStart(3, '0')}`,
         name: item.name,
         category: invItem?.category || item.category,
-        quantity: parseFloat(item.quantity.toFixed(2)),
+        requiredQty,
+        onHandQty,
+        netToBuy,
+        purchasedTodayQty: boughtQtyRounded,
+        quantity: netToBuy > 0 ? netToBuy : requiredQty,
         unit: item.unit || invItem?.unit || '',
-        status: alreadyPurchased ? 'Purchased' : 'Pending',
-        totalCost: purchasedLine ? Number(purchasedLine.cost || 0) : null
+        status: itemStatus,
+        totalCost: purchasedTodayCost > 0 ? purchasedTodayCost : null
       });
     }
   });
@@ -874,7 +995,7 @@ watch([() => dataStore.mealAssignments, () => dataStore.dishes, () => dataStore.
 
 const totalItems = computed(() => dailyMarketList.value.length);
 const purchasedItems = computed(() => dailyMarketList.value.filter(i => i.status === 'Purchased').length);
-const pendingItems = computed(() => dailyMarketList.value.filter(i => i.status === 'Pending').length);
+const pendingItems = computed(() => dailyMarketList.value.filter(i => i.status === 'Pending' || i.status === 'Partial').length);
 
 const filteredList = computed(() => {
   let list = [...dailyMarketList.value];
@@ -890,7 +1011,7 @@ const filteredList = computed(() => {
 // Log Receipt Modal Logic
 const showReceiptModal = ref(false);
 const selectedReceiptItem = ref(null);
-const receiptForm = ref({ totalCost: null });
+const receiptForm = ref({ quantity: null, totalCost: null });
 const receiptError = ref('');
 const isLoggingReceipt = ref(false);
 const isLoggingUnplanned = ref(false);
@@ -898,6 +1019,7 @@ const isLoggingBulk = ref(false);
 
 function openReceiptModal(item) {
   selectedReceiptItem.value = item;
+  receiptForm.value.quantity = item.netToBuy > 0 ? item.netToBuy : item.quantity;
   receiptForm.value.totalCost = null;
   receiptError.value = '';
   showReceiptModal.value = true;
@@ -906,6 +1028,16 @@ function openReceiptModal(item) {
 async function handleReceiptSubmit() {
   if (isLoggingReceipt.value) return;
   receiptError.value = '';
+  const qtyErr = validateNumericRange(receiptForm.value.quantity, {
+    label: 'Quantity purchased',
+    min: PURCHASE_QTY_MIN,
+    max: PURCHASE_QTY_MAX,
+    required: true
+  });
+  if (!selectedReceiptItem.value || qtyErr) {
+    receiptError.value = qtyErr || 'Please select a valid item.';
+    return;
+  }
   const costErr = validateNumericRange(receiptForm.value.totalCost, {
     label: 'Amount paid',
     min: PURCHASE_COST_MIN,
@@ -913,13 +1045,15 @@ async function handleReceiptSubmit() {
     required: true,
     unit: '₱'
   });
-  if (!selectedReceiptItem.value || costErr) {
-    receiptError.value = costErr || 'Please select a valid item.';
+  if (costErr) {
+    receiptError.value = costErr;
     return;
   }
+  const qty = Number(receiptForm.value.quantity);
   const cost = Number(receiptForm.value.totalCost);
 
   const itemName = selectedReceiptItem.value.name;
+  const itemUnit = selectedReceiptItem.value.unit;
   isLoggingReceipt.value = true;
   try {
     await dataStore.addPurchaseOrder({
@@ -928,7 +1062,7 @@ async function handleReceiptSubmit() {
       date: getLocalDateStr(),
       items: [{ 
         name: selectedReceiptItem.value.name, 
-        qty: selectedReceiptItem.value.quantity, 
+        qty: qty, 
         unit: selectedReceiptItem.value.unit, 
         cost: cost 
       }],
@@ -936,12 +1070,15 @@ async function handleReceiptSubmit() {
       notes: 'Logged directly from Daily Market List'
     });
 
-    selectedReceiptItem.value.status = 'Purchased';
-    selectedReceiptItem.value.totalCost = cost;
+    await Promise.all([
+      dataStore.fetchIngredients(),
+      dataStore.fetchPurchaseHistory()
+    ]);
+
     showReceiptModal.value = false;
     showToast({
       title: 'Purchase Record Saved Successfully',
-      message: `Purchase receipt for ${itemName} has been successfully recorded.`,
+      message: `Logged ${qty} ${itemUnit} of ${itemName}. Today's Market List has been refreshed.`,
       variant: 'success'
     });
   } catch (e) {
