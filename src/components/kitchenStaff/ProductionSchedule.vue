@@ -557,8 +557,7 @@ const hasAnyPurchaseToday = computed(() => {
 });
 
 const hasAssignedDishesToday = computed(() => {
-  return (dataStore.mealAssignments || []).some(ma => {
-    if (!ma || ma.date !== todayStr || ma.status === 'pending' || ma.status === 'cancelled') return false;
+  return todaysAssignments.value.some(ma => {
     const uncompletedSlots = [];
     if (ma.breakfastStatus !== 'cancelled' && ma.breakfastStatus !== 'ready' && ma.breakfastStatus !== 'served') {
       uncompletedSlots.push(ma.breakfastCarb, ma.breakfastProtein, ma.breakfastSide);
@@ -575,9 +574,7 @@ const hasAssignedDishesToday = computed(() => {
 
 // Evaluate Today's Market List items (aligned with PurchasingOfficerDashboard Today's Market List)
 const marketReadinessState = computed(() => {
-  const todayActiveAssignments = (dataStore.mealAssignments || []).filter(
-    ma => ma && ma.date === todayStr && ma.status !== 'pending' && ma.status !== 'cancelled'
-  );
+  const todayActiveAssignments = todaysAssignments.value;
 
   if (todayActiveAssignments.length === 0) {
     return { pendingItems: [], insufficientItems: [] };
@@ -926,11 +923,8 @@ async function completeShiftProduction(mealSlotKey, shiftLabel, timeRef) {
       return;
     }
 
-    const shiftAssignments = dataStore.mealAssignments.filter(
+    const shiftAssignments = todaysAssignments.value.filter(
       m =>
-        m.date === todayStr &&
-        m.status !== 'pending' &&
-        m.status !== 'cancelled' &&
         m[statusField] !== 'cancelled' &&
         m[mealSlotKey] &&
         m[mealSlotKey] !== 'None Assigned' &&
@@ -1322,12 +1316,12 @@ const todaysAssignments = computed(() => {
       .filter(p => p && p.status === 'Active' && p.admissionType !== 'Outpatient')
       .map(p => p.id)
   );
-  const filterByActive = activePatientIds.size > 0;
+  const hasLoadedPatients = (dataStore.patients || []).length > 0;
   return dataStore.mealAssignments.filter(m =>
     m.date === todayStr &&
     m.status !== 'pending' &&
     m.status !== 'cancelled' &&
-    (!filterByActive || activePatientIds.has(m.patientId))
+    (!hasLoadedPatients || activePatientIds.has(m.patientId))
   );
 });
 
