@@ -21,6 +21,19 @@ export const PLACEHOLDER_KEYWORDS = [
   'no known allergies', 'nka', 'nkda'
 ];
 
+export function isNpoDietType(dietType) {
+  const norm = String(dietType || '').trim().toLowerCase();
+  if (!norm) return false;
+  return /\bnpo\b|nothing\s+by\s+mouth|nil\s+per\s+os|no\s+oral\s+intake/i.test(norm);
+}
+
+export function isNpoPrescription(prescription) {
+  if (!prescription) return false;
+  const status = String(prescription.status || 'Active').trim().toLowerCase();
+  if (status && status !== 'active') return false;
+  return isNpoDietType(prescription.dietType || prescription.diet_type || '');
+}
+
 /**
  * Normalizes an array or comma-separated string of patient requirements.
  */

@@ -1641,7 +1641,8 @@ const dietTypeOptions = [
   'Low Purine',
   'Carbohydrate-Controlled Diet',
   'High Protein Diet',
-  'High Fiber Diet'
+  'High Fiber Diet',
+  'NPO (Nothing by Mouth)'
 ];
 
 

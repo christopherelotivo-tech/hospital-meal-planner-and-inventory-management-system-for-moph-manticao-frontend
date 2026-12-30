@@ -80,7 +80,12 @@
                 </span>
               </div>
               <p class="text-xs text-gray-500 font-semibold mt-1 flex items-center space-x-1.5">
-                <span class="text-[#3b8c66] font-bold">{{ prescription.dietType }}</span>
+                <span :class="isNpoDietType(prescription.dietType) ? 'text-red-600 font-bold' : 'text-[#3b8c66] font-bold'">
+                  {{ prescription.dietType }}
+                </span>
+                <span v-if="isNpoDietType(prescription.dietType)" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">
+                  NPO — No Oral Intake
+                </span>
                 <span>•</span>
                 <span class="text-gray-400">Active Status</span>
               </p>
@@ -261,6 +266,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { isNpoDietType } from '@/utils/conflictChecker';
 import TablePagination from '@/components/common/TablePagination.vue';
 import {
   Search,
@@ -295,7 +301,8 @@ const standardDietTypes = [
   'Low Purine',
   'Carbohydrate-Controlled Diet',
   'High Protein Diet',
-  'High Fiber Diet'
+  'High Fiber Diet',
+  'NPO (Nothing by Mouth)'
 ];
 
 // Computed list that combines all standard diet types + any dynamic custom diets from database

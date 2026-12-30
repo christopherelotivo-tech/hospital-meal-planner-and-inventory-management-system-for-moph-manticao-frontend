@@ -176,6 +176,19 @@
               </div>
             </div>
 
+            <!-- Clinical Safety Block if patient has an active NPO prescription -->
+            <div v-else-if="isNpoPatient" class="p-4 bg-red-50 border-2 border-red-300 rounded-xl text-xs text-red-900 space-y-1.5">
+              <div class="flex items-start space-x-2">
+                <ShieldAlert :size="18" class="text-red-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 class="font-bold text-sm text-red-800">NPO (Nothing by Mouth) — Meal Assignment Blocked</h4>
+                  <p class="mt-0.5 text-red-700 leading-relaxed">
+                    This patient has an active Doctor order of <strong>{{ activePrescription.dietType }}</strong>. No oral food or liquid meal trays are permitted until the attending physician updates the prescription.
+                  </p>
+                </div>
+              </div>
+            </div>
+
             <!-- Date Picker & Clear Assignment Target Indicator -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -188,7 +201,7 @@
                     type="date"
                     :min="today"
                     required
-                    :disabled="isMealLocked || !activePrescription"
+                    :disabled="isMealLocked || !activePrescription || isNpoPatient"
                     class="w-full px-3.5 py-2 border border-gray-200 rounded-xl focus:border-green-600 outline-none text-sm transition-all bg-white"
                   />
                 </div>
@@ -227,7 +240,7 @@
               v-for="slot in modalSlots"
               :key="slot.key"
               class="rounded-xl p-4 border transition-colors space-y-3"
-              :class="[slot.bg, (isMealLocked || !activePrescription) ? 'opacity-60 pointer-events-none' : '']"
+              :class="[slot.bg, (isMealLocked || !activePrescription || isNpoPatient) ? 'opacity-60 pointer-events-none' : '']"
             >
               <div class="flex items-center justify-between">
                 <label class="flex items-center gap-1.5 text-xs font-black uppercase tracking-wide" :class="slot.label">
@@ -561,7 +574,8 @@ import {
   evaluateDishConflicts,
   checkPatientDishConflicts,
   extractPatientAllergies,
-  extractPatientRestrictions
+  extractPatientRestrictions,
+  isNpoPrescription
 } from '@/utils/conflictChecker';
 import { useToast } from '@/composables/useToast';
 
@@ -619,6 +633,8 @@ const activePrescription = computed(() => {
   if (!props.patient?.id) return null;
   return dataStore.prescriptions.find(rx => rx.patientId === props.patient.id && rx.status === 'Active');
 });
+
+const isNpoPatient = computed(() => isNpoPrescription(activePrescription.value));
 
 // Calorie calculations
 const targetCalories = computed(() => {
@@ -1051,6 +1067,10 @@ function emitViewProfile() {
 }
 
 function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) {
+  if (isNpoPatient.value) {
+    return `Clinical Safety Block: Cannot assign meals to ${props.patient?.name || 'this patient'} because their active Doctor prescription is "${activePrescription.value?.dietType}" (No oral intake permitted).`;
+  }
+
   // 🚨 Clinical Safety: Patient Allergies AND Dietary Restrictions Check (STRICT)
   if (activeDishConflictsReason.value) {
     return activeDishConflictsReason.value;
@@ -1105,6 +1125,10 @@ async function handleSubmit() {
   if (!props.patient?.id || isSubmitting.value) return;
 
   modalError.value = '';
+  if (isNpoPatient.value) {
+    modalError.value = `Clinical Safety Block: Cannot assign meals to ${props.patient?.name || 'this patient'} because their active Doctor prescription is "${activePrescription.value?.dietType}" (No oral intake permitted).`;
+    return;
+  }
   if (activeDishConflictsReason.value) {
     modalError.value = activeDishConflictsReason.value;
     return;

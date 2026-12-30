@@ -117,6 +117,22 @@
 
       <!-- Diet Group Cards Grid -->
       <div class="p-6">
+        <!-- Clinical Safety Notice: Active NPO patients excluded from meal production -->
+        <div
+          v-if="npoExcludedPatients.length > 0"
+          class="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-start gap-2.5"
+        >
+          <ShieldAlert :size="16" class="text-red-600 shrink-0 mt-0.5" />
+          <div>
+            <p class="font-bold text-red-800">
+              {{ npoExcludedPatients.length }} Active Patient{{ npoExcludedPatients.length === 1 ? '' : 's' }} on NPO (Nothing by Mouth) Excluded from Meal Production
+            </p>
+            <p class="text-[11px] text-red-700 mt-0.5">
+              No oral intake permitted: {{ npoExcludedPatients.map(p => p.name).join(', ') }}
+            </p>
+          </div>
+        </div>
+
         <div v-if="dietGroups.length > 0" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <div
             v-for="group in dietGroups"
@@ -897,7 +913,8 @@ import { exportDietitianPrepSheetPdf } from '@/utils/pdfDocuments';
 import { 
   evaluateDishConflicts,
   extractPatientAllergies,
-  extractPatientRestrictions
+  extractPatientRestrictions,
+  isNpoPrescription
 } from '@/utils/conflictChecker';
 
 const props = defineProps({
@@ -991,7 +1008,12 @@ const unassignedBulkCount = computed(() => {
       .filter(m => m.date === selectedDate.value && (m.assignmentType === 'individual' || m.assignment_type === 'individual'))
       .map(m => String(m.patientId))
   );
-  return dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && !individualSet.has(String(p.id))).length;
+  return dataStore.patients.filter(p => {
+    if (p.status === 'Discharged' || p.admissionType === 'Outpatient' || individualSet.has(String(p.id))) return false;
+    const rx = getPatientActivePrescription(p.id);
+    if (rx && isNpoPrescription(rx)) return false;
+    return true;
+  }).length;
 });
 
 function isPatientIndividuallyAssigned(patientId) {
@@ -1130,6 +1152,14 @@ function getGroupAllergies(group) {
   return Array.from(set);
 }
 
+const npoExcludedPatients = computed(() => {
+  return (dataStore.patients || []).filter((p) => {
+    if (!p || p.status === 'Discharged' || p.admissionType === 'Outpatient') return false;
+    const rx = getPatientActivePrescription(p.id);
+    return isNpoPrescription(rx);
+  });
+});
+
 // ── Group Patients by Diet ──────────────────────────────────────────────
 const dietGroups = computed(() => {
   const groups = {};
@@ -1161,7 +1191,7 @@ const dietGroups = computed(() => {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
     
     // Strict Clinical Guard: Only group patients who have an active doctor prescription!
-    if (!rx) return;
+    if (!rx || isNpoPrescription(rx)) return;
     
     const dietType = rx.dietType;
     if (!groups[dietType]) {

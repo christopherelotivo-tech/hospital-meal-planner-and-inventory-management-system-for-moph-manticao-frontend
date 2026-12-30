@@ -166,6 +166,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useDataStore, getLocalDateStr } from '@/stores/dataStore';
+import { isNpoPrescription } from '@/utils/conflictChecker';
 import { Utensils, UtensilsCrossed, ClipboardCheck, ChevronRight, Lock } from 'lucide-vue-next';
 import MealAssignmentScreen from '@/components/dietitian/MealAssignmentScreen.vue';
 import DailyProduction from '@/components/dietitian/DailyProduction.vue';
@@ -292,14 +293,28 @@ watch(
 );
 
 // Real-time badge counters
+const npoPatientIds = computed(() => {
+  const ids = new Set();
+  for (const rx of dataStore.prescriptions || []) {
+    if (isNpoPrescription(rx)) {
+      ids.add(String(rx.patientId));
+    }
+  }
+  return ids;
+});
+
 const activePatientsCount = computed(() => {
-  return dataStore.patients.filter((p) => p.status !== 'Discharged').length;
+  return dataStore.patients.filter(
+    (p) => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && !npoPatientIds.value.has(String(p.id))
+  ).length;
 });
 
 const individualAssignedCount = computed(() => {
   const today = getLocalDateStr();
   const activePatientIds = new Set(
-    dataStore.patients.filter((p) => p.status !== 'Discharged').map((p) => p.id)
+    dataStore.patients
+      .filter((p) => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && !npoPatientIds.value.has(String(p.id)))
+      .map((p) => p.id)
   );
   return dataStore.mealAssignments.filter(
     (m) => m.date === today && activePatientIds.has(m.patientId) && 
@@ -309,12 +324,14 @@ const individualAssignedCount = computed(() => {
 
 const dietGroupsCount = computed(() => {
   const activePatientIds = new Set(
-    dataStore.patients.filter((p) => p.status !== 'Discharged').map((p) => p.id)
+    dataStore.patients
+      .filter((p) => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && !npoPatientIds.value.has(String(p.id)))
+      .map((p) => p.id)
   );
 
   const distinctDiets = new Set();
   dataStore.prescriptions.forEach((rx) => {
-    if (rx.status === 'Active' && activePatientIds.has(rx.patientId) && rx.dietType) {
+    if (rx.status === 'Active' && !isNpoPrescription(rx) && activePatientIds.has(rx.patientId) && rx.dietType) {
       distinctDiets.add(rx.dietType);
     }
   });

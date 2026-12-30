@@ -96,7 +96,14 @@
               <td class="px-6 py-4 text-sm font-semibold text-gray-800 text-left">{{ item.patient.ward || item.patient.room || 'N/A' }}</td>
               <td class="px-6 py-4 text-sm text-gray-800 font-medium">{{ item.patient.condition }}</td>
               <td class="px-6 py-4">
-                <span v-if="item.prescription" class="inline-flex items-center text-xs font-semibold text-gray-800">
+                <span
+                  v-if="item.prescription && isNpoPrescription(item.prescription)"
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200"
+                >
+                  <span class="w-2 h-2 rounded-full bg-red-500 mr-1.5 shrink-0"></span>
+                  {{ item.prescription.dietType }}
+                </span>
+                <span v-else-if="item.prescription" class="inline-flex items-center text-xs font-semibold text-gray-800">
                   <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>
                   {{ item.prescription.dietType }}
                 </span>
@@ -156,6 +163,9 @@
                     </div>
                   </div>
                 </div>
+                <span v-else-if="isNpoPrescription(item.prescription)" class="text-xs font-bold text-red-600">
+                  NPO — No Oral Intake
+                </span>
                 <span v-else class="text-xs text-gray-400 italic">Not assigned</span>
               </td>
               <td class="px-6 py-4 text-right">
@@ -167,6 +177,15 @@
                 >
                   <Lock :size="13" class="text-gray-400" />
                   <span>Prescription Required</span>
+                </button>
+                <button
+                  v-else-if="isNpoPrescription(item.prescription)"
+                  disabled
+                  class="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200 cursor-not-allowed shadow-none"
+                  title="Clinical Safety Block: Patient has an active NPO (Nothing by Mouth) prescription. No oral intake or meal trays permitted."
+                >
+                  <ShieldAlert :size="13" class="text-red-600" />
+                  <span>NPO — Blocked</span>
                 </button>
                 <button 
                   v-else
@@ -1088,7 +1107,8 @@ import {
   evaluateDishConflicts,
   checkPatientDishConflicts,
   extractPatientAllergies,
-  extractPatientRestrictions
+  extractPatientRestrictions,
+  isNpoPrescription
 } from '@/utils/conflictChecker';
 import { useToast } from '@/composables/useToast';
 
@@ -1377,11 +1397,17 @@ const editingMeal = ref(null);
 
 const today = getLocalDateStr();
 const activeInpatientsCount = computed(() => {
-  return dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient').length;
+  return dataStore.patients.filter(
+    p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && !isNpoPrescription(getPrescription(p.id))
+  ).length;
 });
 
 const assignedIndividualCount = computed(() => {
-  const activeIds = new Set(dataStore.patients.filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient').map(p => p.id));
+  const activeIds = new Set(
+    dataStore.patients
+      .filter(p => p.status !== 'Discharged' && p.admissionType !== 'Outpatient' && !isNpoPrescription(getPrescription(p.id)))
+      .map(p => p.id)
+  );
   return dataStore.mealAssignments.filter(m => 
     m.date === today && activeIds.has(m.patientId) && 
     (m.assignmentType === 'individual' || m.assignment_type === 'individual')
@@ -1843,6 +1869,14 @@ const isMealPlanInvalid = computed(() => {
 let closeTimeout = null;
 
 function openAssignModal(patient, existingMeal) {
+  const activeRx = getPrescription(patient?.id);
+  if (isNpoPrescription(activeRx)) {
+    toast.warning(
+      'NPO Clinical Safety Block',
+      `Cannot assign meals to ${patient?.name || 'this patient'}: active Doctor prescription is "${activeRx.dietType}" (No oral intake permitted).`
+    );
+    return;
+  }
   if (closeTimeout) {
     clearTimeout(closeTimeout);
     closeTimeout = null;
@@ -1910,6 +1944,11 @@ function closeModal() {
 }
 
 function validateMealPlan(patientId, selectedDishesList, totalCost, assignDate) {
+  const rxCheck = getPrescription(patientId);
+  if (isNpoPrescription(rxCheck)) {
+    return `Clinical Safety Block: Cannot assign meals because the patient's active Doctor prescription is "${rxCheck.dietType}" (No oral intake permitted).`;
+  }
+
   // 🚨 Clinical Safety: Patient Allergies AND Dietary Restrictions Check (STRICT)
   if (activeDishConflictsReason.value) {
     return activeDishConflictsReason.value;

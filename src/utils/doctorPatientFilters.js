@@ -12,7 +12,8 @@ export const CANONICAL_DIET_TYPES = [
   'Low Purine',
   'Carbohydrate-Controlled Diet',
   'High Protein Diet',
-  'High Fiber Diet'
+  'High Fiber Diet',
+  'NPO (Nothing by Mouth)'
 ];
 
 export const NOT_PRESCRIBED_OPTION = 'Not Prescribed';
