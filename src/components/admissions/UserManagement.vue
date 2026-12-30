@@ -102,13 +102,13 @@
                 </span>
                 <span
                   v-if="String(user.role || '').trim().toLowerCase() === 'doctor'"
-                  :title="(user.activeAssignedPatientsCount || 0) > 0 ? 'Protected: Reassign or discharge all active patients before deleting or changing role' : 'No active patients assigned'"
+                  :title="getDoctorActivePatientCount(user) > 0 ? 'Protected: Reassign or discharge all active patients before deleting or changing role' : 'No active patients assigned'"
                   class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border"
-                  :class="(user.activeAssignedPatientsCount || 0) > 0
+                  :class="getDoctorActivePatientCount(user) > 0
                     ? 'bg-amber-50 text-amber-800 border-amber-200'
                     : 'bg-gray-50 text-gray-600 border-gray-200'"
                 >
-                  {{ user.activeAssignedPatientsCount || 0 }} Active Patient{{ (user.activeAssignedPatientsCount || 0) === 1 ? '' : 's' }}
+                  {{ getDoctorActivePatientCount(user) }} Active Patient{{ getDoctorActivePatientCount(user) === 1 ? '' : 's' }}
                 </span>
                 <span
                   v-else-if="isLastAdmissionsAdmin(user)"
@@ -298,10 +298,14 @@ const admissionsAdminCount = computed(() =>
   ).length
 );
 
+function getDoctorActivePatientCount(user) {
+  return dataStore.getActiveAssignedPatientsCountForDoctor(user);
+}
+
 function isDoctorWithActivePatients(user) {
   return (
     String(user?.role || '').trim().toLowerCase() === 'doctor' &&
-    Number(user?.activeAssignedPatientsCount || 0) > 0
+    getDoctorActivePatientCount(user) > 0
   );
 }
 
@@ -327,7 +331,7 @@ function getDeleteBlockInfo(user) {
     };
   }
   if (isDoctorWithActivePatients(user)) {
-    const count = Number(user.activeAssignedPatientsCount || 0);
+    const count = getDoctorActivePatientCount(user);
     return {
       title: 'Doctor Deletion Blocked',
       message: `Cannot delete Doctor ${user.name}: ${count} active patient${count === 1 ? ' is' : 's are'} currently assigned. Reassign or discharge all assigned patients first (0 active patients required).`
@@ -350,7 +354,10 @@ const selectedRoleFilter = ref('ALL');
 const searchQuery = ref('');
 
 onMounted(async () => {
-  await dataStore.fetchUsers();
+  await Promise.all([
+    dataStore.fetchUsers(),
+    dataStore.fetchPatients()
+  ]);
 });
 
 const filteredUsers = computed(() => {

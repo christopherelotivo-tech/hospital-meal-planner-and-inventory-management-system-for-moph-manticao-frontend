@@ -373,7 +373,7 @@ const originalRole = computed(() =>
 );
 
 const assignedActivePatientsCount = computed(() =>
-  Number(liveEditingUser.value?.activeAssignedPatientsCount || 0)
+  dataStore.getActiveAssignedPatientsCountForDoctor(liveEditingUser.value)
 );
 
 const admissionsAdminCount = computed(() =>
@@ -635,6 +635,9 @@ watch(
     if (user) {
       populateFormFromUser(user);
       dataStore.fetchUsers();
+      if (!dataStore.patientsLoaded) {
+        dataStore.fetchPatients();
+      }
     } else {
       resetForm();
     }

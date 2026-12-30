@@ -13,8 +13,19 @@ export function getLocalDateStr(d = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+export function normalizePhysicianName(name) {
+  return String(name || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^dr\.?\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 export const useDataStore = defineStore('data', () => {
   const patients = ref([]);
+  const patientsLoaded = ref(false);
   const pendingPatientUpdates = ref([]);
   const prescriptions = ref([]);
   const mealAssignments = ref([]);
@@ -433,6 +444,7 @@ export const useDataStore = defineStore('data', () => {
       contactNumber: user.contact_number || '',
       photo: user.photo || '',
       activeAssignedPatientsCount: Number(user.active_assigned_patients_count ?? 0),
+      hasBackendActiveAssignedCount: user.active_assigned_patients_count !== undefined && user.active_assigned_patients_count !== null,
       status: 'Active',
       createdAt: user.created_at || null,
       updatedAt: user.updated_at || user.created_at || null
@@ -452,6 +464,34 @@ export const useDataStore = defineStore('data', () => {
     return mapped;
   }
 
+  function getActiveAssignedPatientsCountForDoctor(user) {
+    if (!user || String(user.role || '').trim().toLowerCase() !== 'doctor') return 0;
+
+    const keys = new Set();
+    const fromName = normalizePhysicianName(user.name);
+    if (fromName) keys.add(fromName);
+    const joined = [user.firstName, user.middleName, user.lastName].filter(Boolean).join(' ');
+    const fromParts = normalizePhysicianName(joined);
+    if (fromParts) keys.add(fromParts);
+
+    const list = patients.value || [];
+    if ((patientsLoaded.value || list.length > 0) && keys.size > 0) {
+      let localCount = 0;
+      for (const p of list) {
+        if (!p) continue;
+        const st = String(p.status || '').trim().toLowerCase();
+        if (st === 'discharged') continue;
+        const physKey = normalizePhysicianName(p.physician);
+        if (physKey && keys.has(physKey)) {
+          localCount++;
+        }
+      }
+      return localCount;
+    }
+
+    return Number(user.activeAssignedPatientsCount || 0);
+  }
+
   // --- API FETCH METHODS ---
 
   async function fetchPatients(status = null) {
@@ -459,6 +499,9 @@ export const useDataStore = defineStore('data', () => {
       const url = status ? `/patients?status=${status}` : '/patients';
       const response = await api.get(url);
       patients.value = response.data.map(mapPatientRecord);
+      if (!status) {
+        patientsLoaded.value = true;
+      }
 
       // Populate prescriptions from patients
       prescriptions.value = response.data
@@ -2125,6 +2168,8 @@ export const useDataStore = defineStore('data', () => {
     fetchDepartments,
     addDepartment,
     fetchPatients,
+    patientsLoaded,
+    getActiveAssignedPatientsCountForDoctor,
     fetchDishes,
     fetchIngredients,
     detectAllergens,
