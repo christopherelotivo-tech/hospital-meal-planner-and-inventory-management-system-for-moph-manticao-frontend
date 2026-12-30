@@ -949,15 +949,19 @@ async function completeShiftProduction(mealSlotKey, shiftLabel, timeRef) {
 
     if (succeeded > 0) {
       timeRef.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-      const backflushedItems = buildBackflushIngredientsForAssignments(shiftAssignments, mealSlotKey);
-      if (backflushedItems.length > 0) {
-        // Persist production history record without blocking user feedback
-        dataStore.addBackflushHistory({
-          id: Date.now(),
-          mealName: `${shiftLabel} Production`,
-          completedAt: new Date().toISOString(),
-          ingredients: backflushedItems
-        }).catch(err => console.error(`Failed to log ${shiftLabel} backflush history:`, err));
+      if (result?.backflush_history_recorded) {
+        dataStore.fetchBackflushHistory().catch(err => console.error(`Failed to refresh ${shiftLabel} backflush history:`, err));
+      } else {
+        const backflushedItems = buildBackflushIngredientsForAssignments(shiftAssignments, mealSlotKey);
+        if (backflushedItems.length > 0) {
+          // Fallback only if backend did not record backflush history atomically
+          dataStore.addBackflushHistory({
+            id: Date.now(),
+            mealName: `${shiftLabel} Production`,
+            completedAt: new Date().toISOString(),
+            ingredients: backflushedItems
+          }).catch(err => console.error(`Failed to log ${shiftLabel} backflush history:`, err));
+        }
       }
 
       if (skipped > 0) {
