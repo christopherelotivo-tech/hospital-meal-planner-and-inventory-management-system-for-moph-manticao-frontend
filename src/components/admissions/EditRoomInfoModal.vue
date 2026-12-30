@@ -214,13 +214,20 @@
                 </div>
 
                 <input
+                  ref="admissionDateInputRef"
                   id="room-admission-date"
                   v-model="form.admissionDate"
                   type="datetime-local"
+                  :max="maxAdmissionDate"
                   required
                   :disabled="isSaving"
-                  class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white disabled:bg-gray-50 disabled:cursor-not-allowed"
+                  @input="validateRoomAdmissionDate"
+                  @change="validateRoomAdmissionDate"
+                  @blur="validateRoomAdmissionDate"
+                  class="w-full px-3.5 py-2.5 border rounded-xl outline-none transition-all text-sm bg-white disabled:bg-gray-50 disabled:cursor-not-allowed"
+                  :class="admissionDateError ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-1 focus:ring-red-400' : 'border-gray-300 focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e]'"
                 />
+                <p v-if="admissionDateError" class="text-[11px] font-medium text-red-600 mt-1">{{ admissionDateError }}</p>
 
                 <p class="text-[11px] text-gray-500 leading-relaxed">
                   Original admission timestamp ({{ formatDateTime(patient.admissionDate) }}) stays unchanged during ward transfers unless you explicitly modify this field.
@@ -270,6 +277,7 @@ import { ref, computed, watch } from 'vue';
 import { BedDouble, X, Save, AlertCircle, Clock, Info, RotateCcw } from 'lucide-vue-next';
 import { useDataStore } from '@/stores/dataStore';
 import { formatDateTime, formatForDateTimeLocal } from '@/utils/dateFormatter';
+import { getTodayEndISO, validateAdmissionDate } from '@/utils/validationHelpers';
 
 const props = defineProps({
   show: {
@@ -288,6 +296,9 @@ const dataStore = useDataStore();
 const isSaving = ref(false);
 const wardsLoading = ref(false);
 const errorMessage = ref('');
+const admissionDateError = ref('');
+const admissionDateInputRef = ref(null);
+const maxAdmissionDate = computed(() => getTodayEndISO());
 const initialAdmissionDateLocal = ref('');
 
 const form = ref({
@@ -435,6 +446,7 @@ function formatWardOptionLabel(ward) {
 
 function initializeForm(patientRecord) {
   errorMessage.value = '';
+  admissionDateError.value = '';
   if (!patientRecord) return;
 
   const validTypes = ['Emergency', 'Inpatient', 'Outpatient', 'Transfer'];
@@ -457,9 +469,23 @@ function initializeForm(patientRecord) {
   };
 }
 
+function validateRoomAdmissionDate() {
+  if (!hasAdmissionDateChanged.value && !admissionDateInputRef.value?.validity?.badInput) {
+    admissionDateError.value = '';
+    return '';
+  }
+  const err = validateAdmissionDate(form.value.admissionDate, {
+    isNewAdmission: false,
+    badInput: Boolean(admissionDateInputRef.value?.validity?.badInput)
+  });
+  admissionDateError.value = err;
+  return err;
+}
+
 function restoreOriginalAdmissionDate() {
   form.value.admissionDate = initialAdmissionDateLocal.value;
   errorMessage.value = '';
+  admissionDateError.value = '';
 }
 
 watch(
@@ -541,8 +567,9 @@ async function handleSave() {
     return;
   }
 
-  if (!form.value.admissionDate || isNaN(new Date(form.value.admissionDate).getTime())) {
-    errorMessage.value = 'Please enter a valid Admission Date and Time.';
+  const dateErr = validateRoomAdmissionDate();
+  if (dateErr) {
+    errorMessage.value = dateErr;
     return;
   }
 
@@ -565,7 +592,10 @@ async function handleSave() {
     });
   } catch (err) {
     console.error('Failed to update room information:', err);
+    const admErr = err?.response?.data?.errors?.admission_date?.[0];
+    if (admErr) admissionDateError.value = admErr;
     errorMessage.value =
+      admErr ||
       err?.response?.data?.message ||
       "Unable to update the patient's room information. Please try again.";
     emit('error', err);

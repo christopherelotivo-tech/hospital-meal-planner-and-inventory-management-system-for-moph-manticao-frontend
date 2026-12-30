@@ -973,12 +973,14 @@ export const useDataStore = defineStore('data', () => {
       if (patient.status === 'Discharged') dbStatus = 'discharged';
       if (patient.status === 'Pending') dbStatus = 'pending';
 
+      const isPresent = (val) => val !== null && val !== undefined && String(val).trim() !== '';
+
       const payload = {
         first_name: firstName || 'Patient',
         middle_name: middleName || null,
         last_name: lastName || '',
-        dob: patient.dob || null,
-        age: parseInt(patient.age || 0),
+        dob: isPresent(patient.dob) ? patient.dob : null,
+        age: isPresent(patient.age) ? patient.age : null,
         gender: patient.gender || 'Male',
         contact_number: patient.contactNumber || null,
         address: patient.address || null,
@@ -988,8 +990,8 @@ export const useDataStore = defineStore('data', () => {
         condition: patient.condition || null,
         comorbidities: patient.comorbidities || null,
         symptoms: patient.symptoms || null,
-        height: patient.height || null,
-        weight: patient.weight || null,
+        height: isPresent(patient.height) ? patient.height : null,
+        weight: isPresent(patient.weight) ? patient.weight : null,
         blood_type: patient.bloodType || null,
         admission_date: (() => {
           if (!patient.admissionDate) return null;
@@ -1048,8 +1050,10 @@ export const useDataStore = defineStore('data', () => {
         }
       }
 
-      if (updates.dob !== undefined) payload.dob = updates.dob || null;
-      if (updates.age !== undefined) payload.age = parseInt(updates.age || 0);
+      const isPresent = (val) => val !== null && val !== undefined && String(val).trim() !== '';
+
+      if (updates.dob !== undefined) payload.dob = isPresent(updates.dob) ? updates.dob : null;
+      if (updates.age !== undefined) payload.age = isPresent(updates.age) ? updates.age : null;
       if (updates.gender !== undefined) payload.gender = updates.gender;
       if (updates.confirmDuplicateName || updates.confirm_duplicate_name) {
         payload.confirm_duplicate_name = true;
@@ -1062,8 +1066,8 @@ export const useDataStore = defineStore('data', () => {
       if (updates.chiefComplaintDetails !== undefined) payload.chief_complaint_details = updates.chiefComplaintDetails || null;
       if (updates.comorbidities !== undefined) payload.comorbidities = updates.comorbidities || null;
       if (updates.symptoms !== undefined) payload.symptoms = updates.symptoms || null;
-      if (updates.height !== undefined) payload.height = updates.height || null;
-      if (updates.weight !== undefined) payload.weight = updates.weight || null;
+      if (updates.height !== undefined) payload.height = isPresent(updates.height) ? updates.height : null;
+      if (updates.weight !== undefined) payload.weight = isPresent(updates.weight) ? updates.weight : null;
       if (updates.bloodType !== undefined) payload.blood_type = updates.bloodType || null;
       if (updates.admissionDate !== undefined) {
         let val = updates.admissionDate ? String(updates.admissionDate).replace('T', ' ').trim() : null;

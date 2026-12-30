@@ -66,6 +66,7 @@
                     type="number"
                     step="0.01"
                     min="0"
+                    :max="DAILY_BUDGET_MAX"
                     inputmode="decimal"
                     :disabled="loadingBudget || saving"
                     placeholder="0.00"
@@ -184,6 +185,7 @@ import { useDataStore } from '@/stores/dataStore';
 import { Wallet, Save, Loader2, AlertCircle, Info } from 'lucide-vue-next';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import ToastNotification from '@/components/common/ToastNotification.vue';
+import { DAILY_BUDGET_MAX } from '@/utils/validationHelpers';
 
 const dataStore = useDataStore();
 
@@ -244,6 +246,9 @@ function parseValidatedBudget(rawValue) {
   }
   if (num < 0) {
     return { valid: false, error: 'Daily meal budget cannot be negative.' };
+  }
+  if (num > DAILY_BUDGET_MAX) {
+    return { valid: false, error: 'Daily meal budget cannot exceed ₱100,000.00 per patient.' };
   }
   if (!/^\d+(\.\d{1,2})?$/.test(str)) {
     return { valid: false, error: 'Daily meal budget supports up to two decimal places only.' };

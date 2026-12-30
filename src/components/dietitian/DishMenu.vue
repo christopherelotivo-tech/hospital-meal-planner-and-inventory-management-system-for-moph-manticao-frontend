@@ -316,36 +316,40 @@
               <!-- Dish Name -->
               <div class="col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Dish Name <span class="text-red-500">*</span></label>
-                <input v-model="form.name" @input="form.name = toTitleCase($event.target.value)" type="text" required placeholder="e.g. Tinolang Manok with Rice" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none text-sm transition-all" />
+                <input v-model="form.name" @input="form.name = toTitleCase($event.target.value); validateDishField('name')" @blur="validateDishField('name')" type="text" required placeholder="e.g. Tinolang Manok with Rice" class="w-full px-4 py-2.5 border rounded-xl outline-none text-sm transition-all" :class="dishFieldErrors.name ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100'" />
+                <p v-if="dishFieldErrors.name" class="text-[11px] font-medium text-red-600 mt-1">{{ dishFieldErrors.name }}</p>
               </div>
 
               <!-- Meal Type -->
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Meal Type <span class="text-red-500">*</span></label>
-                <select v-model="form.mealType" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 outline-none text-sm bg-white">
+                <select v-model="form.mealType" @change="validateDishField('mealType')" class="w-full px-3 py-2.5 border rounded-xl outline-none text-sm bg-white" :class="dishFieldErrors.mealType ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500'">
                   <option value="">Select type</option>
                   <option>Breakfast</option>
                   <option>Lunch</option>
                   <option>Dinner</option>
                   <option>All Meals</option>
                 </select>
+                <p v-if="dishFieldErrors.mealType" class="text-[11px] font-medium text-red-600 mt-1">{{ dishFieldErrors.mealType }}</p>
               </div>
 
               <!-- Component Type -->
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Component Type <span class="text-red-500">*</span></label>
-                <select v-model="form.componentType" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 outline-none text-sm bg-white">
+                <select v-model="form.componentType" @change="validateDishField('componentType')" class="w-full px-3 py-2.5 border rounded-xl outline-none text-sm bg-white" :class="dishFieldErrors.componentType ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500'">
                   <option value="">Select component</option>
                   <option value="Carbohydrate-Controlled Diet">Carbohydrate</option>
                   <option value="Protein/Viand">Protein/Viand</option>
                   <option value="Side/Fruit">Side/Fruit</option>
                 </select>
+                <p v-if="dishFieldErrors.componentType" class="text-[11px] font-medium text-red-600 mt-1">{{ dishFieldErrors.componentType }}</p>
               </div>
 
               <!-- Cost -->
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Cost (₱) <span class="text-red-500">*</span></label>
-                <input v-model.number="form.cost" type="number" min="0" step="0.01" placeholder="0.00" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:border-orange-500 outline-none text-sm" />
+                <input v-model.number="form.cost" type="number" min="0" max="10000" step="0.01" @input="validateDishField('cost')" @blur="validateDishField('cost')" placeholder="0.00" class="w-full px-4 py-2.5 border rounded-xl outline-none text-sm" :class="dishFieldErrors.cost ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500'" />
+                <p v-if="dishFieldErrors.cost" class="text-[11px] font-medium text-red-600 mt-1">{{ dishFieldErrors.cost }}</p>
               </div>
 
               <!-- Diet Categories -->
@@ -378,23 +382,28 @@
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Calories (kcal)</label>
-                    <input v-model.number="form.calories" type="number" min="0" placeholder="0" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg focus:border-orange-500 outline-none text-xs" />
+                    <input v-model.number="form.calories" type="number" min="0" max="5000" step="1" @input="validateDishField('calories')" @blur="validateDishField('calories')" placeholder="0" class="w-full px-3 py-1.5 border rounded-lg outline-none text-xs" :class="dishFieldErrors.calories ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500'" />
+                    <p v-if="dishFieldErrors.calories" class="text-[10px] font-medium text-red-600 mt-1">{{ dishFieldErrors.calories }}</p>
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Protein (g)</label>
-                    <input v-model.number="form.protein" type="number" min="0" placeholder="0" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg focus:border-orange-500 outline-none text-xs" />
+                    <input v-model.number="form.protein" type="number" min="0" max="500" step="0.1" @input="validateDishField('protein')" @blur="validateDishField('protein')" placeholder="0" class="w-full px-3 py-1.5 border rounded-lg outline-none text-xs" :class="dishFieldErrors.protein ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500'" />
+                    <p v-if="dishFieldErrors.protein" class="text-[10px] font-medium text-red-600 mt-1">{{ dishFieldErrors.protein }}</p>
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Carbs (g)</label>
-                    <input v-model.number="form.carbs" type="number" min="0" placeholder="0" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg focus:border-orange-500 outline-none text-xs" />
+                    <input v-model.number="form.carbs" type="number" min="0" max="500" step="0.1" @input="validateDishField('carbs')" @blur="validateDishField('carbs')" placeholder="0" class="w-full px-3 py-1.5 border rounded-lg outline-none text-xs" :class="dishFieldErrors.carbs ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500'" />
+                    <p v-if="dishFieldErrors.carbs" class="text-[10px] font-medium text-red-600 mt-1">{{ dishFieldErrors.carbs }}</p>
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Fat (g)</label>
-                    <input v-model.number="form.fat" type="number" min="0" placeholder="0" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg focus:border-orange-500 outline-none text-xs" />
+                    <input v-model.number="form.fat" type="number" min="0" max="500" step="0.1" @input="validateDishField('fat')" @blur="validateDishField('fat')" placeholder="0" class="w-full px-3 py-1.5 border rounded-lg outline-none text-xs" :class="dishFieldErrors.fat ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500'" />
+                    <p v-if="dishFieldErrors.fat" class="text-[10px] font-medium text-red-600 mt-1">{{ dishFieldErrors.fat }}</p>
                   </div>
                   <div class="col-span-2 sm:col-span-1">
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Sodium (mg)</label>
-                    <input v-model.number="form.sodium" type="number" min="0" placeholder="0" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg focus:border-orange-500 outline-none text-xs" />
+                    <input v-model.number="form.sodium" type="number" min="0" max="20000" step="0.1" @input="validateDishField('sodium')" @blur="validateDishField('sodium')" placeholder="0" class="w-full px-3 py-1.5 border rounded-lg outline-none text-xs" :class="dishFieldErrors.sodium ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-orange-500'" />
+                    <p v-if="dishFieldErrors.sodium" class="text-[10px] font-medium text-red-600 mt-1">{{ dishFieldErrors.sodium }}</p>
                   </div>
                 </div>
               </div>
@@ -457,10 +466,11 @@
                             v-model.number="ing.qty"
                             type="number"
                             min="0.01"
+                            max="10000"
                             step="0.01"
                             placeholder="0.00"
                             class="w-full px-2 py-2 border rounded-lg outline-none text-xs text-center transition-colors"
-                            :class="ing.name && ing.name.trim() && !(Number(ing.qty) > 0)
+                            :class="ing.name && ing.name.trim() && (!(Number(ing.qty) > 0) || Number(ing.qty) > 10000)
                               ? 'border-red-400 bg-red-50/50 text-red-700 focus:border-red-500 ring-1 ring-red-200'
                               : 'border-gray-200 focus:border-orange-400 bg-white'"
                           />
@@ -486,13 +496,13 @@
                           </button>
                         </div>
 
-                        <!-- Inline Quantity > 0 Reminder -->
+                        <!-- Inline Quantity Range Reminder -->
                         <p
-                          v-if="ing.name && ing.name.trim() && !(Number(ing.qty) > 0)"
+                          v-if="ing.name && ing.name.trim() && (!(Number(ing.qty) > 0) || Number(ing.qty) > 10000)"
                           class="text-[11px] text-red-600 font-medium flex items-center gap-1 px-0.5"
                         >
                           <AlertCircle :size="12" class="shrink-0" />
-                          <span>Quantity (QTY) must be greater than 0 (e.g. 0.10 {{ ing.unit || 'kg' }} per serving).</span>
+                          <span>{{ Number(ing.qty) > 10000 ? 'Quantity (QTY) cannot exceed 10,000.' : `Quantity (QTY) must be greater than 0 (e.g. 0.10 ${ing.unit || 'kg'} per serving).` }}</span>
                         </p>
 
                         <!-- Mandatory Dietary Restriction & Allergen Mapping Status for this Ingredient -->
@@ -1271,6 +1281,19 @@ import {
   isCleanCategory
 } from '@/utils/ingredientMappingValidation';
 import {
+  DISH_COST_MIN,
+  DISH_COST_MAX,
+  DISH_CALORIES_MIN,
+  DISH_CALORIES_MAX,
+  DISH_MACRO_MIN,
+  DISH_MACRO_MAX,
+  DISH_SODIUM_MIN,
+  DISH_SODIUM_MAX,
+  DISH_INGREDIENT_QTY_MAX,
+  validateNumericRange,
+  mapLaravelErrors
+} from '@/utils/validationHelpers';
+import {
   ChefHat, Plus, Search, Filter, Utensils, Sun, Coffee, Moon, Sunrise,
   Pencil, Trash2, X, Save, CheckCircle, CheckCircle2, BookOpen, Receipt, Package, ChevronDown,
   AlertTriangle, AlertCircle, Sparkles, Info, Check, Loader2
@@ -2034,6 +2057,60 @@ const formSuccess = ref(false);
 const formError = ref('');
 const bomOpen = ref(true);
 
+const emptyDishFieldErrors = () => ({
+  name: '',
+  mealType: '',
+  componentType: '',
+  cost: '',
+  calories: '',
+  protein: '',
+  carbs: '',
+  fat: '',
+  sodium: '',
+  dietCategories: '',
+  ingredients: ''
+});
+const dishFieldErrors = ref(emptyDishFieldErrors());
+
+function validateDishField(field) {
+  let err = '';
+  const f = form.value;
+  if (!f) return '';
+  switch (field) {
+    case 'name':
+      err = !String(f.name || '').trim() ? 'Dish Name is required.' : '';
+      break;
+    case 'mealType':
+      err = !f.mealType ? 'Meal Type is required.' : '';
+      break;
+    case 'componentType':
+      err = !f.componentType ? 'Component Type is required.' : '';
+      break;
+    case 'cost':
+      err = validateNumericRange(f.cost, { label: 'Dish cost', min: DISH_COST_MIN, max: DISH_COST_MAX, required: true, unit: '₱' });
+      break;
+    case 'calories':
+      err = validateNumericRange(f.calories, { label: 'Calories', min: DISH_CALORIES_MIN, max: DISH_CALORIES_MAX, integer: true, required: true, unit: 'kcal' });
+      break;
+    case 'protein':
+      err = validateNumericRange(f.protein, { label: 'Protein', min: DISH_MACRO_MIN, max: DISH_MACRO_MAX, unit: 'g' });
+      break;
+    case 'carbs':
+      err = validateNumericRange(f.carbs, { label: 'Carbs', min: DISH_MACRO_MIN, max: DISH_MACRO_MAX, unit: 'g' });
+      break;
+    case 'fat':
+      err = validateNumericRange(f.fat, { label: 'Fat', min: DISH_MACRO_MIN, max: DISH_MACRO_MAX, unit: 'g' });
+      break;
+    case 'sodium':
+      err = validateNumericRange(f.sodium, { label: 'Sodium', min: DISH_SODIUM_MIN, max: DISH_SODIUM_MAX, unit: 'mg' });
+      break;
+    default:
+      break;
+  }
+  dishFieldErrors.value = { ...dishFieldErrors.value, [field]: err };
+  return err;
+}
+
 // Import Template Modal state
 const isImportModalOpen = ref(false);
 const importSearch = ref('');
@@ -2464,6 +2541,7 @@ function openAddModal() {
   manualAllergens.value = [];
   formSuccess.value = false;
   formError.value = '';
+  dishFieldErrors.value = emptyDishFieldErrors();
   bomOpen.value = true;
   isModalOpen.value = true;
 }
@@ -2495,6 +2573,7 @@ function openEditModal(dish) {
   };
   formSuccess.value = false;
   formError.value = '';
+  dishFieldErrors.value = emptyDishFieldErrors();
   bomOpen.value = true;
   isModalOpen.value = true;
 }
@@ -2522,24 +2601,34 @@ async function handleSubmit() {
     return;
   }
 
-  const missing = [];
-  if (!form.value.name || !form.value.name.trim()) missing.push('Dish Name');
-  if (!form.value.mealType) missing.push('Meal Type');
-  if (!form.value.componentType) missing.push('Component Type');
-  if (form.value.cost === '' || form.value.cost === null || isNaN(Number(form.value.cost)) || Number(form.value.cost) < 0) missing.push('Valid non-negative Cost');
-  if (!form.value.dietCategories || form.value.dietCategories.length === 0) missing.push('at least one Diet Category');
+  const numericFields = ['name', 'mealType', 'componentType', 'cost', 'calories', 'protein', 'carbs', 'fat', 'sodium'];
+  let firstErr = '';
+  for (const field of numericFields) {
+    const e = validateDishField(field);
+    if (e && !firstErr) firstErr = e;
+  }
+
+  if (!form.value.dietCategories || form.value.dietCategories.length === 0) {
+    const dietErr = 'Please select at least one Diet Category.';
+    dishFieldErrors.value = { ...dishFieldErrors.value, dietCategories: dietErr };
+    if (!firstErr) firstErr = dietErr;
+  }
 
   const namedIngredients = (form.value.ingredients || []).filter(
     (ing) => ing && String(ing.name || '').trim() !== ''
   );
-  const validIngredients = namedIngredients.filter((ing) => Number(ing.qty) > 0);
+  const validIngredients = namedIngredients.filter(
+    (ing) => Number(ing.qty) > 0 && Number(ing.qty) <= DISH_INGREDIENT_QTY_MAX
+  );
   if (namedIngredients.length === 0 || validIngredients.length !== namedIngredients.length) {
-    missing.push('at least one Recipe Ingredient (with name and quantity greater than 0)');
+    const ingErr = 'Each recipe ingredient must have a name and quantity between 0.01 and 10,000.';
+    dishFieldErrors.value = { ...dishFieldErrors.value, ingredients: ingErr };
+    if (!firstErr) firstErr = ingErr;
     bomOpen.value = true;
   }
 
-  if (missing.length > 0) {
-    formError.value = `Please fill in the required fields: ${missing.join(', ')}.`;
+  if (firstErr) {
+    formError.value = firstErr;
     return;
   }
 
@@ -2581,6 +2670,23 @@ async function handleSubmit() {
     }
   } catch (e) {
     const errData = e.response?.data || {};
+    if (errData.errors) {
+      dishFieldErrors.value = {
+        ...dishFieldErrors.value,
+        ...mapLaravelErrors(errData.errors, {
+          name: 'name',
+          category: 'mealType',
+          component_type: 'componentType',
+          cost: 'cost',
+          calories: 'calories',
+          protein: 'protein',
+          carbs: 'carbs',
+          fat: 'fat',
+          sodium: 'sodium',
+          ingredients: 'ingredients'
+        })
+      };
+    }
     const isMappingBlock =
       e.response?.status === 422 &&
       (errData.code === 'INGREDIENT_MAPPING_REQUIRED' ||

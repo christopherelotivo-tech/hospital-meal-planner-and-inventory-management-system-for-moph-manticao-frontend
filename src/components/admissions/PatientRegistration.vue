@@ -49,7 +49,7 @@
             <span class="text-red-600 font-bold shrink-0">Error:</span>
             <span class="text-red-700 text-sm font-medium leading-relaxed">{{ errorMessage }}</span>
           </div>
-          <form id="admitForm" @submit.prevent="handleSubmit(false)" class="space-y-8">
+          <form id="admitForm" @submit.prevent="handleSubmit(false)" novalidate class="space-y-8">
             
             <!-- Personal Information -->
             <section>
@@ -61,7 +61,8 @@
                 <!-- Separated Name Fields -->
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">First Name <span class="text-red-500">*</span></label>
-                  <input v-model="form.firstName" @input="form.firstName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Juan" />
+                  <input v-model="form.firstName" @input="form.firstName = toTitleCase($event.target.value); validateField('firstName')" @blur="validateField('firstName')" type="text" required :class="inputClass('firstName')" placeholder="e.g. Juan" />
+                  <p v-if="fieldErrors.firstName" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.firstName }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Middle Name / Initial <span class="text-xs text-gray-400 font-normal">(Optional)</span></label>
@@ -69,23 +70,27 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Last Name <span class="text-red-500">*</span></label>
-                  <input v-model="form.lastName" @input="form.lastName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Dela Cruz" />
+                  <input v-model="form.lastName" @input="form.lastName = toTitleCase($event.target.value); validateField('lastName')" @blur="validateField('lastName')" type="text" required :class="inputClass('lastName')" placeholder="e.g. Dela Cruz" />
+                  <p v-if="fieldErrors.lastName" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.lastName }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Date of Birth <span v-if="!patientToEdit" class="text-red-500">*</span></label>
-                  <input v-model="form.dob" type="date" :required="!patientToEdit" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
+                  <input ref="dobInputRef" v-model="form.dob" type="date" :min="minDobDate" :max="maxDobDate" :required="!patientToEdit" @input="onDobInput" @change="onDobInput" @blur="validateField('dob')" :class="inputClass('dob')" />
+                  <p v-if="fieldErrors.dob" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.dob }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Age <span class="text-red-500">*</span></label>
-                  <input v-model.number="form.age" type="number" required min="0" max="150" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="45" />
+                  <input ref="ageInputRef" v-model.number="form.age" type="number" required min="0" max="130" step="1" @input="validateField('age')" @blur="validateField('age')" :class="inputClass('age')" placeholder="45" />
+                  <p v-if="fieldErrors.age" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.age }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Gender <span class="text-red-500">*</span></label>
-                  <select v-model="form.gender" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
+                  <select v-model="form.gender" required @change="validateField('gender')" :class="selectClass('gender')">
                     <option value="">Select Gender</option>
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
                   </select>
+                  <p v-if="fieldErrors.gender" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.gender }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Number</label>
@@ -167,12 +172,13 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="md:col-span-2">
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Attending Physician <span class="text-red-500">*</span></label>
-                  <select v-model="form.physician" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
+                  <select v-model="form.physician" required @change="validateField('physician')" :class="selectClass('physician')">
                     <option value="" disabled>Select Attending Physician</option>
                     <option v-for="doctor in doctors" :key="doctor.id" :value="doctor.name">
                       {{ doctor.name }}
                     </option>
                   </select>
+                  <p v-if="fieldErrors.physician" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.physician }}</p>
                 </div>
                 <div class="md:col-span-2 space-y-2.5">
                   <MedicalTermSelect
@@ -183,6 +189,7 @@
                     placeholder="Select chief complaint"
                     :required="true"
                   />
+                  <p v-if="fieldErrors.chiefComplaint" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.chiefComplaint }}</p>
                   <div>
                     <label class="block text-[11px] font-medium text-gray-500 mb-1">
                       Additional Complaint Details <span class="text-gray-400">(Optional — e.g. duration, location of pain)</span>
@@ -206,6 +213,7 @@
                     :required="true"
                     helper-text="Encode based on the attending physician's documented assessment."
                   />
+                  <p v-if="fieldErrors.condition" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.condition }}</p>
                 </div>
                 <div class="md:col-span-2">
                   <MedicalTermSelect
@@ -232,11 +240,13 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Height (cm)</label>
-                  <input v-model.number="form.height" type="number" step="0.1" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. 170" />
+                  <input ref="heightInputRef" v-model.number="form.height" type="number" min="30" max="250" step="0.1" @input="validateField('height')" @blur="validateField('height')" :class="inputClass('height')" placeholder="e.g. 170" />
+                  <p v-if="fieldErrors.height" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.height }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Weight (kg)</label>
-                  <input v-model.number="form.weight" type="number" step="0.1" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. 65.5" />
+                  <input ref="weightInputRef" v-model.number="form.weight" type="number" min="0.5" max="350" step="0.1" @input="validateField('weight')" @blur="validateField('weight')" :class="inputClass('weight')" placeholder="e.g. 65.5" />
+                  <p v-if="fieldErrors.weight" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.weight }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Blood Type</label>
@@ -331,7 +341,8 @@
                       <span>Set Current Time</span>
                     </button>
                   </div>
-                  <input v-model="form.admissionDate" type="datetime-local" :min="minAdmissionDate" @change="validateAdmissionDate" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" />
+                  <input ref="admissionDateInputRef" v-model="form.admissionDate" type="datetime-local" :min="minAdmissionDate" :max="maxAdmissionDate" @input="validateField('admissionDate')" @change="validateField('admissionDate')" @blur="validateField('admissionDate')" required :class="inputClass('admissionDate')" />
+                  <p v-if="fieldErrors.admissionDate" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.admissionDate }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Admission Type <span class="text-red-500">*</span></label>
@@ -356,7 +367,7 @@
                   </div>
 
                   <div>
-                    <select v-model="form.ward" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm bg-white">
+                    <select v-model="form.ward" required @change="validateField('ward')" :class="selectClass('ward')">
                       <option value="" disabled>Select Ward</option>
                       <option
                         v-for="ward in availableWardsForAdmission"
@@ -368,6 +379,7 @@
                         {{ ward.name }} {{ isClinicWard(ward) ? '(No Beds / Consultation)' : (isWardFullForAdmission(ward) ? '(Full - ' + ward.occupied_beds + '/' + ward.bed_capacity + ' Beds)' : '(' + ward.available_beds + ' beds available)') }}
                       </option>
                     </select>
+                    <p v-if="fieldErrors.ward" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.ward }}</p>
                     <p v-if="selectedWardDetails && isWardFullForAdmission(selectedWardDetails)" class="text-[11px] text-red-500 mt-1 font-medium">
                       ⚠️ This ward is at full occupancy. Please select another ward with available beds.
                     </p>
@@ -385,15 +397,18 @@
               <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Name <span class="text-red-500">*</span></label>
-                  <input v-model="form.emergencyContactName" @input="form.emergencyContactName = toTitleCase($event.target.value)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="Full Name" />
+                  <input v-model="form.emergencyContactName" @input="form.emergencyContactName = toTitleCase($event.target.value); validateField('emergencyContactName')" @blur="validateField('emergencyContactName')" type="text" required :class="inputClass('emergencyContactName')" placeholder="Full Name" />
+                  <p v-if="fieldErrors.emergencyContactName" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.emergencyContactName }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Relationship <span class="text-red-500">*</span></label>
-                  <input v-model="form.emergencyContactRel" @input="form.emergencyContactRel = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="e.g. Spouse, Parent" />
+                  <input v-model="form.emergencyContactRel" @input="form.emergencyContactRel = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1); validateField('emergencyContactRel')" @blur="validateField('emergencyContactRel')" type="text" required :class="inputClass('emergencyContactRel')" placeholder="e.g. Spouse, Parent" />
+                  <p v-if="fieldErrors.emergencyContactRel" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.emergencyContactRel }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Contact Number <span class="text-red-500">*</span></label>
-                  <input v-model="form.emergencyContactNumber" @input="form.emergencyContactNumber = form.emergencyContactNumber.replace(/[^0-9+\s-]/g, '')" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm" placeholder="+63 912 345 6789" />
+                  <input v-model="form.emergencyContactNumber" @input="form.emergencyContactNumber = form.emergencyContactNumber.replace(/[^0-9+\s-]/g, ''); validateField('emergencyContactNumber')" @blur="validateField('emergencyContactNumber')" type="text" required :class="inputClass('emergencyContactNumber')" placeholder="+63 912 345 6789" />
+                  <p v-if="fieldErrors.emergencyContactNumber" class="text-[11px] font-medium text-red-600 mt-1">{{ fieldErrors.emergencyContactNumber }}</p>
                 </div>
               </div>
             </section>
@@ -470,8 +485,17 @@
               <span>{{ medicalSuccessMessage }}</span>
             </div>
 
+            <!-- Error Banner -->
+            <div
+              v-if="medicalErrorMessage"
+              class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-start space-x-2.5 text-xs font-medium"
+            >
+              <span class="font-bold text-red-600 shrink-0">Error:</span>
+              <span>{{ medicalErrorMessage }}</span>
+            </div>
+
             <!-- Medical Form -->
-            <form id="medicalInfoForm" @submit.prevent="handleSaveMedicalInfo" class="space-y-5">
+            <form id="medicalInfoForm" @submit.prevent="handleSaveMedicalInfo" novalidate class="space-y-5">
               <!-- Chief Complaint -->
               <div class="space-y-2.5">
                 <MedicalTermSelect
@@ -482,6 +506,7 @@
                   placeholder="Select chief complaint"
                   :required="true"
                 />
+                <p v-if="medicalFieldErrors.chiefComplaint" class="text-[11px] font-medium text-red-600 mt-1">{{ medicalFieldErrors.chiefComplaint }}</p>
                 <div>
                   <label class="block text-[11px] font-medium text-gray-500 mb-1">
                     Additional Complaint Details <span class="text-gray-400">(Optional — e.g. duration, location of pain)</span>
@@ -507,6 +532,7 @@
                   :required="true"
                   helper-text="Encode based on the attending physician's documented assessment."
                 />
+                <p v-if="medicalFieldErrors.condition" class="text-[11px] font-medium text-red-600 mt-1">{{ medicalFieldErrors.condition }}</p>
               </div>
 
               <!-- Additional Diagnosis (Co-morbidities) -->
@@ -541,24 +567,34 @@
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Height (cm)</label>
                   <input
+                    ref="medicalHeightInputRef"
                     v-model.number="medicalForm.height"
                     type="number"
                     step="0.1"
-                    min="0"
-                    class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                    min="30"
+                    max="250"
+                    @input="validateMedicalField('height')"
+                    @blur="validateMedicalField('height')"
+                    :class="medicalInputClass('height')"
                     placeholder="e.g. 170"
                   />
+                  <p v-if="medicalFieldErrors.height" class="text-[11px] font-medium text-red-600 mt-1">{{ medicalFieldErrors.height }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Weight (kg)</label>
                   <input
+                    ref="medicalWeightInputRef"
                     v-model.number="medicalForm.weight"
                     type="number"
                     step="0.1"
-                    min="0"
-                    class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all text-sm"
+                    min="0.5"
+                    max="350"
+                    @input="validateMedicalField('weight')"
+                    @blur="validateMedicalField('weight')"
+                    :class="medicalInputClass('weight')"
                     placeholder="e.g. 65.5"
                   />
+                  <p v-if="medicalFieldErrors.weight" class="text-[11px] font-medium text-red-600 mt-1">{{ medicalFieldErrors.weight }}</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 mb-1.5">Blood Type</label>
@@ -614,10 +650,23 @@
 
 <script setup>
 
-import { ref, watch, computed, onMounted } from 'vue';
+import { ref, watch, computed, onMounted, nextTick } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
 import { useDialog } from '@/composables/useDialog';
 import { useToast } from '@/composables/useToast';
+import {
+  isPresentValue,
+  getTodayDateString,
+  getMinDobDateString,
+  getTodayEndISO,
+  validateDob,
+  calculateAgeFromDob,
+  validateAge,
+  validateHeight,
+  validateWeight,
+  validateAdmissionDate as validateAdmissionDateValue,
+  mapLaravelErrors
+} from '@/utils/validationHelpers';
 
 const dialog = useDialog();
 const toast = useToast();
@@ -647,6 +696,165 @@ const dataStore = useDataStore();
 const isSubmitting = ref(false);
 const errorMessage = ref('');
 const formBodyRef = ref(null);
+
+const dobInputRef = ref(null);
+const ageInputRef = ref(null);
+const heightInputRef = ref(null);
+const weightInputRef = ref(null);
+const admissionDateInputRef = ref(null);
+const medicalHeightInputRef = ref(null);
+const medicalWeightInputRef = ref(null);
+
+const createEmptyFieldErrors = () => ({
+  firstName: '',
+  lastName: '',
+  dob: '',
+  age: '',
+  gender: '',
+  physician: '',
+  chiefComplaint: '',
+  condition: '',
+  height: '',
+  weight: '',
+  admissionDate: '',
+  ward: '',
+  emergencyContactName: '',
+  emergencyContactRel: '',
+  emergencyContactNumber: ''
+});
+
+const fieldErrors = ref(createEmptyFieldErrors());
+
+const minDobDate = computed(() => getMinDobDateString());
+const maxDobDate = computed(() => getTodayDateString());
+const maxAdmissionDate = computed(() => (props.patientToEdit ? undefined : getTodayEndISO()));
+
+function isBadInput(inputRef) {
+  return Boolean(inputRef?.value?.validity?.badInput);
+}
+
+function inputClass(field) {
+  const base = 'w-full px-4 py-2.5 border rounded-xl outline-none transition-all text-sm';
+  return fieldErrors.value[field]
+    ? `${base} border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-1 focus:ring-red-400`
+    : `${base} border-gray-300 focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e]`;
+}
+
+function selectClass(field) {
+  return `${inputClass(field)} bg-white`;
+}
+
+function validateField(field) {
+  let err = '';
+  switch (field) {
+    case 'firstName':
+      err = !String(form.value.firstName || '').trim() ? 'First Name is required.' : '';
+      break;
+    case 'lastName':
+      err = !String(form.value.lastName || '').trim() ? 'Last Name is required.' : '';
+      break;
+    case 'dob':
+      err = validateDob(form.value.dob, {
+        required: !props.patientToEdit,
+        badInput: isBadInput(dobInputRef)
+      });
+      break;
+    case 'age':
+      err = validateAge(form.value.age, {
+        required: true,
+        badInput: isBadInput(ageInputRef)
+      });
+      break;
+    case 'gender':
+      err = !String(form.value.gender || '').trim() ? 'Gender is required.' : '';
+      break;
+    case 'physician':
+      if (!props.patientToEdit) {
+        err = !String(form.value.physician || '').trim() ? 'Attending Physician is required.' : '';
+      }
+      break;
+    case 'chiefComplaint':
+      if (!props.patientToEdit) {
+        err = !String(form.value.chiefComplaint || '').trim() ? 'Chief Complaint is required.' : '';
+      }
+      break;
+    case 'condition':
+      if (!props.patientToEdit) {
+        err = !String(form.value.condition || '').trim() ? 'Primary Admitting Diagnosis is required.' : '';
+      }
+      break;
+    case 'height':
+      if (!props.patientToEdit) {
+        err = validateHeight(form.value.height, { badInput: isBadInput(heightInputRef) });
+      }
+      break;
+    case 'weight':
+      if (!props.patientToEdit) {
+        err = validateWeight(form.value.weight, { badInput: isBadInput(weightInputRef) });
+      }
+      break;
+    case 'admissionDate':
+      if (!props.patientToEdit) {
+        err = validateAdmissionDateValue(form.value.admissionDate, {
+          isNewAdmission: true,
+          badInput: isBadInput(admissionDateInputRef)
+        });
+      }
+      break;
+    case 'ward':
+      if (!props.patientToEdit) {
+        err = !String(form.value.ward || '').trim() ? 'Please select a Ward / Section.' : '';
+      }
+      break;
+    case 'emergencyContactName':
+      err = !String(form.value.emergencyContactName || '').trim() ? 'Emergency Contact Name is required.' : '';
+      break;
+    case 'emergencyContactRel':
+      err = !String(form.value.emergencyContactRel || '').trim() ? 'Emergency Contact Relationship is required.' : '';
+      break;
+    case 'emergencyContactNumber':
+      err = !String(form.value.emergencyContactNumber || '').trim() ? 'Emergency Contact Number is required.' : '';
+      break;
+    default:
+      break;
+  }
+  fieldErrors.value[field] = err;
+  return err;
+}
+
+function onDobInput() {
+  validateField('dob');
+}
+
+function validateAdmitForm() {
+  const fieldsToCheck = [
+    'firstName',
+    'lastName',
+    'dob',
+    'age',
+    'gender',
+    'emergencyContactName',
+    'emergencyContactRel',
+    'emergencyContactNumber'
+  ];
+  if (!props.patientToEdit) {
+    fieldsToCheck.push(
+      'physician',
+      'chiefComplaint',
+      'condition',
+      'height',
+      'weight',
+      'admissionDate',
+      'ward'
+    );
+  }
+  let firstError = '';
+  for (const field of fieldsToCheck) {
+    const err = validateField(field);
+    if (err && !firstError) firstError = err;
+  }
+  return firstError;
+}
 
 function normalizeIdentityName(firstName, middleName, lastName, fallbackFullName = '') {
   const joined = [firstName, middleName, lastName]
@@ -855,17 +1063,6 @@ const minAdmissionDate = computed(() => {
   return getTodayStartISO();
 });
 
-function validateAdmissionDate() {
-  if (!props.patientToEdit && form.value.admissionDate && minAdmissionDate.value && form.value.admissionDate < minAdmissionDate.value) {
-    form.value.admissionDate = getNowDateTimeLocal();
-    dialog.warning({
-      title: 'Invalid Admission Date',
-      message: 'Backdating the Admission Date & Time is not allowed for new patients. Please select today or a future date.',
-      confirmText: 'OK'
-    });
-  }
-}
-
 function parseNameParts(fullName) {
   if (!fullName) return { first: '', middle: '', last: '' };
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -876,6 +1073,7 @@ function parseNameParts(fullName) {
     middle: parts.slice(1, -1).join(' '),
     last: parts[parts.length - 1]
   };
+  fieldErrors.value = createEmptyFieldErrors();
 }
 
 const form = ref({
@@ -921,7 +1119,7 @@ watch(() => props.patientToEdit, (newVal) => {
       lastName: lName,
       name: newVal.name || [fName, mName, lName].filter(Boolean).join(' '),
       dob: newVal.dob || '',
-      age: newVal.age || null,
+      age: newVal.age ?? null,
       gender: newVal.gender || '',
       contactNumber: newVal.contactNumber || '',
       address: newVal.address || '',
@@ -931,8 +1129,8 @@ watch(() => props.patientToEdit, (newVal) => {
       condition: newVal.condition || '',
       comorbidities: newVal.comorbidities || '',
       symptoms: newVal.symptoms || '',
-      height: newVal.height || null,
-      weight: newVal.weight || null,
+      height: newVal.height ?? null,
+      weight: newVal.weight ?? null,
       bloodType: newVal.bloodType || '',
       allergies: newVal.allergies ? newVal.allergies.split(',').map(s => s.trim()).filter(s => s !== '') : [],
       ward: newVal.ward || '',
@@ -942,6 +1140,7 @@ watch(() => props.patientToEdit, (newVal) => {
       emergencyContactRel: newVal.emergencyContactRel || '',
       emergencyContactNumber: newVal.emergencyContactNumber || ''
     };
+    fieldErrors.value = createEmptyFieldErrors();
   } else {
     resetForm();
   }
@@ -954,17 +1153,38 @@ watch(() => form.value.admissionType, (newType) => {
   }
 });
 
-// Auto-calculate Age based on Date of Birth (DOB)
+// Auto-calculate Age based on Date of Birth (DOB) when DOB is valid
 watch(() => form.value.dob, (newDob) => {
-  if (!newDob) return;
-  const today = new Date();
-  const birthDate = new Date(newDob);
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const m = today.getMonth() - birthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
+  const dobErr = validateDob(newDob, {
+    required: !props.patientToEdit,
+    badInput: isBadInput(dobInputRef)
+  });
+  if (!isPresentValue(newDob)) {
+    fieldErrors.value.dob = isBadInput(dobInputRef) ? dobErr : '';
+    return;
   }
-  form.value.age = age >= 0 ? age : 0;
+  if (dobErr) {
+    fieldErrors.value.dob = dobErr;
+    return;
+  }
+  fieldErrors.value.dob = '';
+  const computedAge = calculateAgeFromDob(newDob);
+  if (computedAge !== null) {
+    form.value.age = computedAge;
+    fieldErrors.value.age = '';
+  }
+});
+
+watch(() => form.value.chiefComplaint, (val) => {
+  if (String(val || '').trim() && fieldErrors.value.chiefComplaint) {
+    fieldErrors.value.chiefComplaint = '';
+  }
+});
+
+watch(() => form.value.condition, (val) => {
+  if (String(val || '').trim() && fieldErrors.value.condition) {
+    fieldErrors.value.condition = '';
+  }
 });
 
 // Clear top-level error message when user edits patient identity fields
@@ -978,11 +1198,17 @@ watch(
 async function handleSubmit(confirmDuplicateName = false) {
   let isConfirmedSameName = confirmDuplicateName === true;
   errorMessage.value = '';
-  if (!form.value.gender) return;
 
-  if (!props.patientToEdit && !String(form.value.dob || '').trim()) {
-    errorMessage.value = 'Date of Birth is required to prevent duplicate patient records.';
-    formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+  const firstValidationError = validateAdmitForm();
+  if (firstValidationError) {
+    errorMessage.value = firstValidationError;
+    await nextTick();
+    const firstInvalidEl = formBodyRef.value?.querySelector('.border-red-400');
+    if (firstInvalidEl?.scrollIntoView) {
+      firstInvalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      formBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     return;
   }
 
@@ -1007,36 +1233,6 @@ async function handleSubmit(confirmDuplicateName = false) {
     isConfirmedSameName = true;
   }
 
-  if (!props.patientToEdit) {
-    if (!String(form.value.chiefComplaint || '').trim()) {
-      await dialog.warning({
-        title: 'Required Field Missing',
-        message: 'Please select a Chief Complaint from the dropdown.',
-        confirmText: 'OK'
-      });
-      return;
-    }
-    if (!String(form.value.condition || '').trim()) {
-      await dialog.warning({
-        title: 'Required Field Missing',
-        message: 'Please select a Primary Admitting Diagnosis from the dropdown.',
-        confirmText: 'OK'
-      });
-      return;
-    }
-  }
-
-  // Strict validation: disallow backdated admission dates for new patients
-  if (!props.patientToEdit && form.value.admissionDate && minAdmissionDate.value && form.value.admissionDate < minAdmissionDate.value) {
-    form.value.admissionDate = getNowDateTimeLocal();
-    await dialog.warning({
-      title: 'Invalid Admission Date',
-      message: 'Backdating the Admission Date & Time is not allowed for new patients. Please select today or a future date.',
-      confirmText: 'OK'
-    });
-    return;
-  }
-
   isSubmitting.value = true;
 
   try {
@@ -1058,9 +1254,9 @@ async function handleSubmit(confirmDuplicateName = false) {
         ...editableFields,
         name: fullName,
         allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
-        age: form.value.age || 0,
-        height: form.value.height || undefined,
-        weight: form.value.weight || undefined,
+        age: isPresentValue(form.value.age) ? Number(form.value.age) : null,
+        height: isPresentValue(form.value.height) ? Number(form.value.height) : null,
+        weight: isPresentValue(form.value.weight) ? Number(form.value.weight) : null,
         confirmDuplicateName: isConfirmedSameName
       };
 
@@ -1082,9 +1278,9 @@ async function handleSubmit(confirmDuplicateName = false) {
         room_number: form.value.room_number || form.value.ward,
         bed_number: form.value.bed_number || null,
         allergies: Array.isArray(form.value.allergies) ? form.value.allergies.join(', ') : form.value.allergies,
-        age: form.value.age || 0,
-        height: form.value.height || undefined,
-        weight: form.value.weight || undefined,
+        age: isPresentValue(form.value.age) ? Number(form.value.age) : null,
+        height: isPresentValue(form.value.height) ? Number(form.value.height) : null,
+        weight: isPresentValue(form.value.weight) ? Number(form.value.weight) : null,
         confirmDuplicateName: isConfirmedSameName
       };
 
@@ -1131,13 +1327,33 @@ async function handleSubmit(confirmDuplicateName = false) {
     }
 
     console.error("Error saving patient:", error);
-    const fieldErrors = error?.response?.data?.errors;
-    const firstFieldError = fieldErrors
-      ? Object.values(fieldErrors).flat().find(Boolean)
+    const serverFieldErrors = error?.response?.data?.errors;
+    if (serverFieldErrors) {
+      const mapped = mapLaravelErrors(serverFieldErrors, {
+        first_name: 'firstName',
+        last_name: 'lastName',
+        dob: 'dob',
+        age: 'age',
+        gender: 'gender',
+        physician: 'physician',
+        chief_complaint: 'chiefComplaint',
+        condition: 'condition',
+        height: 'height',
+        weight: 'weight',
+        admission_date: 'admissionDate',
+        ward: 'ward',
+        emergency_contact_name: 'emergencyContactName',
+        emergency_contact_rel: 'emergencyContactRel',
+        emergency_contact_number: 'emergencyContactNumber'
+      });
+      fieldErrors.value = { ...fieldErrors.value, ...mapped };
+    }
+    const firstFieldError = serverFieldErrors
+      ? Object.values(serverFieldErrors).flat().find(Boolean)
       : '';
     const serverMsg = firstFieldError || error?.response?.data?.message || '';
     const isDuplicate = Boolean(error?.response?.data?.duplicate_patient_id) ||
-      (fieldErrors && Array.isArray(fieldErrors.duplicate) && fieldErrors.duplicate.length > 0);
+      (serverFieldErrors && Array.isArray(serverFieldErrors.duplicate) && serverFieldErrors.duplicate.length > 0);
 
     errorMessage.value = serverMsg || (props.patientToEdit
       ? 'Unable to update the patient information. Please try again.'
@@ -1183,6 +1399,7 @@ function resetForm() {
     emergencyContactRel: '',
     emergencyContactNumber: ''
   };
+  fieldErrors.value = createEmptyFieldErrors();
 }
 
 function toTitleCase(str) {
@@ -1194,6 +1411,35 @@ function toTitleCase(str) {
 const showMedicalModal = ref(false);
 const isSavingMedical = ref(false);
 const medicalSuccessMessage = ref('');
+const medicalErrorMessage = ref('');
+const medicalFieldErrors = ref({
+  chiefComplaint: '',
+  condition: '',
+  height: '',
+  weight: ''
+});
+
+function medicalInputClass(field) {
+  const base = 'w-full px-4 py-2.5 border rounded-xl outline-none transition-all text-sm';
+  return medicalFieldErrors.value[field]
+    ? `${base} border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-1 focus:ring-red-400`
+    : `${base} border-gray-300 focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e]`;
+}
+
+function validateMedicalField(field) {
+  let err = '';
+  if (field === 'chiefComplaint') {
+    err = !String(medicalForm.value.chiefComplaint || '').trim() ? 'Chief Complaint is required.' : '';
+  } else if (field === 'condition') {
+    err = !String(medicalForm.value.condition || '').trim() ? 'Primary Admitting Diagnosis is required.' : '';
+  } else if (field === 'height') {
+    err = validateHeight(medicalForm.value.height, { badInput: isBadInput(medicalHeightInputRef) });
+  } else if (field === 'weight') {
+    err = validateWeight(medicalForm.value.weight, { badInput: isBadInput(medicalWeightInputRef) });
+  }
+  medicalFieldErrors.value[field] = err;
+  return err;
+}
 
 const medicalForm = ref({
   chiefComplaint: '',
@@ -1217,36 +1463,51 @@ function openMedicalModal() {
     condition: form.value.condition || (p && p.condition) || '',
     comorbidities: form.value.comorbidities || (p && p.comorbidities) || '',
     symptoms: form.value.symptoms || (p && p.symptoms) || '',
-    height: form.value.height !== null && form.value.height !== undefined ? form.value.height : (p && p.height !== null ? p.height : null),
-    weight: form.value.weight !== null && form.value.weight !== undefined ? form.value.weight : (p && p.weight !== null ? p.weight : null),
+    height: isPresentValue(form.value.height) ? form.value.height : (p && isPresentValue(p.height) ? p.height : null),
+    weight: isPresentValue(form.value.weight) ? form.value.weight : (p && isPresentValue(p.weight) ? p.weight : null),
     bloodType: form.value.bloodType || (p && p.bloodType) || ''
   };
   medicalSuccessMessage.value = '';
+  medicalErrorMessage.value = '';
+  medicalFieldErrors.value = { chiefComplaint: '', condition: '', height: '', weight: '' };
   showMedicalModal.value = true;
 }
 
 function closeMedicalModal() {
   showMedicalModal.value = false;
   medicalSuccessMessage.value = '';
+  medicalErrorMessage.value = '';
+  medicalFieldErrors.value = { chiefComplaint: '', condition: '', height: '', weight: '' };
 }
+
+watch(() => medicalForm.value.chiefComplaint, (val) => {
+  if (String(val || '').trim() && medicalFieldErrors.value.chiefComplaint) {
+    medicalFieldErrors.value.chiefComplaint = '';
+  }
+});
+
+watch(() => medicalForm.value.condition, (val) => {
+  if (String(val || '').trim() && medicalFieldErrors.value.condition) {
+    medicalFieldErrors.value.condition = '';
+  }
+});
 
 async function handleSaveMedicalInfo() {
   if (!props.patientToEdit) return;
+  medicalErrorMessage.value = '';
 
-  if (!String(medicalForm.value.chiefComplaint || '').trim()) {
-    await dialog.warning({
-      title: 'Required Field Missing',
-      message: 'Please select a Chief Complaint.',
-      confirmText: 'OK'
-    });
-    return;
-  }
-  if (!String(medicalForm.value.condition || '').trim()) {
-    await dialog.warning({
-      title: 'Required Field Missing',
-      message: 'Please select a Primary Admitting Diagnosis.',
-      confirmText: 'OK'
-    });
+  const firstErr =
+    validateMedicalField('chiefComplaint') ||
+    validateMedicalField('condition') ||
+    validateMedicalField('height') ||
+    validateMedicalField('weight');
+
+  if (firstErr) {
+    validateMedicalField('chiefComplaint');
+    validateMedicalField('condition');
+    validateMedicalField('height');
+    validateMedicalField('weight');
+    medicalErrorMessage.value = firstErr;
     return;
   }
 
@@ -1258,8 +1519,8 @@ async function handleSaveMedicalInfo() {
       condition: medicalForm.value.condition,
       comorbidities: medicalForm.value.comorbidities || null,
       symptoms: medicalForm.value.symptoms || null,
-      height: medicalForm.value.height ? parseFloat(medicalForm.value.height) : null,
-      weight: medicalForm.value.weight ? parseFloat(medicalForm.value.weight) : null,
+      height: isPresentValue(medicalForm.value.height) ? Number(medicalForm.value.height) : null,
+      weight: isPresentValue(medicalForm.value.weight) ? Number(medicalForm.value.weight) : null,
       bloodType: medicalForm.value.bloodType || null
     };
 
@@ -1287,9 +1548,21 @@ async function handleSaveMedicalInfo() {
     closeMedicalModal();
   } catch (error) {
     console.error('Failed to update medical information:', error);
+    const serverErrors = error?.response?.data?.errors;
+    if (serverErrors) {
+      const mapped = mapLaravelErrors(serverErrors, {
+        chief_complaint: 'chiefComplaint',
+        condition: 'condition',
+        height: 'height',
+        weight: 'weight'
+      });
+      medicalFieldErrors.value = { ...medicalFieldErrors.value, ...mapped };
+    }
+    const firstMsg = serverErrors ? Object.values(serverErrors).flat().find(Boolean) : '';
+    medicalErrorMessage.value = firstMsg || error?.response?.data?.message || 'Unable to update the medical information. Please try again.';
     toast.error(
       'Medical Information Update Failed',
-      'Unable to update the medical information. Please try again.'
+      medicalErrorMessage.value
     );
   } finally {
     isSavingMedical.value = false;

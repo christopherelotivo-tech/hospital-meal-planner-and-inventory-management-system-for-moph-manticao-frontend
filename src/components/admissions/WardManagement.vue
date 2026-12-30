@@ -404,12 +404,15 @@
                 </label>
                 <input
                   v-model="wardForm.name"
-                  @input="wardForm.name = $event.target.value.toUpperCase()"
+                  @input="wardForm.name = $event.target.value.toUpperCase(); validateWardField('name')"
+                  @blur="validateWardField('name')"
                   type="text"
                   required
                   placeholder="e.g. ISOLATION WARD, ICU, RECOVERY WARD"
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm uppercase placeholder:normal-case focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all font-semibold"
+                  class="w-full px-4 py-2.5 border rounded-xl text-sm uppercase placeholder:normal-case outline-none transition-all font-semibold"
+                  :class="wardFieldErrors.name ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-1 focus:ring-red-400' : 'border-gray-300 focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e]'"
                 />
+                <p v-if="wardFieldErrors.name" class="text-[11px] font-medium text-red-600 mt-1">{{ wardFieldErrors.name }}</p>
               </div>
 
               <!-- Bed Capacity (Clinic Bed Restrictions - Requirement 4.1) -->
@@ -435,16 +438,22 @@
                 </div>
                 <div class="relative">
                   <input
+                    ref="bedCapacityInputRef"
                     v-model.number="wardForm.bed_capacity"
                     type="number"
                     min="1"
                     max="500"
+                    step="1"
                     required
+                    @input="validateWardField('bed_capacity')"
+                    @blur="validateWardField('bed_capacity')"
                     placeholder="8"
-                    class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e] outline-none transition-all font-bold text-gray-800"
+                    class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none transition-all font-bold text-gray-800"
+                    :class="wardFieldErrors.bed_capacity ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-1 focus:ring-red-400' : 'border-gray-300 focus:border-[#00a67e] focus:ring-1 focus:ring-[#00a67e]'"
                   />
                   <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">Beds</span>
                 </div>
+                <p v-if="wardFieldErrors.bed_capacity" class="text-[11px] font-medium text-red-600 mt-1">{{ wardFieldErrors.bed_capacity }}</p>
                 <p class="text-[11px] text-gray-400 mt-1">
                   Maaaring i-update ang bed capacity anumang oras kapag nagdagdag o nagbawas ng beds.
                 </p>
@@ -653,6 +662,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useDataStore } from '@/stores/dataStore';
+import { WARD_CAPACITY_MIN, WARD_CAPACITY_MAX, validateNumericRange, mapLaravelErrors } from '@/utils/validationHelpers';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import ToastNotification from '@/components/common/ToastNotification.vue';
 import {
@@ -691,6 +701,30 @@ const editingWardOriginalStatus = ref('Active');
 const isSubmitting = ref(false);
 const togglingWardId = ref(null);
 const modalError = ref('');
+const bedCapacityInputRef = ref(null);
+const wardFieldErrors = ref({ name: '', bed_capacity: '' });
+
+function validateWardField(field) {
+  let err = '';
+  if (field === 'name') {
+    err = !String(wardForm.value.name || '').trim() ? 'Ward name is required.' : '';
+  } else if (field === 'bed_capacity' && !isClinicName(wardForm.value.name)) {
+    err = validateNumericRange(wardForm.value.bed_capacity, {
+      label: 'Bed capacity',
+      min: WARD_CAPACITY_MIN,
+      max: WARD_CAPACITY_MAX,
+      integer: true,
+      required: true,
+      unit: 'beds',
+      badInput: Boolean(bedCapacityInputRef.value?.validity?.badInput)
+    });
+    if (!err && isEditing.value && Number(wardForm.value.bed_capacity) < editingWardActivePatients.value) {
+      err = `Bed capacity must be at least ${editingWardActivePatients.value} (currently occupied beds).`;
+    }
+  }
+  wardFieldErrors.value = { ...wardFieldErrors.value, [field]: err };
+  return err;
+}
 
 // Confirmation Card State (Deactivate / Activate / Delete)
 const confirmModal = ref({
@@ -844,6 +878,7 @@ function openAddModal() {
   editingWardActivePatients.value = 0;
   editingWardOriginalStatus.value = 'Active';
   modalError.value = '';
+  wardFieldErrors.value = { name: '', bed_capacity: '' };
   wardForm.value = {
     name: '',
     bed_capacity: 8,
@@ -859,6 +894,7 @@ function openEditModal(ward) {
   editingWardActivePatients.value = ward.occupied_beds || (ward.active_patients ? ward.active_patients.length : 0);
   editingWardOriginalStatus.value = ward.status || 'Active';
   modalError.value = '';
+  wardFieldErrors.value = { name: '', bed_capacity: '' };
   wardForm.value = {
     name: ward.name,
     bed_capacity: ward.bed_capacity,
@@ -881,17 +917,16 @@ async function saveWard() {
   wardForm.value.name = (wardForm.value.name || '').trim().toUpperCase();
   wardForm.value.description = (wardForm.value.description || '').trim().toUpperCase();
 
-  if (!wardForm.value.name) {
-    modalError.value = 'Please provide a valid ward name.';
+  const nameErr = validateWardField('name');
+  const capErr = isClinicName(wardForm.value.name) ? '' : validateWardField('bed_capacity');
+  if (nameErr || capErr) {
+    modalError.value = nameErr || capErr;
     return;
   }
 
   const isClinic = isClinicName(wardForm.value.name);
   if (isClinic) {
     wardForm.value.bed_capacity = 0;
-  } else if (wardForm.value.bed_capacity < 1) {
-    modalError.value = 'Bed capacity must be at least 1 bed.';
-    return;
   }
 
   // Prevent setting to Inactive if ward currently has admitted patients
@@ -953,6 +988,12 @@ async function saveWard() {
     }
   } catch (err) {
     console.error('Error saving ward:', err);
+    if (err?.response?.data?.errors) {
+      wardFieldErrors.value = {
+        ...wardFieldErrors.value,
+        ...mapLaravelErrors(err.response.data.errors, { name: 'name', bed_capacity: 'bed_capacity' })
+      };
+    }
     modalError.value = err.response?.data?.message || err.message || 'Failed to save ward. Please check if ward name is unique.';
     if (isDeactivatingViaEdit) {
       if (isOccupiedDeactivationError(err)) {

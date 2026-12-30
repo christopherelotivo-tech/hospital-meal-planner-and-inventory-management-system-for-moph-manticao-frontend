@@ -546,19 +546,39 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Date of Birth</label>
                     <input
+                      ref="patientDobInputRef"
                       v-model="patientForm.dob"
                       type="date"
-                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                      :min="minDobDate"
+                      :max="maxDobDate"
+                      @input="validateDoctorPatientField('dob')"
+                      @change="validateDoctorPatientField('dob')"
+                      @blur="validateDoctorPatientField('dob')"
+                      class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                      :class="patientFormErrors.dob ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
                     />
+                    <p v-if="patientFormErrors.dob" class="text-[11px] font-medium text-red-600 mt-1">
+                      {{ patientFormErrors.dob }}
+                    </p>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Age</label>
                     <input
+                      ref="patientAgeInputRef"
                       v-model.number="patientForm.age"
                       type="number"
+                      min="0"
+                      max="130"
+                      step="1"
                       required
-                      class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                      @input="validateDoctorPatientField('age')"
+                      @blur="validateDoctorPatientField('age')"
+                      class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                      :class="patientFormErrors.age ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
                     />
+                    <p v-if="patientFormErrors.age" class="text-[11px] font-medium text-red-600 mt-1">
+                      {{ patientFormErrors.age }}
+                    </p>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Gender</label>
@@ -667,18 +687,38 @@
                     <div>
                       <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Height (cm)</label>
                       <input
+                        ref="patientHeightInputRef"
                         v-model.number="patientForm.height"
                         type="number"
-                        class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                        min="30"
+                        max="250"
+                        step="0.1"
+                        @input="validateDoctorPatientField('height')"
+                        @blur="validateDoctorPatientField('height')"
+                        class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                        :class="patientFormErrors.height ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
                       />
+                      <p v-if="patientFormErrors.height" class="text-[11px] font-medium text-red-600 mt-1">
+                        {{ patientFormErrors.height }}
+                      </p>
                     </div>
                     <div>
                       <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Weight (kg)</label>
                       <input
+                        ref="patientWeightInputRef"
                         v-model.number="patientForm.weight"
                         type="number"
-                        class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                        min="0.5"
+                        max="350"
+                        step="0.1"
+                        @input="validateDoctorPatientField('weight')"
+                        @blur="validateDoctorPatientField('weight')"
+                        class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                        :class="patientFormErrors.weight ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
                       />
+                      <p v-if="patientFormErrors.weight" class="text-[11px] font-medium text-red-600 mt-1">
+                        {{ patientFormErrors.weight }}
+                      </p>
                     </div>
                   </div>
                   <div class="grid grid-cols-2 gap-3">
@@ -1142,6 +1182,17 @@ import MedicalOrdersSelect from '@/components/doctor/MedicalOrdersSelect.vue';
 import ToastNotification from '@/components/common/ToastNotification.vue';
 import TablePagination from '@/components/common/TablePagination.vue';
 import { useDialog } from '@/composables/useDialog';
+import {
+  isPresentValue,
+  getTodayDateString,
+  getMinDobDateString,
+  validateDob,
+  calculateAgeFromDob,
+  validateAge,
+  validateHeight,
+  validateWeight,
+  mapLaravelErrors
+} from '@/utils/validationHelpers';
 
 const dialog = useDialog();
 import {
@@ -1220,10 +1271,21 @@ const isPatientModalOpen = ref(false);
 const isEditingPatient = ref(false);
 const isSavingPatient = ref(false);
 const isSavingPrescription = ref(false);
-const patientFormErrors = ref({
+const patientDobInputRef = ref(null);
+const patientAgeInputRef = ref(null);
+const patientHeightInputRef = ref(null);
+const patientWeightInputRef = ref(null);
+const minDobDate = computed(() => getMinDobDateString());
+const maxDobDate = computed(() => getTodayDateString());
+const emptyPatientFormErrors = () => ({
   firstName: '',
-  lastName: ''
+  lastName: '',
+  dob: '',
+  age: '',
+  height: '',
+  weight: ''
 });
+const patientFormErrors = ref(emptyPatientFormErrors());
 
 const selectedPatient = ref(null);
 const editingPrescription = ref(null);
@@ -1911,7 +1973,7 @@ function hydratePatientForm(patient) {
     firstName,
     middleName,
     lastName,
-    age: patient?.age || 0,
+    age: patient?.age ?? null,
     gender: patient?.gender || 'Male',
     dob: patient?.dob || '',
     contactNumber: patient?.contactNumber || '',
@@ -1924,8 +1986,8 @@ function hydratePatientForm(patient) {
     comorbidities: patient?.comorbidities || '',
     symptoms: patient?.symptoms || '',
     physician: patient?.physician || '',
-    height: patient?.height,
-    weight: patient?.weight,
+    height: patient?.height ?? null,
+    weight: patient?.weight ?? null,
     bloodType: patient?.bloodType || '',
     allergies: getDisplayAllergies(patient) === 'None' ? '' : getDisplayAllergies(patient),
     admissionType: patient?.admissionType || '',
@@ -1934,8 +1996,51 @@ function hydratePatientForm(patient) {
     emergencyContactNumber: patient?.emergencyContactNumber || '',
     status: patient?.status || 'Active'
   };
-  patientFormErrors.value = { firstName: '', lastName: '' };
+  patientFormErrors.value = emptyPatientFormErrors();
 }
+
+function validateDoctorPatientField(field) {
+  let err = '';
+  if (field === 'firstName') {
+    err = !String(patientForm.value.firstName ?? '').trim() ? 'First Name is required.' : '';
+  } else if (field === 'lastName') {
+    err = !String(patientForm.value.lastName ?? '').trim() ? 'Last Name is required.' : '';
+  } else if (field === 'dob') {
+    err = validateDob(patientForm.value.dob, {
+      required: false,
+      badInput: Boolean(patientDobInputRef.value?.validity?.badInput)
+    });
+  } else if (field === 'age') {
+    err = validateAge(patientForm.value.age, {
+      required: true,
+      badInput: Boolean(patientAgeInputRef.value?.validity?.badInput)
+    });
+  } else if (field === 'height') {
+    err = validateHeight(patientForm.value.height, {
+      badInput: Boolean(patientHeightInputRef.value?.validity?.badInput)
+    });
+  } else if (field === 'weight') {
+    err = validateWeight(patientForm.value.weight, {
+      badInput: Boolean(patientWeightInputRef.value?.validity?.badInput)
+    });
+  }
+  patientFormErrors.value = {
+    ...patientFormErrors.value,
+    [field]: err
+  };
+  return err;
+}
+
+watch(() => patientForm.value.dob, (newDob) => {
+  if (!isEditingPatient.value) return;
+  const dobErr = validateDoctorPatientField('dob');
+  if (!isPresentValue(newDob) || dobErr) return;
+  const computedAge = calculateAgeFromDob(newDob);
+  if (computedAge !== null) {
+    patientForm.value.age = computedAge;
+    patientFormErrors.value = { ...patientFormErrors.value, age: '' };
+  }
+});
 
 function clearNameError(field) {
   if (patientFormErrors.value[field]) {
@@ -1985,15 +2090,16 @@ async function savePatientDetails() {
   const trimmedMiddleName = String(patientForm.value.middleName ?? '').trim();
   const trimmedLastName = String(patientForm.value.lastName ?? '').trim();
 
-  const errors = { firstName: '', lastName: '' };
-  if (!trimmedFirstName) {
-    errors.firstName = 'First Name is required.';
-  }
-  if (!trimmedLastName) {
-    errors.lastName = 'Last Name is required.';
-  }
+  const errors = {
+    firstName: validateDoctorPatientField('firstName'),
+    lastName: validateDoctorPatientField('lastName'),
+    dob: validateDoctorPatientField('dob'),
+    age: validateDoctorPatientField('age'),
+    height: validateDoctorPatientField('height'),
+    weight: validateDoctorPatientField('weight')
+  };
   patientFormErrors.value = errors;
-  if (errors.firstName || errors.lastName) {
+  if (Object.values(errors).some(Boolean)) {
     return;
   }
 
@@ -2087,8 +2193,15 @@ async function savePatientDetails() {
     const fieldErrors = e?.response?.data?.errors;
     if (fieldErrors) {
       patientFormErrors.value = {
-        firstName: Array.isArray(fieldErrors.first_name) ? fieldErrors.first_name[0] : '',
-        lastName: Array.isArray(fieldErrors.last_name) ? fieldErrors.last_name[0] : ''
+        ...patientFormErrors.value,
+        ...mapLaravelErrors(fieldErrors, {
+          first_name: 'firstName',
+          last_name: 'lastName',
+          dob: 'dob',
+          age: 'age',
+          height: 'height',
+          weight: 'weight'
+        })
       };
     }
     showToast({

@@ -339,10 +339,11 @@
             <X :size="18" />
           </button>
         </div>
-        <form @submit.prevent="handleEditIngredientSubmit" class="p-6 space-y-4">
+        <form @submit.prevent="handleEditIngredientSubmit" novalidate class="p-6 space-y-4">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Ingredient Name</label>
-            <input type="text" v-model="editIngredientForm.name" @input="editIngredientForm.name = toTitleCase($event.target.value)" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm shadow-sm" />
+            <input type="text" v-model="editIngredientForm.name" @input="editIngredientForm.name = toTitleCase($event.target.value); editIngredientErrors.name = ''" required class="w-full px-4 py-2 border rounded-lg outline-none text-sm shadow-sm" :class="editIngredientErrors.name ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-slate-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500'" />
+            <p v-if="editIngredientErrors.name" class="text-xs text-red-600 font-medium mt-1">{{ editIngredientErrors.name }}</p>
           </div>
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Report Category *</label>
@@ -361,7 +362,8 @@
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1">Reorder Level</label>
-              <input type="number" step="any" v-model.number="editIngredientForm.reorderLevel" min="0" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm shadow-sm" />
+              <input type="number" step="any" v-model.number="editIngredientForm.reorderLevel" min="0" max="1000000" @input="editIngredientErrors.reorderLevel = ''" class="w-full px-4 py-2 border rounded-lg outline-none text-sm shadow-sm" :class="editIngredientErrors.reorderLevel ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-slate-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500'" />
+              <p v-if="editIngredientErrors.reorderLevel" class="text-xs text-red-600 font-medium mt-1">{{ editIngredientErrors.reorderLevel }}</p>
             </div>
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1">Unit</label>
@@ -400,7 +402,7 @@
         </div>
 
         <!-- modal body -->
-        <form @submit.prevent="handleReceiptSubmit" class="p-6 space-y-5">
+        <form @submit.prevent="handleReceiptSubmit" novalidate class="p-6 space-y-5">
           <div v-if="selectedReceiptItem" class="bg-slate-50 p-4 rounded-lg border border-slate-100">
             <p class="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Purchasing</p>
             <h4 class="text-lg font-bold text-slate-800">{{ selectedReceiptItem.name }}</h4>
@@ -411,7 +413,7 @@
             <label class="block text-sm font-bold text-slate-700 mb-2">Exact Amount Paid (Total) *</label>
             <div class="relative">
               <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">₱</span>
-              <input type="number" step="0.01" v-model.number="receiptForm.totalCost" required placeholder="0.00" min="0.01" class="w-full pl-9 pr-4 py-3 border border-slate-300 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none text-lg font-bold text-slate-800 shadow-sm transition-all" />
+              <input type="number" step="0.01" v-model.number="receiptForm.totalCost" required placeholder="0.00" min="0.01" max="1000000" @input="receiptError = ''" class="w-full pl-9 pr-4 py-3 border rounded-xl outline-none text-lg font-bold text-slate-800 shadow-sm transition-all" :class="receiptError ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-slate-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200'" />
             </div>
             <p v-if="receiptError" class="text-xs text-red-600 font-semibold mt-2">{{ receiptError }}</p>
             <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Enter the total amount paid at the market.</p>
@@ -463,7 +465,7 @@
             </button>
           </div>
 
-          <form @submit.prevent="handleBulkStockIn" class="p-6 space-y-4 overflow-y-auto flex-1">
+          <form @submit.prevent="handleBulkStockIn" novalidate class="p-6 space-y-4 overflow-y-auto flex-1">
             <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100">
               <p class="text-xs text-emerald-800">Use this to log bulk purchases (e.g. 25kg Rice, 1 Gallon Oil). The system will skip adding these items to the Daily Market List until the stock runs low.</p>
             </div>
@@ -524,6 +526,7 @@
                       v-model.number="row.quantity"
                       required
                       min="0.01"
+                      max="100000"
                       :disabled="isLoggingBulk"
                       class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm bg-white disabled:bg-slate-50"
                     />
@@ -545,10 +548,11 @@
                   <label class="block text-sm font-bold text-slate-700 mb-1">Total Cost (₱) *</label>
                   <input
                     type="number"
-                    step="any"
+                    step="0.01"
                     v-model.number="row.totalCost"
                     required
-                    min="0"
+                    min="0.01"
+                    max="1000000"
                     placeholder="0.00"
                     :disabled="isLoggingBulk"
                     class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-sm shadow-sm bg-white disabled:bg-slate-50"
@@ -612,14 +616,15 @@
         </div>
 
         <!-- modal body -->
-        <form @submit.prevent="handleUnplannedPurchase" class="p-6 space-y-4 overflow-y-auto">
+        <form @submit.prevent="handleUnplannedPurchase" novalidate class="p-6 space-y-4 overflow-y-auto">
           <div class="bg-orange-50 p-3 rounded-lg border border-orange-100 mb-4">
             <p class="text-xs text-orange-800">Use this form to log items you bought that were <strong>not on the Daily Market List</strong> (e.g. Budget adjustments, substitutions).</p>
           </div>
 
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Ingredient Name *</label>
-            <input type="text" v-model="unplannedForm.name" @input="unplannedForm.name = toTitleCase($event.target.value)" required placeholder="e.g. Pork Belly" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-sm shadow-sm" />
+            <input type="text" v-model="unplannedForm.name" @input="unplannedForm.name = toTitleCase($event.target.value); unplannedErrors.name = ''" required placeholder="e.g. Pork Belly" class="w-full px-4 py-2 border rounded-lg outline-none text-sm shadow-sm" :class="unplannedErrors.name ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-slate-300 focus:border-orange-500 focus:ring-1 focus:ring-orange-500'" />
+            <p v-if="unplannedErrors.name" class="text-xs text-red-600 font-medium mt-1">{{ unplannedErrors.name }}</p>
           </div>
 
           <div>
@@ -636,7 +641,8 @@
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1">Quantity *</label>
-              <input type="number" step="any" v-model.number="unplannedForm.quantity" required min="0.1" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-sm shadow-sm" />
+              <input type="number" step="any" v-model.number="unplannedForm.quantity" required min="0.01" max="100000" @input="unplannedErrors.quantity = ''" class="w-full px-4 py-2 border rounded-lg outline-none text-sm shadow-sm" :class="unplannedErrors.quantity ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-slate-300 focus:border-orange-500 focus:ring-1 focus:ring-orange-500'" />
+              <p v-if="unplannedErrors.quantity" class="text-xs text-red-600 font-medium mt-1">{{ unplannedErrors.quantity }}</p>
             </div>
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1">Unit *</label>
@@ -652,11 +658,13 @@
           <div class="grid grid-cols-2 gap-4 mt-4">
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1">Total Cost (₱) *</label>
-              <input type="number" step="any" v-model.number="unplannedForm.totalCost" required min="0" placeholder="0.00" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-sm shadow-sm" />
+              <input type="number" step="0.01" v-model.number="unplannedForm.totalCost" required min="0.01" max="1000000" placeholder="0.00" @input="unplannedErrors.totalCost = ''" class="w-full px-4 py-2 border rounded-lg outline-none text-sm shadow-sm" :class="unplannedErrors.totalCost ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-slate-300 focus:border-orange-500 focus:ring-1 focus:ring-orange-500'" />
+              <p v-if="unplannedErrors.totalCost" class="text-xs text-red-600 font-medium mt-1">{{ unplannedErrors.totalCost }}</p>
             </div>
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1">Reason *</label>
-              <input type="text" v-model="unplannedForm.reason" @input="unplannedForm.reason = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)" required placeholder="e.g. Price adj." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-sm shadow-sm" />
+              <input type="text" v-model="unplannedForm.reason" @input="unplannedForm.reason = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1); unplannedErrors.reason = ''" required placeholder="e.g. Price adj." class="w-full px-4 py-2 border rounded-lg outline-none text-sm shadow-sm" :class="unplannedErrors.reason ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-slate-300 focus:border-orange-500 focus:ring-1 focus:ring-orange-500'" />
+              <p v-if="unplannedErrors.reason" class="text-xs text-red-600 font-medium mt-1">{{ unplannedErrors.reason }}</p>
             </div>
           </div>
 
@@ -699,6 +707,16 @@ import PrintDownloadActions from '@/components/common/PrintDownloadActions.vue';
 import ToastNotification from '@/components/common/ToastNotification.vue';
 import FormSelectDropdown from '@/components/common/FormSelectDropdown.vue';
 import { exportMarketListPdf } from '@/utils/pdfDocuments';
+import {
+  INGREDIENT_REORDER_MIN,
+  INGREDIENT_REORDER_MAX,
+  PURCHASE_QTY_MIN,
+  PURCHASE_QTY_MAX,
+  PURCHASE_COST_MIN,
+  PURCHASE_COST_MAX,
+  validateNumericRange,
+  mapLaravelErrors
+} from '@/utils/validationHelpers';
 
 const dataStore = useDataStore();
 const dialog = useDialog();
@@ -888,11 +906,18 @@ function openReceiptModal(item) {
 async function handleReceiptSubmit() {
   if (isLoggingReceipt.value) return;
   receiptError.value = '';
-  const cost = Number(receiptForm.value.totalCost);
-  if (!selectedReceiptItem.value || isNaN(cost) || cost <= 0) {
-    receiptError.value = 'Please enter a valid positive purchase amount greater than ₱0.00.';
+  const costErr = validateNumericRange(receiptForm.value.totalCost, {
+    label: 'Amount paid',
+    min: PURCHASE_COST_MIN,
+    max: PURCHASE_COST_MAX,
+    required: true,
+    unit: '₱'
+  });
+  if (!selectedReceiptItem.value || costErr) {
+    receiptError.value = costErr || 'Please select a valid item.';
     return;
   }
+  const cost = Number(receiptForm.value.totalCost);
 
   const itemName = selectedReceiptItem.value.name;
   isLoggingReceipt.value = true;
@@ -1348,18 +1373,37 @@ const unplannedForm = ref({
   totalCost: null,
   reason: ''
 });
+const unplannedErrors = ref({
+  name: '',
+  quantity: '',
+  totalCost: '',
+  reason: ''
+});
 
 async function handleUnplannedPurchase() {
-  if (isLoggingUnplanned.value || !unplannedForm.value.name || !unplannedForm.value.quantity) return;
-  const cost = Number(unplannedForm.value.totalCost);
-  if (isNaN(cost) || cost <= 0) {
-    await dialog.warning({
-      title: 'Invalid Purchase Amount',
-      message: 'Please enter a valid positive purchase amount greater than ₱0.00.',
-      confirmText: 'OK'
-    });
+  if (isLoggingUnplanned.value) return;
+  const errors = {
+    name: !String(unplannedForm.value.name || '').trim() ? 'Ingredient Name is required.' : '',
+    quantity: validateNumericRange(unplannedForm.value.quantity, {
+      label: 'Quantity',
+      min: PURCHASE_QTY_MIN,
+      max: PURCHASE_QTY_MAX,
+      required: true
+    }),
+    totalCost: validateNumericRange(unplannedForm.value.totalCost, {
+      label: 'Total Cost',
+      min: PURCHASE_COST_MIN,
+      max: PURCHASE_COST_MAX,
+      required: true,
+      unit: '₱'
+    }),
+    reason: !String(unplannedForm.value.reason || '').trim() ? 'Reason is required.' : ''
+  };
+  unplannedErrors.value = errors;
+  if (Object.values(errors).some(Boolean)) {
     return;
   }
+  const cost = Number(unplannedForm.value.totalCost);
   
   const newItem = {
     id: `U${Date.now()}`,
@@ -1628,16 +1672,29 @@ async function handleBulkStockIn() {
       bulkError.value = `${entryLabel}Please select or enter an ingredient or consumable name.`;
       return;
     }
-    if (isNaN(qty) || qty <= 0) {
-      bulkError.value = `${entryLabel}Please enter a valid quantity greater than 0.`;
+    const qtyErr = validateNumericRange(row.quantity, {
+      label: 'Quantity',
+      min: PURCHASE_QTY_MIN,
+      max: PURCHASE_QTY_MAX,
+      required: true
+    });
+    if (qtyErr) {
+      bulkError.value = `${entryLabel}${qtyErr}`;
       return;
     }
     if (!row.unit) {
       bulkError.value = `${entryLabel}Please select a measurement unit.`;
       return;
     }
-    if (isNaN(cost) || cost < 0) {
-      bulkError.value = `${entryLabel}Please enter a valid non-negative total cost.`;
+    const costErr = validateNumericRange(row.totalCost, {
+      label: 'Total cost',
+      min: PURCHASE_COST_MIN,
+      max: PURCHASE_COST_MAX,
+      required: true,
+      unit: '₱'
+    });
+    if (costErr) {
+      bulkError.value = `${entryLabel}${costErr}`;
       return;
     }
 
@@ -1751,27 +1808,46 @@ const editIngredientForm = ref({
   reorderLevel: 0,
   unit: 'kg'
 });
+const editIngredientErrors = ref({
+  name: '',
+  reorderLevel: ''
+});
 
 function openEditIngredient(ing) {
   editIngredientForm.value = {
     id: ing.id,
     name: ing.name,
     category: ing.category || 'Other',
-    reorderLevel: ing.reorderLevel || 0,
+    reorderLevel: ing.reorderLevel ?? 0,
     unit: ing.unit || 'kg'
   };
+  editIngredientErrors.value = { name: '', reorderLevel: '' };
   showEditIngredientModal.value = true;
 }
 
 async function handleEditIngredientSubmit() {
   if (isSavingIngredient.value || !editIngredientForm.value.id) return;
-  const updatedName = editIngredientForm.value.name;
+  const errors = {
+    name: !String(editIngredientForm.value.name || '').trim() ? 'Ingredient Name is required.' : '',
+    reorderLevel: validateNumericRange(editIngredientForm.value.reorderLevel, {
+      label: 'Reorder Level',
+      min: INGREDIENT_REORDER_MIN,
+      max: INGREDIENT_REORDER_MAX,
+      required: true
+    })
+  };
+  editIngredientErrors.value = errors;
+  if (Object.values(errors).some(Boolean)) {
+    return;
+  }
+
+  const updatedName = editIngredientForm.value.name.trim();
   isSavingIngredient.value = true;
   try {
     await api.put(`/ingredients/${editIngredientForm.value.id}`, {
-      name: editIngredientForm.value.name,
+      name: updatedName,
       category: editIngredientForm.value.category,
-      reorder_level: editIngredientForm.value.reorderLevel,
+      reorder_level: Number(editIngredientForm.value.reorderLevel),
       unit_of_measurement: editIngredientForm.value.unit
     });
     await dataStore.fetchIngredients();
@@ -1783,9 +1859,15 @@ async function handleEditIngredientSubmit() {
     });
   } catch (e) {
     console.error('Failed to update ingredient:', e);
+    if (e?.response?.data?.errors) {
+      editIngredientErrors.value = {
+        ...editIngredientErrors.value,
+        ...mapLaravelErrors(e.response.data.errors, { name: 'name', reorder_level: 'reorderLevel' })
+      };
+    }
     showToast({
       title: 'Inventory Update Failed',
-      message: 'Unable to save the ingredient changes. Please try again.',
+      message: e?.response?.data?.message || 'Unable to save the ingredient changes. Please try again.',
       variant: 'error'
     });
   } finally {
