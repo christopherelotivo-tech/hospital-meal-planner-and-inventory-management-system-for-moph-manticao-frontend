@@ -391,7 +391,7 @@
             </div>
 
             <!-- Modal Form -->
-            <form @submit.prevent="saveWard" class="p-6 space-y-4">
+            <form @submit.prevent="saveWard" novalidate class="p-6 space-y-4">
               <div v-if="modalError" class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start space-x-2">
                 <AlertCircle :size="16" class="shrink-0 mt-0.5 text-red-600" />
                 <span>{{ modalError }}</span>
@@ -434,14 +434,17 @@
                   <label class="block text-xs font-semibold text-gray-700">
                     Bed Capacity (Number of Beds) <span class="text-red-500">*</span>
                   </label>
-                  <span class="text-[11px] text-gray-400">Hospital standard: 8 beds</span>
+                  <span v-if="isEditing && editingWardActivePatients > 0" class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                    Occupied: {{ editingWardActivePatients }} bed{{ editingWardActivePatients > 1 ? 's' : '' }} (Min: {{ editingWardActivePatients }})
+                  </span>
+                  <span v-else class="text-[11px] text-gray-400">Hospital standard: 8 beds</span>
                 </div>
                 <div class="relative">
                   <input
                     ref="bedCapacityInputRef"
                     v-model.number="wardForm.bed_capacity"
                     type="number"
-                    min="1"
+                    :min="minAllowedBedCapacity"
                     max="500"
                     step="1"
                     required
@@ -454,6 +457,9 @@
                   <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">Beds</span>
                 </div>
                 <p v-if="wardFieldErrors.bed_capacity" class="text-[11px] font-medium text-red-600 mt-1">{{ wardFieldErrors.bed_capacity }}</p>
+                <p v-if="isEditing && editingWardActivePatients > 0" class="text-[11px] text-amber-700 mt-1 font-medium">
+                  Cannot reduce bed capacity below {{ editingWardActivePatients }} occupied bed{{ editingWardActivePatients > 1 ? 's' : '' }}. Transfer or discharge patients first.
+                </p>
                 <p class="text-[11px] text-gray-400 mt-1">
                   Maaaring i-update ang bed capacity anumang oras kapag nagdagdag o nagbawas ng beds.
                 </p>
@@ -703,11 +709,20 @@ const togglingWardId = ref(null);
 const modalError = ref('');
 const bedCapacityInputRef = ref(null);
 const wardFieldErrors = ref({ name: '', bed_capacity: '' });
+const minAllowedBedCapacity = computed(() =>
+  isEditing.value && editingWardActivePatients.value > 0
+    ? editingWardActivePatients.value
+    : WARD_CAPACITY_MIN
+);
 
 function validateWardField(field) {
   let err = '';
   if (field === 'name') {
-    err = !String(wardForm.value.name || '').trim() ? 'Ward name is required.' : '';
+    if (!String(wardForm.value.name || '').trim()) {
+      err = 'Ward name is required.';
+    } else if (isEditing.value && editingWardActivePatients.value > 0 && isClinicName(wardForm.value.name)) {
+      err = `Cannot convert this ward to a Clinic while ${editingWardActivePatients.value} patient(s) are currently admitted. Transfer or discharge them first.`;
+    }
   } else if (field === 'bed_capacity' && !isClinicName(wardForm.value.name)) {
     err = validateNumericRange(wardForm.value.bed_capacity, {
       label: 'Bed capacity',
@@ -718,8 +733,8 @@ function validateWardField(field) {
       unit: 'beds',
       badInput: Boolean(bedCapacityInputRef.value?.validity?.badInput)
     });
-    if (!err && isEditing.value && Number(wardForm.value.bed_capacity) < editingWardActivePatients.value) {
-      err = `Bed capacity must be at least ${editingWardActivePatients.value} (currently occupied beds).`;
+    if (!err && isEditing.value && editingWardActivePatients.value > 0 && Number(wardForm.value.bed_capacity) < editingWardActivePatients.value) {
+      err = `Cannot reduce bed capacity below current occupancy (${editingWardActivePatients.value} occupied bed${editingWardActivePatients.value > 1 ? 's' : ''}). Capacity must be at least ${editingWardActivePatients.value}.`;
     }
   }
   wardFieldErrors.value = { ...wardFieldErrors.value, [field]: err };
@@ -921,6 +936,13 @@ async function saveWard() {
   const capErr = isClinicName(wardForm.value.name) ? '' : validateWardField('bed_capacity');
   if (nameErr || capErr) {
     modalError.value = nameErr || capErr;
+    if (capErr && isEditing.value && editingWardActivePatients.value > 0 && Number(wardForm.value.bed_capacity) < editingWardActivePatients.value) {
+      showToast({
+        title: 'Bed Capacity Reduction Blocked',
+        message: capErr,
+        variant: 'warning'
+      });
+    }
     return;
   }
 
@@ -988,11 +1010,17 @@ async function saveWard() {
     }
   } catch (err) {
     console.error('Error saving ward:', err);
+    if (err?.response?.data?.occupied_beds !== undefined) {
+      editingWardActivePatients.value = Number(err.response.data.occupied_beds);
+    }
     if (err?.response?.data?.errors) {
       wardFieldErrors.value = {
         ...wardFieldErrors.value,
         ...mapLaravelErrors(err.response.data.errors, { name: 'name', bed_capacity: 'bed_capacity' })
       };
+    }
+    if (err?.response?.status === 422) {
+      dataStore.fetchWards();
     }
     modalError.value = err.response?.data?.message || err.message || 'Failed to save ward. Please check if ward name is unique.';
     if (isDeactivatingViaEdit) {
@@ -1006,26 +1034,26 @@ async function saveWard() {
       } else {
         showToast({
           title: 'Ward Deactivation Failed',
-          message: 'Unable to deactivate the ward. Please try again.',
+          message: modalError.value,
           variant: 'error'
         });
       }
     } else if (isActivatingViaEdit) {
       showToast({
         title: 'Ward Activation Failed',
-        message: 'Unable to activate the ward. Please try again.',
+        message: modalError.value,
         variant: 'error'
       });
     } else if (wasEditing) {
       showToast({
-        title: 'Ward Update Failed',
-        message: 'Unable to update the ward details. Please try again.',
-        variant: 'error'
+        title: err?.response?.data?.code === 'CAPACITY_BELOW_OCCUPANCY' ? 'Bed Capacity Reduction Blocked' : 'Ward Update Failed',
+        message: modalError.value,
+        variant: err?.response?.data?.code === 'CAPACITY_BELOW_OCCUPANCY' ? 'warning' : 'error'
       });
     } else {
       showToast({
         title: 'Ward Creation Failed',
-        message: 'Unable to create the ward. Please try again.',
+        message: modalError.value,
         variant: 'error'
       });
     }

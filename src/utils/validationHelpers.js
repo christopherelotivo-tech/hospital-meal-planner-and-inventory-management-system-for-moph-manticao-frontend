@@ -140,12 +140,12 @@ export function validateAge(rawValue, { required = true, badInput = false } = {}
   return '';
 }
 
-export function validateHeight(rawValue, { badInput = false } = {}) {
+export function validateHeight(rawValue, { required = false, badInput = false } = {}) {
   if (badInput) {
     return `Height must be a valid number between ${PATIENT_HEIGHT_MIN} and ${PATIENT_HEIGHT_MAX} cm.`;
   }
   if (!isPresentValue(rawValue)) {
-    return '';
+    return required ? `Height is required (valid range: ${PATIENT_HEIGHT_MIN}–${PATIENT_HEIGHT_MAX} cm).` : '';
   }
 
   const num = typeof rawValue === 'number' ? rawValue : Number(String(rawValue).trim());
@@ -161,12 +161,12 @@ export function validateHeight(rawValue, { badInput = false } = {}) {
   return '';
 }
 
-export function validateWeight(rawValue, { badInput = false } = {}) {
+export function validateWeight(rawValue, { required = false, badInput = false } = {}) {
   if (badInput) {
     return `Weight must be a valid number between ${PATIENT_WEIGHT_MIN} and ${PATIENT_WEIGHT_MAX} kg.`;
   }
   if (!isPresentValue(rawValue)) {
-    return '';
+    return required ? `Weight is required (valid range: ${PATIENT_WEIGHT_MIN}–${PATIENT_WEIGHT_MAX} kg).` : '';
   }
 
   const num = typeof rawValue === 'number' ? rawValue : Number(String(rawValue).trim());

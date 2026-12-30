@@ -381,7 +381,7 @@
             </div>
 
             <!-- Scrollable Body: Patient Summary + Form -->
-            <form @submit.prevent="executeReadmission" class="flex-1 min-h-0 flex flex-col">
+            <form @submit.prevent="executeReadmission" novalidate class="flex-1 min-h-0 flex flex-col">
               <div class="flex-1 overflow-y-auto p-6 space-y-4">
                 <div class="bg-gray-50 rounded-xl p-4 border border-gray-200/80">
                   <div class="flex items-center justify-between">
@@ -460,10 +460,15 @@
 
                 <!-- 3. Attending Physician -->
                 <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Attending Physician</label>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">
+                    Attending Physician <span class="text-red-500">*</span>
+                  </label>
                   <select
                     v-model="readmitForm.physician"
-                    class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none bg-white cursor-pointer"
+                    required
+                    @change="readmitErrors.physician = ''"
+                    class="w-full px-3.5 py-2.5 border rounded-xl text-xs outline-none bg-white cursor-pointer"
+                    :class="readmitErrors.physician ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-300 focus:border-blue-600'"
                   >
                     <option value="">Select Attending Physician</option>
                     <option v-if="readmitForm.physician && !doctorsList.some(d => d.name === readmitForm.physician)" :value="readmitForm.physician">
@@ -473,6 +478,7 @@
                       {{ doc.name }}
                     </option>
                   </select>
+                  <p v-if="readmitErrors.physician" class="text-[11px] font-medium text-red-600 mt-1">{{ readmitErrors.physician }}</p>
                 </div>
 
                 <!-- 4. Medical Information Section -->
@@ -492,18 +498,23 @@
                       placeholder="Select chief complaint"
                       accent="blue"
                       :required="true"
+                      :error="readmitErrors.chief_complaint"
                     />
                     <div>
                       <label class="block text-[11px] font-medium text-gray-500 mb-1">
-                        Additional Complaint Details <span class="text-gray-400">(Optional — e.g. duration, location)</span>
+                        Additional Complaint Details <span class="text-red-500">*</span> <span class="text-gray-400">(e.g. duration, location)</span>
                       </label>
                       <input
                         v-model="readmitForm.chief_complaint_details"
                         type="text"
+                        required
                         maxlength="500"
+                        @input="readmitErrors.chief_complaint_details = ''"
                         placeholder="e.g. 2 days duration, epigastric area"
-                        class="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-xs focus:border-blue-600 outline-none"
+                        class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"
+                        :class="readmitErrors.chief_complaint_details ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200 focus:border-blue-600'"
                       />
+                      <p v-if="readmitErrors.chief_complaint_details" class="text-[11px] font-medium text-red-600 mt-1">{{ readmitErrors.chief_complaint_details }}</p>
                     </div>
                   </div>
 
@@ -517,6 +528,7 @@
                       placeholder="Select primary admitting diagnosis"
                       accent="blue"
                       :required="true"
+                      :error="readmitErrors.condition"
                       helper-text="Encode based on the attending physician's documented assessment."
                     />
                   </div>
@@ -531,6 +543,8 @@
                       placeholder="Select additional diagnosis"
                       accent="blue"
                       :multiple="true"
+                      :required="true"
+                      :error="readmitErrors.comorbidities"
                       none-label="None"
                     />
                   </div>
@@ -545,6 +559,8 @@
                       placeholder="Select symptoms"
                       accent="blue"
                       :multiple="true"
+                      :required="true"
+                      :error="readmitErrors.symptoms"
                       none-label="None Reported"
                     />
                   </div>
@@ -552,14 +568,18 @@
                   <!-- Reason for Return Visit -->
                   <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">
-                      Reason for Return Visit <span class="text-gray-400 font-normal">(Optional)</span>
+                      Reason for Return Visit <span class="text-red-500">*</span>
                     </label>
                     <input
                       v-model="readmitForm.reason_for_return"
                       type="text"
+                      required
+                      @input="readmitErrors.reason_for_return = ''"
                       placeholder="e.g. Follow-up consultation, recurrence of symptoms"
-                      class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs focus:border-blue-600 outline-none"
+                      class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"
+                      :class="readmitErrors.reason_for_return ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-300 focus:border-blue-600'"
                     />
+                    <p v-if="readmitErrors.reason_for_return" class="text-[11px] font-medium text-red-600 mt-1">{{ readmitErrors.reason_for_return }}</p>
                   </div>
                 </div>
                 </div>
@@ -635,6 +655,7 @@ import {
 import OutpatientMedicalModal from './OutpatientMedicalModal.vue';
 import MedicalTermSelect from '@/components/common/MedicalTermSelect.vue';
 import TablePagination from '@/components/common/TablePagination.vue';
+import { mapLaravelErrors } from '@/utils/validationHelpers';
 
 const emit = defineEmits(['navigate', 'patient-readmitted']);
 const dataStore = useDataStore();
@@ -816,6 +837,16 @@ const selectedRecord = ref(null);
 const showReadmitModal = ref(false);
 const recordToReadmit = ref(null);
 const isReadmitting = ref(false);
+const emptyReadmitErrors = () => ({
+  physician: '',
+  chief_complaint: '',
+  chief_complaint_details: '',
+  condition: '',
+  comorbidities: '',
+  symptoms: '',
+  reason_for_return: ''
+});
+const readmitErrors = ref(emptyReadmitErrors());
 const readmitForm = ref({
   admissionType: 'Inpatient',
   ward: '',
@@ -918,31 +949,43 @@ function promptReadmit(record) {
     symptoms: record.symptoms || '',
     reason_for_return: ''
   };
+  readmitErrors.value = emptyReadmitErrors();
   showReadmitModal.value = true;
 }
 
 function closeReadmitModal() {
   showReadmitModal.value = false;
   recordToReadmit.value = null;
+  readmitErrors.value = emptyReadmitErrors();
 }
+
+watch(() => readmitForm.value.chief_complaint, (val) => {
+  if (String(val || '').trim() && readmitErrors.value.chief_complaint) readmitErrors.value.chief_complaint = '';
+});
+watch(() => readmitForm.value.condition, (val) => {
+  if (String(val || '').trim() && readmitErrors.value.condition) readmitErrors.value.condition = '';
+});
+watch(() => readmitForm.value.comorbidities, (val) => {
+  if (String(val || '').trim() && readmitErrors.value.comorbidities) readmitErrors.value.comorbidities = '';
+});
+watch(() => readmitForm.value.symptoms, (val) => {
+  if (String(val || '').trim() && readmitErrors.value.symptoms) readmitErrors.value.symptoms = '';
+});
 
 async function executeReadmission() {
   if (!recordToReadmit.value) return;
 
-  if (!String(readmitForm.value.chief_complaint || '').trim()) {
-    await dialog.warning({
-      title: 'Required Field Missing',
-      message: 'Please select a Chief Complaint from the dropdown.',
-      confirmText: 'OK'
-    });
-    return;
-  }
-  if (!String(readmitForm.value.condition || '').trim()) {
-    await dialog.warning({
-      title: 'Required Field Missing',
-      message: 'Please select a Primary Admitting Diagnosis from the dropdown.',
-      confirmText: 'OK'
-    });
+  const errs = {
+    physician: !String(readmitForm.value.physician || '').trim() ? 'Attending Physician is required.' : '',
+    chief_complaint: !String(readmitForm.value.chief_complaint || '').trim() ? 'Chief Complaint is required.' : '',
+    chief_complaint_details: !String(readmitForm.value.chief_complaint_details || '').trim() ? 'Additional Complaint Details is required.' : '',
+    condition: !String(readmitForm.value.condition || '').trim() ? 'Primary Admitting Diagnosis is required.' : '',
+    comorbidities: !String(readmitForm.value.comorbidities || '').trim() ? 'Additional Diagnosis (Co-morbidities) is required. Select one or choose "None".' : '',
+    symptoms: !String(readmitForm.value.symptoms || '').trim() ? 'Symptoms is required. Select symptoms or choose "None Reported".' : '',
+    reason_for_return: !String(readmitForm.value.reason_for_return || '').trim() ? 'Reason for Return Visit is required.' : ''
+  };
+  readmitErrors.value = errs;
+  if (Object.values(errs).some(Boolean)) {
     return;
   }
 
@@ -991,9 +1034,15 @@ async function executeReadmission() {
     emit('patient-readmitted', target);
     emit('navigate', 'patients');
   } catch (err) {
+    if (err?.response?.data?.errors) {
+      readmitErrors.value = {
+        ...readmitErrors.value,
+        ...mapLaravelErrors(err.response.data.errors)
+      };
+    }
     toast.error(
       'Patient Readmission Failed',
-      'Unable to readmit the patient. Please try again.'
+      err?.response?.data?.message || 'Unable to readmit the patient. Please try again.'
     );
   } finally {
     isReadmitting.value = false;

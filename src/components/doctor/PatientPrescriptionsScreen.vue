@@ -634,18 +634,26 @@
                       placeholder="Select chief complaint"
                       accent="blue"
                       :required="true"
+                      :error="patientFormErrors.chiefComplaint"
                     />
                     <div>
                       <label class="block text-[11px] font-medium text-gray-500 mb-1">
-                        Additional Complaint Details <span class="text-gray-400">(Optional — e.g. duration, location)</span>
+                        Additional Complaint Details <span class="text-red-500">*</span> <span class="text-gray-400">(e.g. duration, location)</span>
                       </label>
                       <input
                         v-model="patientForm.chiefComplaintDetails"
                         type="text"
+                        required
                         maxlength="500"
+                        @input="validateDoctorPatientField('chiefComplaintDetails')"
+                        @blur="validateDoctorPatientField('chiefComplaintDetails')"
                         placeholder="e.g. 3 days duration, right lower quadrant"
-                        class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-xs transition-all"
+                        class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-xs transition-all"
+                        :class="patientFormErrors.chiefComplaintDetails ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
                       />
+                      <p v-if="patientFormErrors.chiefComplaintDetails" class="text-[11px] font-medium text-red-600 mt-1">
+                        {{ patientFormErrors.chiefComplaintDetails }}
+                      </p>
                     </div>
                   </div>
                   <div class="sm:col-span-2">
@@ -657,6 +665,7 @@
                       placeholder="Select primary admitting diagnosis"
                       accent="blue"
                       :required="true"
+                      :error="patientFormErrors.condition"
                     />
                   </div>
                   <div class="sm:col-span-2">
@@ -668,6 +677,8 @@
                       placeholder="Select additional diagnosis"
                       accent="blue"
                       :multiple="true"
+                      :required="true"
+                      :error="patientFormErrors.comorbidities"
                       none-label="None"
                     />
                   </div>
@@ -680,16 +691,19 @@
                       placeholder="Select symptoms"
                       accent="blue"
                       :multiple="true"
+                      :required="true"
+                      :error="patientFormErrors.symptoms"
                       none-label="None Reported"
                     />
                   </div>
                   <div class="grid grid-cols-2 gap-3">
                     <div>
-                      <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Height (cm)</label>
+                      <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Height (cm) <span class="text-red-500">*</span></label>
                       <input
                         ref="patientHeightInputRef"
                         v-model.number="patientForm.height"
                         type="number"
+                        required
                         min="30"
                         max="250"
                         step="0.1"
@@ -703,11 +717,12 @@
                       </p>
                     </div>
                     <div>
-                      <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Weight (kg)</label>
+                      <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Weight (kg) <span class="text-red-500">*</span></label>
                       <input
                         ref="patientWeightInputRef"
                         v-model.number="patientForm.weight"
                         type="number"
+                        required
                         min="0.5"
                         max="350"
                         step="0.1"
@@ -723,10 +738,13 @@
                   </div>
                   <div class="grid grid-cols-2 gap-3">
                     <div>
-                      <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Blood Type</label>
+                      <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Blood Type <span class="text-red-500">*</span></label>
                       <select
                         v-model="patientForm.bloodType"
-                        class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm bg-white transition-all"
+                        required
+                        @change="validateDoctorPatientField('bloodType')"
+                        class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-sm bg-white transition-all"
+                        :class="patientFormErrors.bloodType ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
                       >
                         <option value="">Select Blood Type</option>
                         <option value="A+">A+</option>
@@ -738,15 +756,25 @@
                         <option value="O+">O+</option>
                         <option value="O-">O-</option>
                       </select>
+                      <p v-if="patientFormErrors.bloodType" class="text-[11px] font-medium text-red-600 mt-1">
+                        {{ patientFormErrors.bloodType }}
+                      </p>
                     </div>
                     <div>
-                      <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Known Allergies</label>
+                      <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Known Allergies <span class="text-red-500">*</span></label>
                       <input
-                        v-model="patientForm.allergies" @input="patientForm.allergies = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1)"
+                        v-model="patientForm.allergies"
+                        @input="patientForm.allergies = $event.target.value.charAt(0).toUpperCase() + $event.target.value.slice(1); validateDoctorPatientField('allergies')"
+                        @blur="validateDoctorPatientField('allergies')"
                         type="text"
-                        placeholder="e.g. Peanuts, Seafood"
-                        class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                        required
+                        placeholder="e.g. Peanuts, Seafood, or None"
+                        class="w-full px-3 py-2 border rounded-lg focus:border-blue-500 outline-none text-sm transition-all"
+                        :class="patientFormErrors.allergies ? 'border-red-400 bg-red-50/30 focus:border-red-500' : 'border-gray-200'"
                       />
+                      <p v-if="patientFormErrors.allergies" class="text-[11px] font-medium text-red-600 mt-1">
+                        {{ patientFormErrors.allergies }}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -1282,8 +1310,15 @@ const emptyPatientFormErrors = () => ({
   lastName: '',
   dob: '',
   age: '',
+  chiefComplaint: '',
+  chiefComplaintDetails: '',
+  condition: '',
+  comorbidities: '',
+  symptoms: '',
   height: '',
-  weight: ''
+  weight: '',
+  bloodType: '',
+  allergies: ''
 });
 const patientFormErrors = ref(emptyPatientFormErrors());
 
@@ -1989,7 +2024,7 @@ function hydratePatientForm(patient) {
     height: patient?.height ?? null,
     weight: patient?.weight ?? null,
     bloodType: patient?.bloodType || '',
-    allergies: getDisplayAllergies(patient) === 'None' ? '' : getDisplayAllergies(patient),
+    allergies: getDisplayAllergies(patient) || 'None',
     admissionType: patient?.admissionType || '',
     emergencyContactName: patient?.emergencyContactName || '',
     emergencyContactRel: patient?.emergencyContactRel || '',
@@ -2015,14 +2050,30 @@ function validateDoctorPatientField(field) {
       required: true,
       badInput: Boolean(patientAgeInputRef.value?.validity?.badInput)
     });
+  } else if (field === 'chiefComplaint') {
+    err = !String(patientForm.value.chiefComplaint ?? '').trim() ? 'Chief Complaint is required.' : '';
+  } else if (field === 'chiefComplaintDetails') {
+    err = !String(patientForm.value.chiefComplaintDetails ?? '').trim() ? 'Additional Complaint Details is required.' : '';
+  } else if (field === 'condition') {
+    err = !String(patientForm.value.condition ?? '').trim() ? 'Primary Admitting Diagnosis is required.' : '';
+  } else if (field === 'comorbidities') {
+    err = !String(patientForm.value.comorbidities ?? '').trim() ? 'Additional Diagnosis (Co-morbidities) is required. Select one or choose "None".' : '';
+  } else if (field === 'symptoms') {
+    err = !String(patientForm.value.symptoms ?? '').trim() ? 'Symptoms is required. Select symptoms or choose "None Reported".' : '';
   } else if (field === 'height') {
     err = validateHeight(patientForm.value.height, {
+      required: true,
       badInput: Boolean(patientHeightInputRef.value?.validity?.badInput)
     });
   } else if (field === 'weight') {
     err = validateWeight(patientForm.value.weight, {
+      required: true,
       badInput: Boolean(patientWeightInputRef.value?.validity?.badInput)
     });
+  } else if (field === 'bloodType') {
+    err = !String(patientForm.value.bloodType ?? '').trim() ? 'Blood Type is required.' : '';
+  } else if (field === 'allergies') {
+    err = !String(patientForm.value.allergies ?? '').trim() ? 'Known Allergies is required (enter "None" if no known allergies).' : '';
   }
   patientFormErrors.value = {
     ...patientFormErrors.value,
@@ -2030,6 +2081,27 @@ function validateDoctorPatientField(field) {
   };
   return err;
 }
+
+watch(() => patientForm.value.chiefComplaint, (val) => {
+  if (isEditingPatient.value && String(val || '').trim() && patientFormErrors.value.chiefComplaint) {
+    patientFormErrors.value = { ...patientFormErrors.value, chiefComplaint: '' };
+  }
+});
+watch(() => patientForm.value.condition, (val) => {
+  if (isEditingPatient.value && String(val || '').trim() && patientFormErrors.value.condition) {
+    patientFormErrors.value = { ...patientFormErrors.value, condition: '' };
+  }
+});
+watch(() => patientForm.value.comorbidities, (val) => {
+  if (isEditingPatient.value && String(val || '').trim() && patientFormErrors.value.comorbidities) {
+    patientFormErrors.value = { ...patientFormErrors.value, comorbidities: '' };
+  }
+});
+watch(() => patientForm.value.symptoms, (val) => {
+  if (isEditingPatient.value && String(val || '').trim() && patientFormErrors.value.symptoms) {
+    patientFormErrors.value = { ...patientFormErrors.value, symptoms: '' };
+  }
+});
 
 watch(() => patientForm.value.dob, (newDob) => {
   if (!isEditingPatient.value) return;
@@ -2095,8 +2167,15 @@ async function savePatientDetails() {
     lastName: validateDoctorPatientField('lastName'),
     dob: validateDoctorPatientField('dob'),
     age: validateDoctorPatientField('age'),
+    chiefComplaint: validateDoctorPatientField('chiefComplaint'),
+    chiefComplaintDetails: validateDoctorPatientField('chiefComplaintDetails'),
+    condition: validateDoctorPatientField('condition'),
+    comorbidities: validateDoctorPatientField('comorbidities'),
+    symptoms: validateDoctorPatientField('symptoms'),
     height: validateDoctorPatientField('height'),
-    weight: validateDoctorPatientField('weight')
+    weight: validateDoctorPatientField('weight'),
+    bloodType: validateDoctorPatientField('bloodType'),
+    allergies: validateDoctorPatientField('allergies')
   };
   patientFormErrors.value = errors;
   if (Object.values(errors).some(Boolean)) {
@@ -2199,8 +2278,15 @@ async function savePatientDetails() {
           last_name: 'lastName',
           dob: 'dob',
           age: 'age',
+          chief_complaint: 'chiefComplaint',
+          chief_complaint_details: 'chiefComplaintDetails',
+          condition: 'condition',
+          comorbidities: 'comorbidities',
+          symptoms: 'symptoms',
           height: 'height',
-          weight: 'weight'
+          weight: 'weight',
+          blood_type: 'bloodType',
+          other_allergies: 'allergies'
         })
       };
     }
